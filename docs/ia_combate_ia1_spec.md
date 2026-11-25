@@ -1,7 +1,7 @@
 # Athelia — IA-1: contratos de la IA de combate (especificación)
 
 **Fecha:** 2026-11-16 · **Base:** `docs/ia_combate_spec_v1_7_1.md` (§4, §5.3, §6, §7, §11, §15 y §16), `ia_combate_ia0_plan.md` e informes `docs/ia_combate_ia0a_informe.md` … `ia0d`
-**Estado:** IA-1a **cerrada** (2026-11-19, `docs/ia_combate_ia1a_informe.md`); las 6 decisiones están cerradas (más dos nuevas, sección 3); 1b y 1c pendientes (spec de 1b: `docs/ia_combate_ia1b_spec.md`).
+**Estado:** IA-1 **cerrada** (2026-11-25). IA-1a cerrada 2026-11-19 (`docs/ia_combate_ia1a_informe.md`), IA-1b cerrada 2026-11-24 (`docs/ia_combate_ia1b_informe.md`), IA-1c cerrada 2026-11-25 (`docs/ia_combate_ia1c_informe.md`; spec en `docs/ia_combate_ia1c_spec.md`). Las 6 decisiones están cerradas (más dos nuevas, sección 3). Siguiente: IA-2 (evaluador).
 
 IA-1 construye los **contratos** sobre los que se apoyará el evaluador (IA-2): perfiles de comportamiento en datos, estado de IA por combatiente, snapshot congelado, gestión de los fallos de acción de la IA y una telemetría mínima. Añade una **primera decisión de IA muy acotada** (a quién ataca cada enemigo, según su perfil) para poder validarlo en partida, pero **no puntúa acciones**: el evaluador (consideraciones, pesos, selección ponderada) es IA-2. Los enemigos siguen pidiendo `basic_attack`.
 
@@ -15,7 +15,7 @@ Sí: IA-1 reúne cuatro piezas que se pueden entregar y validar por separado, y 
 | **IA-1b** — Telemetría mínima | `CombatTelemetry` (`RefCounted`): `.jsonl` incremental con `combat_start`, `combat_end`, `error`; `event_seq` sin huecos; bloque `version` (`config_hash`, git con `null` si falla); creado por `CombatProductionScene` antes de `combat_started`; rotación de ficheros; «Abrir carpeta de logs» | **No** | Un combate real deja un `.jsonl` válido y completo; sin telemetría el combate no cambia; fallo de escritura no interrumpe |
 | **IA-1c** — Decisión de objetivo y fallos | `EnemyAI` construye el snapshot, elige objetivo por `target_preference` del perfil y emite el evento `decision`; gestión de `STALE`/`ERROR` en `EnemyAI` y `CompanionAI` (reintentos, acción de reserva, `skipped`); `GameLoop` sin cambios de contrato | **Sí** (a quién ataca cada enemigo) | El log muestra la decisión y el perfil; enemigos de perfiles distintos reparten ataques de forma distinta; un fallo forzado se recupera sin colgar el turno |
 
-Cada subfase se cierra con su informe (`docs/ia_combate_ia1a_informe.md`, …) y la documentación al día; **IA-1 se da por cerrada al cerrar IA-1c**. La spec detallada de 1b y 1c se escribe al cerrar la anterior, con lo que haya enseñado (como se hizo con IA-0).
+Cada subfase se cierra con su informe (`docs/ia_combate_ia1a_informe.md`, …) y la documentación al día; **IA-1 se da por cerrada al cerrar IA-1c** (hecho el 2026-11-25). La spec detallada de 1b y 1c se escribió al cerrar la anterior, con lo que había enseñado (como se hizo con IA-0).
 
 ### Una inconsistencia de la spec v1.7.1 a resolver (decisión 3)
 §15 lista «resultado» entre los contratos de IA-1, pero §10 y la fila IA-4 colocan `combat_result_ready`/`CombatantStatus` en IA-4 (junto a la moral y la huida, que son lo que lo hace necesario). Recomendación: **el contrato de resultados queda en IA-4** y se corrige la tabla de §15.
@@ -46,7 +46,7 @@ Cada subfase se cierra con su informe (`docs/ia_combate_ia1a_informe.md`, …) y
 | 5 | Asignación de perfiles y `threat_hint` | **A)** lobos → bestia; `warrior_base` → soldado; `warrior_weak` y `enemy_base` → bandido; cobarde creado pero sin uso hasta que haya contenido. `threat_hint`: lobos `medium`, `warrior_base` `high`, `warrior_weak` `low`, `wolf_weak` `low`, `enemy_base` `low`. **B)** otra asignación (la propones tú) | **A** como punto de partida; son valores provisionales (IA-5) |
 | 6 | Alcance de `CompanionAI` en IA-1 | **A)** Mira recibe `CombatAIState`, snapshot y la gestión de fallos, pero **sigue eligiendo objetivo como hoy** (sus órdenes son IA-3). **B)** también migra su selector de objetivo | **A** |
 
-**Cerradas (2026-11-19):** 1-A, 2-A, 3-A, 4-A, 5-A y 6-A, todas con la recomendación. Dos nuevas surgidas de la Fase 0 de 1a: **7** — Mira usa el perfil `soldier` (provisional hasta IA-3) y el jugador no tiene `CombatAIState`; **8** — un `CombatAIContext` por combate reúne el RNG de IA y los estados por combatiente (lo crea y libera `CombatProductionScene`). La Fase 0 añadió además dos envoltorios públicos a `Combat` (`get_side()`, `get_combatant_ids()`).
+**Cerradas (2026-11-19):** 1-A, 2-A, 3-A, 4-A, 5-A y 6-A, todas con la recomendación. Dos nuevas surgidas de la Fase 0 de 1a: **7** — Mira usa el perfil `soldier` (provisional hasta IA-3) y el jugador no tiene `CombatAIState`; **8** — un `CombatAIContext` por combate reúne el RNG de IA y los estados por combatiente (lo crea y libera `CombatProductionScene`). La Fase 0 añadió además dos envoltorios públicos a `Combat` (`get_side()`, `get_combatant_ids()`). Las ocho decisiones propias de 1c (sección 3 de `docs/ia_combate_ia1c_spec.md`) se cerraron con su recomendación.
 
 ## 4. Tareas (orden de entrega dentro de cada subfase)
 
@@ -73,7 +73,7 @@ Cada subfase se cierra con su informe (`docs/ia_combate_ia1a_informe.md`, …) y
 ## 5. Validación (resumen; el detalle se fija en la spec de cada subfase)
 - **1a:** `ia1a_test` en 0 fallos; Depurador → Errores sin avisos; el `print` de combate muestra el perfil de cada enemigo; el combate se juega igual que en IA-0d.
 - **1b:** un combate real deja `user://logs/combat/combat_<fecha>_<id>.jsonl` con `combat_start` y `combat_end`, `event_seq` 0..N sin huecos, JSON válido en cada línea (se comprueba con un script externo); con telemetría desactivada el combate no cambia.
-- **1c:** en un combate con lobos (bestia) y guerreros (soldado) el Output y el `.jsonl` muestran el perfil y el objetivo de cada decisión y los objetivos se reparten de forma distinta; un fallo forzado (marcado `TEMPORAL IA-1c`) se recupera con reintento o reserva sin colgar el turno; un actor sin estamina pasa el turno con `actor` (el camino pendiente desde IA-0b, ya ejercitable).
+- **1c:** en un combate con lobos (bestia) y guerreros (soldado) el Output y el `.jsonl` muestran el perfil y el objetivo de cada decisión y los objetivos se reparten de forma distinta; un fallo forzado (marcado `TEMPORAL IA-1c`) se recupera con reintento o reserva sin colgar el turno; un actor sin estamina pasa el turno con `actor` (el camino pendiente desde IA-0b, ya ejercitable). *(Resultado: `ia1c_test` 71 OK y combates reales validados; el actor sin estamina solo se ejercitó con simulación en el test, porque ninguna skill pedida por la IA cuesta estamina.)*
 
 ## 6. Cambios de comportamiento a avisar
 - 1a y 1b: ninguno jugable.

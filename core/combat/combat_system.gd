@@ -173,7 +173,9 @@ func _on_combat_ended(_result: String) -> void:
 	_active_buffs.clear()
 	_last_attacker.clear()
 	_pending_skill_context.clear()
-	_current_request_id = -1
+	# IA-1c — _current_request_id ya NO se reinicia aquí: una acción letal termina el combate
+	# dentro de _apply_damage y su completed/executed se emiten después con este id.
+	# Se reinicia en _on_combat_started().
 	_fled.clear()
 	_noted.clear()
 	if _defense_module:
@@ -184,6 +186,8 @@ func _on_combat_ended(_result: String) -> void:
 
 func _on_execute_combat_action(action_data: Dictionary) -> void:
 	_current_request_id = int(action_data.get("request_id", -1))
+	# IA-1c — aviso de inicio, con orden garantizado (el registrador de telemetría lo usa).
+	EventBus.emit_signal("combat_action_started", action_data)
 	var actor: String = action_data.get("actor", "")
 	var skill_id: String = action_data.get("skill_id", "")
 	var target: String = action_data.get("target", "")
@@ -215,13 +219,17 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 	if _blocked_by_disarm(actor, skill_def):
 		print("[CombatSystem] 🚫 %s is disarmed — cannot use %s" % [actor, skill_id])
 		EventBus.emit_signal("character_disarmed", actor, skill_id)
-		EventBus.emit_signal("combat_action_failed", actor, "DISARMED", _current_request_id)
-		EventBus.emit_signal("combat_action_completed", {
-			"request_id": _current_request_id,
-			"success": false,
-			"disarmed": true,
-			"actor": actor
-		})
+		# IA-1c — copia local: Godot pasa el miembro por puntero y un reintento anidado lo cambiaría antes de que lo lean los listeners siguientes.
+		var failed_request_id: int = _current_request_id
+		EventBus.emit_signal("combat_action_failed", actor, "DISARMED", failed_request_id)
+		# IA-1c — solo el jugador recibe el cierre de Combat; la IA gestiona su fallo.
+		if actor == PLAYER_ID:
+			EventBus.emit_signal("combat_action_completed", {
+				"request_id": _current_request_id,
+				"success": false,
+				"disarmed": true,
+				"actor": actor
+			})
 		if actor == PLAYER_ID:
 			EventBus.emit_signal("player_action_completed", {
 				"success": false,
@@ -232,7 +240,9 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 	
 	if target.is_empty() and not is_self_target:
 		push_error("[CombatSystem] No target specified in action_data for skill: %s" % skill_id)
-		EventBus.emit_signal("combat_action_failed", actor, "NO_TARGET", _current_request_id)
+		# IA-1c — copia local: Godot pasa el miembro por puntero y un reintento anidado lo cambiaría antes de que lo lean los listeners siguientes.
+		var failed_request_id: int = _current_request_id
+		EventBus.emit_signal("combat_action_failed", actor, "NO_TARGET", failed_request_id)
 		return
 
 	# IA-0c — INVALID_TARGET (STALE): el objetivo ya no es legal (muerto, huido o fuera del
@@ -241,14 +251,11 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 	# fallos, IA-1); el jugador recibe solo el fallo y GameLoop le devuelve la selección.
 	if not is_self_target and not _is_valid_target(target):
 		print("[CombatSystem] ⛔ %s → %s: objetivo no válido (INVALID_TARGET)" % [actor, target])
-		EventBus.emit_signal("combat_action_failed", actor, "INVALID_TARGET", _current_request_id)
-		if actor != PLAYER_ID:
-			EventBus.emit_signal("combat_action_completed", {
-				"request_id": _current_request_id,
-				"success": false,
-				"skipped": true,
-				"actor": actor
-			})
+		# IA-1c — copia local: Godot pasa el miembro por puntero y un reintento anidado lo cambiaría antes de que lo lean los listeners siguientes.
+		var failed_request_id: int = _current_request_id
+		EventBus.emit_signal("combat_action_failed", actor, "INVALID_TARGET", failed_request_id)
+		# IA-1c — ya no se cierra el turno aquí: la IA gestiona el fallo (reintento, reserva o
+		# skipped) y es el único sitio que cierra el turno de un actor que no es el jugador.
 		return
 	
 	print("[CombatSystem] Executing action: %s uses %s on %s" % [actor, skill_id, target if not is_self_target else "SELF"])
@@ -468,7 +475,9 @@ func _on_skill_failed(entity_id: String, skill_id: String, reason: String):
 	if not GameLoop.is_in_combat():
 		return
 	
-	EventBus.emit_signal("combat_action_failed", entity_id, reason, _current_request_id)
+	# IA-1c — copia local: Godot pasa el miembro por puntero y un reintento anidado lo cambiaría antes de que lo lean los listeners siguientes.
+	var failed_request_id: int = _current_request_id
+	EventBus.emit_signal("combat_action_failed", entity_id, reason, failed_request_id)
 
 
 # ============================================
@@ -1573,6 +1582,7 @@ func get_last_attacker(target_id: String) -> String:
 
 ## Al empezar un combate no puede quedar un atacante del anterior.
 func _on_combat_started(_participants: Array) -> void:
+	_current_request_id = -1   # IA-1c (antes en _on_combat_ended)
 	_last_attacker.clear()
 	_fled.clear()
 	_noted.clear()

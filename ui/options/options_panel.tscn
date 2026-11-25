@@ -108,6 +108,13 @@ max_value = 1.0
 step = 0.01
 value = 1.0
 
+[node name="LogsButton" parent="Root" instance=ExtResource("2_button")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 8
+variant = 1
+
 [node name="BackButton" parent="Root" instance=ExtResource("2_button")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)

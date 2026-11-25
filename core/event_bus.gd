@@ -155,6 +155,14 @@ signal combat_action_completed(result: Dictionary)
 signal player_action_completed(result: Dictionary)
 signal combat_action_failed(actor_id: String, reason: String, request_id: int)
 signal combat_action_executed(actor_id: String, skill_id: String, target_id: String, result: Dictionary)
+## IA-1c — Combat la emite al EMPEZAR a ejecutar una petición (jugador o IA), antes de cobrar
+## nada. Lleva el action_data completo (con request_id). El registrador de telemetría la usa
+## en lugar de combat_action_requested, que GameLoop ejecuta de forma síncrona antes de que
+## llegue cualquier oyente posterior.
+signal combat_action_started(action_data: Dictionary)
+## IA-1c — Decisión de una IA (EnemyAI/CompanionAI), emitida justo antes de pedir la acción.
+## Solo la escucha el registrador de telemetría (sin telemetría, nadie).
+signal ai_decision_made(decision: Dictionary)
 signal enemy_defeated(enemy_id: String)
 signal combat_loot_bag_spawned(enemy_id: String, instance_id: String, position: Vector2)
 signal combat_loot_collected(entity_id: String, instance_id: String)

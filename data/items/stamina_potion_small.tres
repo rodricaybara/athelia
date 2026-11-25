@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://ceyk0qefcqkoo"]
 
-[ext_resource type="Texture2D" uid="uid://du4mxvvuefxme" path="res://data/items/stamina_potion_small.png" id="1_huabg"]
+[ext_resource type="Texture2D" uid="uid://cyf25bmynki7n" path="res://data/items/odre_v4_alpha.png" id="1_huabg"]
 [ext_resource type="Script" uid="uid://brpajd07w4urf" path="res://core/items/modifier_definition.gd" id="1_ve0t5"]
 [ext_resource type="Script" uid="uid://b1aa4t2pb83xl" path="res://core/items/item_definition.gd" id="2_huabg"]
 

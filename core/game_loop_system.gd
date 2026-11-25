@@ -871,7 +871,8 @@ func _on_combat_action_failed(actor_id: String, reason: String, request_id: int)
 	if reason == "DISARMED":
 		return
 	if actor_id != PLAYER_ID:
-		push_warning("[GameLoopSystem] Fallo de acción de '%s' (%s): nadie lo gestiona todavía, el turno puede quedar a la espera" % [actor_id, reason])
+		# IA-1c — el fallo de un actor de IA lo gestiona AIActionRequester (reintento, reserva o
+		# skipped); GameLoop avanza con el combat_action_completed que acabe emitiéndose.
 		return
 	if current_phase != TurnPhase.PLAYER_ACTION_RESOLVE:
 		return

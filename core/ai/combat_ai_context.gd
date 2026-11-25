@@ -14,6 +14,7 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var seed_value: int = 0
 
 var _states: Dictionary = {}   # entity_id -> CombatAIState
+var _decision_seq: int = 0
 
 
 func _init() -> void:
@@ -43,6 +44,14 @@ func restore_rng_state(state_text: String) -> bool:
 		return false
 	rng.state = state_text.to_int()
 	return true
+
+
+## IA-1c — Número de la siguiente decisión del combate (desde 0, sin huecos). Un reintento
+## por STALE conserva el de su decisión: no llama a esto otra vez.
+func next_decision_seq() -> int:
+	var seq: int = _decision_seq
+	_decision_seq += 1
+	return seq
 
 
 func roll_int(min_value: int, max_value: int) -> int:

@@ -22,6 +22,9 @@ var language_code: String = "es"
 var music_volume: float = 1.0
 var sfx_volume: float = 1.0
 
+## IA-1b — ¿Se muestra «Abrir carpeta de logs de combate»? Solo en compilaciones de depuración.
+var combat_logs_available: bool = OS.is_debug_build()
+
 ## [{ "code": "es", "name": "Español" }, ...] — nombres sin traducir.
 var languages: Array[Dictionary] = []
 
@@ -75,6 +78,14 @@ func request_set_sfx_volume(value: float) -> void:
 ## Persiste los volúmenes (al soltar el slider, no en cada tick).
 func request_commit_volumes() -> void:
 	GameSettings.save_volumes(music_volume, sfx_volume)
+
+
+## IA-1b — Abre la carpeta de logs de combate en el explorador (solo depuración).
+func request_open_combat_logs() -> void:
+	if not combat_logs_available:
+		return
+	if not CombatTelemetry.open_logs_folder():
+		push_warning("[OptionsViewModel] No se pudo abrir la carpeta de logs de combate")
 
 
 func request_close() -> void:

@@ -30,20 +30,25 @@ athelia/
 │   │   ├── escape_module.gd
 │   │   ├── skill_roller.gd          # tiradas D100 de 5 grados; RNG estático inyectable y probabilidades por grado (IA-0c)
 │   │   ├── combat_tags.gd           # CombatTags: constantes de etiquetas, estados de PV, amenaza (IA-0c) y bando SIDE_ALLY/SIDE_ENEMY (IA-1a)
-│   │   └── enemy_ai.gd              # IA de enemigos (extends Node; se carga por ruta, sin class_name activo)
+│   │   └── enemy_ai.gd              # IA de enemigos (extends Node; se carga por ruta, sin class_name activo); desde IA-1c elige objetivo con TargetPicker y delega fallos en AIActionRequester
 │   │
-│   ├── ai/
+│   ├── ai/                          # infraestructura de la IA de combate (IA-1)
 │   │   ├── ai_scales.gd             # AIScales: lee data/ai/ai_scales.json (IA-0c)
 │   │   ├── behavior_profile.gd      # BehaviorProfile (Resource): perfil de comportamiento + validate() (IA-1a)
 │   │   ├── behavior_profile_registry.gd  # BehaviorProfileRegistry: carga recursiva, caché y perfil seguro (IA-1a)
 │   │   ├── combat_ai_state.gd       # CombatAIState: perfil y campos reservados por combatiente (IA-1a)
-│   │   ├── combat_ai_context.gd     # CombatAIContext: RNG de IA y estados de un combate (IA-1a)
-│   │   └── combat_snapshot.gd       # CombatSnapshot: instantánea congelada en profundidad (IA-1a)
+│   │   ├── combat_ai_context.gd     # CombatAIContext: RNG de IA, estados de un combate y decision_seq (IA-1a/1c)
+│   │   ├── combat_snapshot.gd       # CombatSnapshot: instantánea congelada en profundidad (IA-1a)
+│   │   ├── combat_telemetry.gd      # CombatTelemetry: escritura .jsonl, sanitize(), eventos (IA-1b; decision/action_result en IA-1c)
+│   │   ├── combat_telemetry_header.gd  # cabecera del fichero de telemetría: versiones, semillas y estado de RNG como texto (IA-1b)
+│   │   ├── combat_telemetry_recorder.gd  # CombatTelemetryRecorder: observa EventBus y registra; no usa RNG ni await; cierre diferido (IA-1b/1c)
+│   │   ├── target_picker.gd         # TargetPicker: elección pura de objetivo por target_preference; RNG de IA solo en empates reales (IA-1c)
+│   │   └── ai_action_requester.gd   # AIActionRequester: único gestor de fallos de acciones de IA (reintentos STALE, cierre del turno) (IA-1c)
 │   │
 │   ├── companions/
 │   │   ├── party_manager.gd         # [Autoload: Party]
 │   │   ├── party_event_handler.gd   # [Autoload: PartyEventHandler]
-│   │   └── companion_ai.gd
+│   │   └── companion_ai.gd          # IA de compañeros; mismo requester y TargetPicker que enemy_ai (Mira conserva el selector legado)
 │   │
 │   ├── dialogue/
 │   │   ├── dialogue_system.gd       # [Autoload: Dialogue]
@@ -191,13 +196,13 @@ athelia/
 │   ├── resources/                   # gold.tres, health.tres, stamina.tres
 │   ├── shops/                       # blacksmith_01.tres, blacksmith_telmori.tres
 │   ├── ai/ai_scales.json            # escalas de IA de combate: umbrales, effect_value, reglas de etiquetas (provisionales hasta IA-5)
-│   ├── ai/profiles/                 # perfiles de comportamiento .tres (el id = nombre del fichero): beast, bandit, soldier, coward (IA-1a; valores provisionales)
+│   ├── ai/profiles/                 # perfiles de comportamiento .tres (el id = nombre del fichero): beast, bandit, soldier, coward (IA-1a; valores provisionales; target_preference lo usa TargetPicker desde IA-1c)
 │   ├── skills/                      # combat/ (melee, ranged), enemy/ (basic_attack, heavy_attack, defend, recover, flee y las dos de Mira: companion_defend, companion_recover), exploration/ (incl. search, track, stealth, tanning)
 │   └── world_objects/               # chest, loot tables
 │
 ├── debug/                           # herramientas de debug (no activas en producción)
 │
-├── docs/                            # informes de cierre y referencias (ver nota abajo)
+├── docs/                            # informes de cierre, specs y referencias (ver nota abajo)
 │
 ├── localization/                    # CSV → .translation (ES/EN)
 │   ├── translations.csv             # textos generales (+ SKILL_SUBCATEGORY_*, SKILL_FILTER_*, SKILL_EFFECT_*)
@@ -226,7 +231,7 @@ athelia/
 │
 ├── scenes/
 │   ├── combat/
-│   │   ├── combat_production_scene.gd / .tscn  # producción: sin UI (IA + PlayerCombatController); es SCENE_COMBAT; _get_enemy_kit() lee el kit de la definición; crea y libera el CombatAIContext y registra un CombatAIState por IA (IA-1a)
+│   │   ├── combat_production_scene.gd / .tscn  # producción: sin UI (IA + PlayerCombatController); es SCENE_COMBAT; _get_enemy_kit() lee el kit de la definición; crea y libera el CombatAIContext, registra un CombatAIState por IA (IA-1a) y crea el CombatTelemetryRecorder (IA-1b/1c)
 │   │   ├── combat_test.tscn, combat_test_scene.gd  # escena de test independiente
 │   │   └── enemy_combat_node.gd / .tscn         # sin uso en producción; solo combat_test
 │   ├── companions/                  # companion_base.tscn, companion_mira.tscn
@@ -252,9 +257,12 @@ athelia/
 ├── test/                            # [test] unitarios e integración
 │   ├── test_character_creation_viewmodel.gd, test_narrative_scene_viewmodel.gd,
 │   │   test_group_morale.gd, test_character_persistence.gd, test_spike6_investigacion.gd,
-│   │   test_tokens_alias.gd, ia0c_test.gd / .tscn (IA-0c: estimaciones, candidatas, SELF/FLEE),
-│   │   ia0d_test.gd / .tscn (IA-0d: máximos, kits, campos, skills nuevas, dodge, multi-objetivo por bando, DefenseModule),
-│   ia1a_test.gd / .tscn (IA-1a: perfiles, registry, estado y contexto de IA, RNG, snapshot congelado, contrato sin privados), …
+│   │   test_tokens_alias.gd,
+│   ├── ia0c_test.gd / .tscn         # IA-0c: estimaciones, candidatas, SELF/FLEE
+│   ├── ia0d_test.gd / .tscn         # IA-0d: máximos, kits, campos, skills nuevas, dodge, multi-objetivo por bando, DefenseModule
+│   ├── ia1a_test.gd / .tscn         # IA-1a: perfiles, registry, estado y contexto de IA, RNG, snapshot congelado, contrato sin privados
+│   ├── ia1b_test.gd / .tscn         # IA-1b: telemetría (cabecera, sanitize, escritura, estado de RNG como texto)
+│   ├── ia1c_test.gd / .tscn         # IA-1c: TargetPicker, AIActionRequester, telemetría decision/action_result, contratos (71 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
@@ -288,7 +296,7 @@ athelia/
     ├── loading_screen/              # loading_screen.gd / .tscn  (sin conectar al orquestador)
     ├── main_menu/                   # viewmodel + screen + tscn  (Main Scene del proyecto); instancia TitleBackdrop, OptionsPanel y dos UIPanel (Créditos, Confirmar)
     ├── narrative_scene/             # viewmodel, panel (.gd/.tscn)
-    ├── options/                     # game_settings.gd (GameSettings), options_viewmodel.gd, options_panel.gd / .tscn (OptionsPanel)
+    ├── options/                     # game_settings.gd (GameSettings), options_viewmodel.gd, options_panel.gd / .tscn (OptionsPanel; botón «Abrir carpeta de logs» de combate en depuración, IA-1b)
     ├── party/
     │   ├── party_viewmodel.gd
     │   └── party_ui.gd / .tscn
@@ -322,7 +330,8 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: plan, specs, informes por subfase) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.2.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.
 - **Ficheros `*_bak.*`** son backups; `.gd.uid` es metadato de Godot. `.tres` son Resources de Godot; `.json` son datos legibles de narrativa, diálogos y escenas. Los cinco respaldos de combate se borraron en IA-0d; queda `core/economy/economy_system_bak.gd`.

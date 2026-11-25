@@ -36,6 +36,21 @@ var _enemy_ids: Array[String] = []
 ## instanciar ninguna IA y se suelta en combat_ended. En 1a solo se registra y se loguea.
 var _ai_context: CombatAIContext = null
 
+## IA-1b — Registro del combate en disco. Solo observa: null si la telemetría está desactivada,
+## no pudo abrirse o ya se cerró. Se crea al final de _ready() (antes de combat_started, que
+## emite GameLoop después de que esta escena exista) y se cierra antes del queue_free().
+var _telemetry: CombatTelemetry = null
+## IA-1c — Oyente de la telemetría: escribe `decision` y `action_result` a partir de las señales
+## de EventBus. Vive lo que el logger; se desconecta en el cierre diferido.
+var _recorder: CombatTelemetryRecorder = null
+## Última ronda vista por round_started: al llegar combat_ended, GameLoop ya la puso a 0.
+var _last_round: int = 0
+## Combatientes registrados al empezar (aliados y enemigos) más los refuerzos: al llegar
+## combat_ended, GameLoop ya vació participants y turn_order.
+var _roster_ids: Array[String] = []
+## Refuerzos llegados: [{id, definition_id, round}].
+var _reinforcements: Array = []
+
 
 func _ready() -> void:
 	_ai_context = CombatAIContext.new()
@@ -53,6 +68,90 @@ func _ready() -> void:
 
 	EventBus.reinforcement_spawned.connect(_on_reinforcement_spawned)
 	EventBus.combat_ended.connect(_on_combat_ended)
+	EventBus.round_started.connect(_on_round_started)
+
+	# IA-1b — el último paso: ya está registrado todo el roster inicial.
+	_open_telemetry()
+
+
+## Seguridad: si la escena sale del árbol sin pasar por combat_ended (otra ruta de fin),
+## el fichero se cierra igualmente. Tras un cierre normal no hace nada.
+func _exit_tree() -> void:
+	_close_telemetry("aborted")
+	if _recorder != null:   # tras un cierre normal ya lo desconectó el cierre diferido
+		_recorder.detach()
+		_recorder = null
+
+
+## IA-1b — Abre el logger y escribe `combat_start`. Si la telemetría está desactivada o algo
+## falla, el combate sigue exactamente igual.
+func _open_telemetry() -> void:
+	if not CombatTelemetry.enabled:
+		return
+	var started_usec: int = Time.get_ticks_usec()
+	var roster: Dictionary = CombatTelemetryHeader.collect_sides()
+	_roster_ids = CombatTelemetryHeader.flatten_ids(roster)
+	var payload: Dictionary = CombatTelemetryHeader.build_start_payload(_ai_context, roster)
+	var telemetry: CombatTelemetry = CombatTelemetry.new()
+	if not telemetry.begin(payload):
+		print("[CombatProductionScene] IA-1b telemetría no iniciada (ver Depurador → Errores)")
+		return
+	_telemetry = telemetry
+	_recorder = CombatTelemetryRecorder.new()   # IA-1c
+	_recorder.setup(_telemetry)
+	for entity_id in _ai_context.get_state_ids():
+		var state: CombatAIState = _ai_context.get_state(entity_id)
+		if state != null and state.used_fallback:
+			_telemetry.log_error("profile_fallback", CombatTelemetryHeader.profile_fallback_details(state))
+	var git: Dictionary = CombatTelemetry.get_git_info()
+	if not git["available"]:
+		_telemetry.log_error("git_unavailable", {"reason": git["error"]})
+	print("[CombatProductionScene] IA-1b telemetría abierta (%s) preparada en %.1f ms (git: %.1f ms, %s)" % [
+		_telemetry.current_path().get_file(),
+		(Time.get_ticks_usec() - started_usec) / 1000.0,
+		float(git["query_ms"]),
+		"disponible" if git["available"] else "no disponible",
+	])
+
+
+## IA-1b — Escribe `combat_end` y cierra el fichero. Idempotente: tras el primer cierre no hace nada.
+## Debe llamarse ANTES de _release_ai_context() (el estado final del RNG de IA sale del contexto).
+func _close_telemetry(outcome: String) -> void:
+	if _telemetry == null:
+		return
+	var telemetry: CombatTelemetry = _telemetry
+	_telemetry = null
+	if _recorder != null:
+		_recorder.detach()
+		_recorder = null
+	telemetry.end(_build_end_payload(telemetry, outcome))
+	print("[CombatProductionScene] IA-1b telemetría cerrada (%s, %d rondas): %s" % [outcome, _last_round, telemetry.current_path().get_file()])
+
+
+## IA-1c — Cierre normal (combat_ended). `combat_ended` puede salir A MITAD de una acción letal
+## y su `combat_action_completed` se emite después: el payload final se construye ya (el
+## contexto de IA se libera a continuación) pero el fichero se cierra en diferido, cuando esa
+## acción ha terminado, para no perder su `action_result`. Decisión 11.
+func _close_telemetry_deferred(outcome: String) -> void:
+	if _telemetry == null:
+		return
+	var telemetry: CombatTelemetry = _telemetry
+	var recorder: CombatTelemetryRecorder = _recorder
+	_telemetry = null   # _exit_tree() ya no lo cerrará como "aborted"
+	_recorder = null
+	CombatTelemetryRecorder.finish.call_deferred(recorder, telemetry, _build_end_payload(telemetry, outcome))
+
+
+func _build_end_payload(telemetry: CombatTelemetry, outcome: String) -> Dictionary:
+	if not telemetry.is_active():
+		return {}
+	return CombatTelemetryHeader.build_end_payload(outcome, _last_round, _roster_ids, _ai_context, _reinforcements)
+
+
+func _on_round_started(round_number: int) -> void:
+	_last_round = round_number
+	if _telemetry != null:
+		_telemetry.set_round(round_number)
 
 
 ## IA-1a — Alta idempotente del estado de IA de un combatiente, con una línea de log:
@@ -62,6 +161,9 @@ func _register_ai_state(entity_id: String) -> void:
 		return
 	var state: CombatAIState = _ai_context.register_entity(entity_id)
 	print("[CombatProductionScene] IA-1a estado de IA: %s (hp_state=%s)" % [state.describe(), Combat.get_hp_state(entity_id)])
+	# IA-1b — un refuerzo se registra con el logger ya abierto; el roster inicial se anota en _open_telemetry().
+	if _telemetry != null and state.used_fallback:
+		_telemetry.log_error("profile_fallback", CombatTelemetryHeader.profile_fallback_details(state))
 
 
 func _release_ai_context() -> void:
@@ -85,6 +187,7 @@ func _spawn_companion_ai(companion_id: String) -> void:
 	ai.set_script(preload("res://core/companions/companion_ai.gd"))
 	ai.name = "CompanionAI_%s" % companion_id
 	ai.set("companion_id", companion_id)
+	ai.set("ai_context", _ai_context)   # IA-1c
 	add_child(ai)
 
 
@@ -118,6 +221,7 @@ func _spawn_enemy_ai(enemy_id: String) -> void:
 	# EnemyAI._ready() vea el valor por defecto del script.
 	ai.set("enemy_id", enemy_id)
 	ai.set("attack_skill_id", "skill.enemy.basic_attack")
+	ai.set("ai_context", _ai_context)   # IA-1c
 	add_child(ai)
 
 
@@ -130,6 +234,10 @@ func _spawn_enemy_ai(enemy_id: String) -> void:
 ## Skills lo cubre _spawn_enemy_ai() para los dos casos (roster inicial
 ## y refuerzo), no lo dupliques aquí.
 func _on_reinforcement_spawned(enemy_id: String, definition_id: String) -> void:
+	# IA-1b — para `reinforcements` y `statuses` de combat_end (sin evento nuevo, decisión 4-A).
+	_reinforcements.append({"id": enemy_id, "definition_id": definition_id, "round": _last_round})
+	if not _roster_ids.has(enemy_id):
+		_roster_ids.append(enemy_id)
 	if not Characters.has_entity(enemy_id):
 		if Characters.has_definition(definition_id):
 			Characters.register_entity(enemy_id, definition_id)
@@ -147,7 +255,10 @@ func _on_reinforcement_spawned(enemy_id: String, definition_id: String) -> void:
 ## dentro de esta misma emisión y leen los datos de los enemigos: la baja se
 ## se difiere hasta que termine la acción en curso: end_combat() puede dispararse a
 ## mitad de una acción (character_died) y Combat sigue leyendo al objetivo y al atacante.
-func _on_combat_ended(_result: String) -> void:
+func _on_combat_ended(result: String) -> void:
+	# IA-1b/1c — el payload final del log se construye ya (necesita el contexto de IA); el
+	# fichero se cierra en diferido. Después se libera todo.
+	_close_telemetry_deferred(result)
 	_release_ai_context()
 	print("[CombatProductionScene] Baja de %d enemigos al acabar el combate" % _enemy_ids.size())
 	for enemy_id in _enemy_ids:

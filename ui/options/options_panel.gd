@@ -37,6 +37,7 @@ const MAX_WIDTH: float = 620.0
 @onready var sfx_label: Label = %SfxLabel
 @onready var sfx_slider: HSlider = %SfxSlider
 @onready var back_button: UIButton = %BackButton
+@onready var logs_button: UIButton = %LogsButton
 
 var _vm: OptionsViewModel = null
 var _language_buttons: Array[UIButton] = []
@@ -57,6 +58,7 @@ func _ready() -> void:
 	language_button_0.pressed.connect(_on_language_pressed.bind(0))
 	language_button_1.pressed.connect(_on_language_pressed.bind(1))
 	back_button.pressed.connect(func(): _vm.request_close())
+	logs_button.pressed.connect(func(): _vm.request_open_combat_logs())
 
 	music_slider.value_changed.connect(func(v: float): _vm.request_set_music_volume(v))
 	sfx_slider.value_changed.connect(func(v: float): _vm.request_set_sfx_volume(v))
@@ -66,6 +68,7 @@ func _ready() -> void:
 
 	_apply_static_style()
 	volume_box.visible = SHOW_VOLUME_SLIDERS
+	logs_button.visible = _vm.combat_logs_available
 
 	get_viewport().size_changed.connect(_update_rect)
 	_render_texts()
@@ -137,6 +140,7 @@ func _render_texts() -> void:
 	music_label.text = tr("OPTIONS_MUSIC_VOLUME")
 	sfx_label.text = tr("OPTIONS_SFX_VOLUME")
 	back_button.text = tr("OPTIONS_BACK")
+	logs_button.text = tr("OPTIONS_OPEN_COMBAT_LOGS")
 	for i in _language_buttons.size():
 		if i < _vm.languages.size():
 			_language_buttons[i].text = str(_vm.languages[i]["name"])
