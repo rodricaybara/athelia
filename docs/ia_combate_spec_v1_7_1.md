@@ -1,10 +1,17 @@
 # Athelia — Especificación de IA de combate (MVP) · v1.7.1
 
-**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 en curso: IA-1a cerrada (2026-11-19), IA-1b (telemetría) y IA-1c (decisión de objetivo y fallos) pendientes · **Motor:** Godot 4.7.2
+**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); IA-2a (evaluador) cerrada el 2026-11-26 e IA-2b pendiente · **Motor:** Godot 4.7.2
 
 > Lo que se dice del código actual está verificado en la Fase 0. Nombres de señales, clases y campos **nuevos** siguen siendo propuestas.
 
 ## 0. Cambios
+
+### Correcciones posteriores a v1.7.1 (IA-2a, cerrada y validada; `docs/ia_combate_ia2a_informe.md`)
+
+- **§5.2 `target_vulnerability`:** listas explícitas en `ai_scales.json` (`vulnerability`): 1,0 con `incapacitated`, `staggered` o `kill_possible`; 0,5 con `disarmed`, `bleeding`, `weakened`, `vulnerable` o `resource_drain`. «Derribado» no existe en el motor y `damage_reduction` no debilita.
+- **§5.2 `threat_level`, `self_risk`, `resource_cost`:** los valores de amenaza están en `threat_level_value`; con varias etiquetas se usa el mayor `factor_riesgo` (`costly` no cuenta); con varios recursos, el mayor cociente, y un recurso que el snapshot no trae vale 1.
+- **§5.5:** la firma real es `CombatAI.pick(scored, flexibility, context)`; `scored` llega en orden canónico y ese orden es el desempate. El preferido se calcula con `TargetPicker.pick(…, fallback_draw = false)`.
+- **§6:** `skill.enemy.recover` y `skill.companion.recover` no cuestan estamina.
 
 ### Correcciones posteriores a v1.7.1 (IA-1a, cerrada y validada; decisiones 1-A a 8 en `docs/ia_combate_ia1a_informe.md`)
 

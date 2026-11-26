@@ -155,6 +155,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un estado que vive por combate y otro por combatiente son dos objetos:** el RNG de IA es por combate y el perfil por combatiente, así que un contexto por combate (`CombatAIContext`) reúne ambos; lo crea y libera la escena de combate, que ya spawnea cada IA (también los refuerzos) (IA-1a).
 - **Un fallo de acción tiene un único gestor y un único sitio que cierra el turno:** si `Combat` cierra el turno por su cuenta ante `INVALID_TARGET` y la IA también reintenta, el reintento llega tarde o se cierra dos veces. El gestor es la IA (`AIActionRequester`), `Combat` solo informa del fallo, y una prueba comprueba que toda acción acaba en exactamente un `combat_action_completed` (IA-1c).
 - **Un reintento anidado es una petición dentro de la emisión de la anterior:** el `request_id` pendiente se guarda antes de emitir y las respuestas con un id ajeno se ignoran; el cierre de la petición fallida no debe contar como resultado de la recuperada. Por eso el OK de un reintento puede quedar en el log con un `event_seq` menor que el fallo que lo causó: se correlaciona por `decision_seq`/`request_id`, no por el orden de línea (IA-1c).
+- **En una selección ponderada, si la flexibilidad supera la dispersión de las puntuaciones, la elección es casi uniforme** (incluidas las acciones sin efecto): flexibilidad, pesos y escalas se revisan juntos con las puntuaciones reales, no por separado (IA-2a).
+- **Una consideración normalizada contra una referencia muy distinta de la escala real queda inerte** (daño ≈0,5 frente a una referencia de 10, mientras la defensa estimada satura a 1): antes de fijar pesos se vuelcan las candidatas reales con una sonda (IA-2a).
+- **Reutilizar una función que consume RNG para algo que el llamador no usa cambia las decisiones siguientes:** se añade un parámetro para saltarlo, con el valor por defecto que conserva el comportamiento anterior, y la prueba compara el estado del RNG (IA-2a).
 ---
 
 ## UI y Design System (solo lo no cubierto en ui_architecture)
@@ -268,6 +271,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un valor de la spec que no discrimina el caso no sirve como prueba:** `0.0012345` frente a `0.0012346` no distinguía `full_precision`; `0.1 + 0.2` frente a `0.3` sí (IA-1b).
 - **En una prueba, una línea `[SKIP]` no es un fallo de código:** significa que no se pudo preparar el escenario (por ejemplo, no hay protagonista); se informa y se pregunta, no se da por buena (IA-1a).
 - **Un fallo de IA se fuerza con un parche marcado en el productor de la petición** (una skill inexistente o un objetivo inválido en la primera petición de un enemigo): ejercita la recuperación real de punta a punta, que una prueba con combate simulado no cubre; la validación es el log con los ids correlacionados (IA-1c).
+- **Al cambiar un contrato se vuelven a pasar las pruebas de las fases anteriores que lo tocan:** IA-1c quitó un cierre de `Combat` y `ia0c_test` quedó rota sin que se notara hasta IA-2a (IA-2a).
 ---
 
 ## Convenciones de ficheros

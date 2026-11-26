@@ -43,6 +43,7 @@ athelia/
 │   │   ├── combat_telemetry_header.gd  # cabecera del fichero de telemetría: versiones, semillas y estado de RNG como texto (IA-1b)
 │   │   ├── combat_telemetry_recorder.gd  # CombatTelemetryRecorder: observa EventBus y registra; no usa RNG ni await; cierre diferido (IA-1b/1c)
 │   │   ├── target_picker.gd         # TargetPicker: elección pura de objetivo por target_preference; RNG de IA solo en empates reales (IA-1c)
+│   │   ├── combat_ai.gd             # CombatAI: evaluador puro de candidatas y selección ponderada (IA-2a; sin conectar a EnemyAI)
 │   │   └── ai_action_requester.gd   # AIActionRequester: único gestor de fallos de acciones de IA (reintentos STALE, cierre del turno) (IA-1c)
 │   │
 │   ├── companions/
@@ -263,6 +264,7 @@ athelia/
 │   ├── ia1a_test.gd / .tscn         # IA-1a: perfiles, registry, estado y contexto de IA, RNG, snapshot congelado, contrato sin privados
 │   ├── ia1b_test.gd / .tscn         # IA-1b: telemetría (cabecera, sanitize, escritura, estado de RNG como texto)
 │   ├── ia1c_test.gd / .tscn         # IA-1c: TargetPicker, AIActionRequester, telemetría decision/action_result, contratos (71 comprobaciones)
+│   ├── ia2a_test.gd / .tscn         # IA-2a: consideraciones, puntuación, selección, determinismo y contratos (63 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/

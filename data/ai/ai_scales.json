@@ -2,6 +2,17 @@
 	"_comment": "Escalas y tablas de la IA de combate (IA-0c). Los valores son PROVISIONALES: se afinan en IA-5. Lee: AIScales (core/ai/ai_scales.gd).",
 	"schema_version": 1,
 	"reference_damage_default": 10.0,
+	"threat_level_value": {
+		"low": 0.33,
+		"medium": 0.66,
+		"high": 1.0
+	},
+	"vulnerability": {
+		"full": 1.0,
+		"partial": 0.5,
+		"full_conditions": ["incapacitated", "staggered"],
+		"partial_conditions": ["disarmed", "bleeding", "weakened", "vulnerable", "resource_drain"]
+	},
 	"hp_state_thresholds": {
 		"hurt": 0.7,
 		"badly_hurt": 0.3

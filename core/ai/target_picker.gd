@@ -29,7 +29,7 @@ const THREAT_RANK: Dictionary = {
 
 ## `attack_action_id` (opcional) limita las candidatas ofensivas a una skill concreta:
 ## en 1c los enemigos solo piden `basic_attack`, así que solo cuentan sus objetivos.
-static func pick(snapshot: Dictionary, profile: BehaviorProfile, context: CombatAIContext, attack_action_id: String = "") -> Dictionary:
+static func pick(snapshot: Dictionary, profile: BehaviorProfile, context: CombatAIContext, attack_action_id: String = "", fallback_draw: bool = true) -> Dictionary:
 	var state_before: String = context.rng_state_string() if context != null else ""
 	var valid: Array[String] = valid_targets(snapshot, attack_action_id)
 	var preference: StringName = profile.target_preference if profile != null else &"none"
@@ -43,7 +43,7 @@ static func pick(snapshot: Dictionary, profile: BehaviorProfile, context: Combat
 		preferred = String(outcome["id"])
 		tie = bool(outcome["drew"])
 		chosen = preferred
-		if chosen.is_empty():
+		if chosen.is_empty() and fallback_draw:   # IA-2a: el evaluador no necesita chosen_id
 			# Decisión 2-A: sin preferido, uno de los válidos (uniforme; sin consumo si solo hay uno).
 			chosen = String(_draw(valid, context))
 			tie = valid.size() > 1

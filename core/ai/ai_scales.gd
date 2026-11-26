@@ -24,6 +24,9 @@ const REQUIRED_KEYS: Array[String] = [
 	"tag_rules",
 	"effect_value",
 	"self_risk_factor",
+	"reference_damage_default",
+	"threat_level_value",
+	"vulnerability",
 ]
 
 static var _data: Dictionary = {}
@@ -72,6 +75,15 @@ static func validate() -> Array[String]:
 	if not (0.0 <= medium and medium < high):
 		errors.append("threat_thresholds debe cumplir 0 <= medium < high")
 
+	# IA-2a: escalas del evaluador
+	if not float(get_value("reference_damage_default", -1.0)) > 0.0:
+		errors.append("reference_damage_default debe ser positivo")
+	for level in ["low", "medium", "high"]:
+		if get_value("threat_level_value.%s" % level) == null:
+			errors.append("threat_level_value.%s sin declarar" % level)
+	for key in ["full", "partial", "full_conditions", "partial_conditions"]:
+		if get_value("vulnerability.%s" % key) == null:
+			errors.append("vulnerability.%s sin declarar" % key)
 	for unit_key in ["health", "stamina"]:
 		if get_value("effect_value.restore.%s" % unit_key) == null:
 			errors.append("effect_value.restore.%s sin declarar" % unit_key)

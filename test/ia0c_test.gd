@@ -496,7 +496,7 @@ func _test_d_self_and_flee() -> void:
 	_assert(not targets_fled, "un combatiente FLED no es objetivo de ninguna candidata")
 	_assert(Combat.get_candidates(flee_id).is_empty(), "un FLED no tiene candidatas")
 
-	# INVALID_TARGET: aliado → solo fallo; enemigo → fallo + cierre con skipped.
+	# INVALID_TARGET: solo fallo, sea jugador o enemigo (el cierre de la IA se prueba en ia1c_test).
 	var stamina_before: float = Resources.get_resource_amount(PLAYER_ID, "stamina")
 	_failures.clear()
 	_completed.clear()
@@ -510,8 +510,8 @@ func _test_d_self_and_flee() -> void:
 	_completed.clear()
 	_fire(defender, SKILL_ENEMY_BASIC, flee_id)
 	_assert(_failures == [[defender, "INVALID_TARGET"]], "un enemigo contra un objetivo caído → INVALID_TARGET")
-	_assert(_completed.size() == 1 and _completed[0].get("skipped", false) and _completed[0].get("actor", "") == defender,
-		"el enemigo cierra su turno con {skipped, actor}")
+	_assert(_completed.is_empty(),
+		"Combat tampoco cierra el turno del enemigo: lo gestiona su IA (IA-1c, 1-A)")
 
 
 func _mean_damage(attacker: String, skill_id: String, target_id: String, runs: int) -> float:
