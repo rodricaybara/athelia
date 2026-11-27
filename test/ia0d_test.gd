@@ -206,8 +206,11 @@ func _test_a_enemies() -> void:
 func _test_b_definition_fields() -> void:
 	print("\n--- B. behavior_profile_id y threat_hint ---")
 	var definition: CharacterDefinition = Characters.get_definition("telmori_wolf_base")
-	_assert(definition.behavior_profile_id == &"", "behavior_profile_id vale &\"\" por defecto")
-	_assert(definition.threat_hint == "", "threat_hint vale \"\" por defecto")
+	# Los valores por defecto se miran en una definición nueva: los .tres ya los asignan (IA-1a).
+	var fresh: CharacterDefinition = CharacterDefinition.new()
+	var original_hint: String = definition.threat_hint
+	_assert(fresh.behavior_profile_id == &"", "behavior_profile_id vale &\"\" por defecto")
+	_assert(fresh.threat_hint == "", "threat_hint vale \"\" por defecto")
 
 	var copy: CharacterDefinition = definition.duplicate_definition()
 	copy.behavior_profile_id = &"ia0d_profile"
@@ -215,7 +218,7 @@ func _test_b_definition_fields() -> void:
 	var second: CharacterDefinition = copy.duplicate_definition()
 	_assert(second.behavior_profile_id == &"ia0d_profile" and second.threat_hint == "high",
 		"duplicate_definition() copia behavior_profile_id y threat_hint")
-	_assert(definition.threat_hint == "", "la definición original no se toca al duplicar")
+	_assert(definition.threat_hint == original_hint, "la definición original no se toca al duplicar")
 
 
 # ============================================

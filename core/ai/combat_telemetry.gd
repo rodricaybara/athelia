@@ -20,7 +20,7 @@ extends RefCounted
 ## también CombatTelemetryHeader y la prueba `ia1b_test`.
 
 const SCHEMA_VERSION: int = 1
-const AI_VERSION: String = "0.2.0"
+const AI_VERSION: String = "0.3.0"
 const MAX_FILES: int = 50
 const DEFAULT_LOG_DIR: String = "user://logs/combat"
 const FILE_PREFIX: String = "combat_"

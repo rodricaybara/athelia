@@ -1,7 +1,7 @@
 # Athelia — IA-2: evaluador de acciones de la IA de combate (especificación)
 
-**Fecha:** 2026-11-25 · **Actualizada:** 2026-11-26 (IA-2a cerrada) · **Base:** `docs/ia_combate_spec_v1_7_1.md` (§5, §6, §11.3, §12, §15 IA-2), informes `docs/ia_combate_ia1a_informe.md`, `ia1b` e `ia1c`, `ia_combate_ia1_spec.md`
-**Estado:** IA-2a **cerrada** (`docs/ia_combate_ia2a_informe.md`); IA-2b pendiente. Las 8 decisiones de la sección 3, cerradas.
+**Fecha:** 2026-11-25 · **Actualizada:** 2026-11-27 (IA-2 cerrada) · **Base:** `docs/ia_combate_spec_v1_7_1.md` (§5, §6, §11.3, §12, §15 IA-2), informes `docs/ia_combate_ia1a_informe.md`, `ia1b` e `ia1c`, `ia_combate_ia1_spec.md`
+**Estado:** **IA-2 cerrada** (informes `docs/ia_combate_ia2a_informe.md` e `ia2b`). Las secciones 4.4 a 7 conservan el plan; lo que el código desmintió está en la sección 10.
 
 IA-2 sustituye la elección «objetivo por preferencia + `basic_attack`» de IA-1c por el **evaluador** de la spec v1.7.1: cada candidata de `Combat` se puntúa con consideraciones normalizadas (0..1) y pesos del perfil, y se elige con la selección ponderada de §5.5. Es la primera vez que un enemigo **elige skill** (`heavy_attack`, `defend`, `recover`, además de `basic_attack`). Mira **no migra** (IA-3): sigue con su selector heredado y el evento `legacy_selector`.
 
@@ -109,3 +109,10 @@ Los enemigos dejan de pedir siempre `basic_attack`, pueden quedarse sin estamina
 
 ## 9. Al cerrar 2b
 Informe `docs/ia_combate_ia2b_informe.md`; `estado_actual.md`, referencia, lecciones nuevas, historial, spec v1.7.1 si cambia §5, §6 o §11.3, y `docs/ai_changelog.md`.
+
+## 10. Resultado de IA-2b
+
+- **§4.1:** la firma es `decide(snapshot, profile, context, previous_preferred_id := "")`; descarta recuperar o defender sin efecto.
+- **§4.4:** cerrados: flexibilidad de `beast` 5; acciones sin efecto fuera; armadura temporal 2 (retirada).
+- **§5, tarea 4:** el registrador no necesitó cambios.
+- **§6 y §7:** un enemigo no puede quedarse sin acción (`basic_attack` no cuesta estamina); el paso de turno solo se vio forzado. `recover` de enemigo hubo que forzarlo para verlo.

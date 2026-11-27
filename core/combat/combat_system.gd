@@ -998,11 +998,14 @@ func _resolve_self_skill(entity_id: String, skill_def: SkillDefinition) -> void:
 	var restored: Dictionary = {}
 	var fled: bool = false
 	var defended: bool = false
+	var buffs_applied: Array = []
 
 	for effect in skill_def.effects:
 		match String(effect.get("type", "")).to_upper():
 			"BUFF":
-				apply_buff(entity_id, _build_buff(effect, entity_id))
+				var buff_data: Dictionary = _build_buff(effect, entity_id)
+				apply_buff(entity_id, buff_data)
+				buffs_applied.append(buff_data.duplicate())
 				if String(effect.get("buff_type", "")) in AIScales.get_value("effect_value.defense_buffs", []):
 					defended = true
 
@@ -1032,6 +1035,7 @@ func _resolve_self_skill(entity_id: String, skill_def: SkillDefinition) -> void:
 		"request_id": _current_request_id,
 		"restored": restored,
 		"fled": fled,
+		"buffs_applied": buffs_applied,
 	}
 	EventBus.emit_signal("combat_action_completed", result)
 	if entity_id == PLAYER_ID:

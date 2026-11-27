@@ -2,7 +2,18 @@
 
 `ai_version` (constante `CombatTelemetry.AI_VERSION`) identifica la **lógica de decisión** de la IA de combate y viaja en el bloque `version` de cada log (`combat_start`). Se sube **a mano**, siguiendo versionado semántico, cada vez que cambia lo que la IA decide (evaluador, perfiles, órdenes, moral), y cada subida lleva su entrada aquí. Los datos que sí se detectan solos van en `config_hash` (perfiles, `ai_scales.json`, skills de combate) y el código exacto, en `git_commit`.
 
-El tag `ai-vX.Y.Z` en git se pone cuando exista el evaluador (IA-2); hasta entonces la versión es `0.x`.
+El evaluador existe desde `0.3.0`: se etiqueta en git como `ai-v0.3.0` al cerrar IA-2b.
+
+## 0.3.0 — 2026-11-27 (IA-2b)
+
+Los enemigos usan el evaluador. Cambia el comportamiento de `EnemyAI`.
+
+- `EnemyAI` elige skill y objetivo con `CombatAI.decide()`: ya no pide siempre `basic_attack`; también `heavy_attack`, `defend` y `recover`.
+- Pesos de consideración en los cuatro perfiles; `beast` baja `decision_flexibility` de 15 a 5.
+- Las candidatas de recuperar o defender sin efecto no se puntúan (`decision.discarded`).
+- En un reintento se conserva el objetivo preferido mientras siga siendo válido.
+- Evento `decision` completo (`kind: "evaluator"`), bloque de consola (`CombatAI.verbose`) y `buffs_applied` en el resultado de las skills `SELF`.
+- Mira sigue con su selector heredado.
 
 ## 0.2.0 — 2026-11-25 (IA-1c)
 

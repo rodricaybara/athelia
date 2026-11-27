@@ -120,17 +120,17 @@ func _test_a_profile_files() -> void:
 		"soldado: target_bonus supera la flexibilidad (la preferencia decide sola)")
 	_assert(beast.target_bonus < beast.decision_flexibility,
 		"bestia: la flexibilidad supera el bonus (no decide sola)")
-	_assert(soldier.weights.is_empty(), "los pesos están vacíos en IA-1a (son de IA-2)")
+	_assert(soldier.weights.size() == 6, "los pesos de IA-2b están cargados (6 consideraciones)")
 
 	# Duplicado independiente: tocar la copia no cambia el original ni la siguiente copia.
 	var copy_a: BehaviorProfile = BehaviorProfileRegistry.get_profile(&"soldier")
 	var original_bonus: float = copy_a.target_bonus
 	copy_a.target_bonus = 99.0
-	copy_a.weights["expected_damage"] = 5.0
+	copy_a.weights["ally_in_danger"] = 5.0
 	(copy_a.morale["thresholds"] as Dictionary)["broken"] = 1
 	var copy_b: BehaviorProfile = BehaviorProfileRegistry.get_profile(&"soldier")
 	_assert(copy_b.target_bonus == original_bonus, "duplicado: un campo escalar no se comparte")
-	_assert(not copy_b.weights.has("expected_damage"), "duplicado: weights no se comparte")
+	_assert(not copy_b.weights.has("ally_in_danger"), "duplicado: weights no se comparte")
 	_assert(int((copy_b.morale["thresholds"] as Dictionary)["broken"]) != 1, "duplicado: un diccionario anidado de morale no se comparte")
 
 

@@ -5,9 +5,17 @@
 [resource]
 script = ExtResource("1_profile")
 id = &"beast"
+weights = {
+"expected_damage": 12.0,
+"target_vulnerability": 3.0,
+"threat_level": 0.0,
+"self_risk": -2.0,
+"resource_cost": -1.0,
+"action_utility": 2.0
+}
 target_preference = &"random"
 target_bonus = 4.0
-decision_flexibility = 15.0
+decision_flexibility = 5.0
 survival_threshold = 0.2
 survival_bonus = 4.0
 reference_damage = 0.0

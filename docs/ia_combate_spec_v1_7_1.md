@@ -1,10 +1,18 @@
 # Athelia — Especificación de IA de combate (MVP) · v1.7.1
 
-**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); IA-2a (evaluador) cerrada el 2026-11-26 e IA-2b pendiente · **Motor:** Godot 4.7.2
+**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); fase IA-2 cerrada (IA-2a e IA-2b, hasta 2026-11-27) · **Motor:** Godot 4.7.2
 
 > Lo que se dice del código actual está verificado en la Fase 0. Nombres de señales, clases y campos **nuevos** siguen siendo propuestas.
 
 ## 0. Cambios
+
+### Correcciones posteriores a v1.7.1 (IA-2b, cerrada y validada; `docs/ia_combate_ia2b_informe.md`)
+
+- **§4.1:** `beast` usa `decision_flexibility` 5 (antes 15, que hacía la elección casi uniforme); «Alta» se entiende respecto a su `target_bonus`, no respecto a otros perfiles.
+- **§5:** las candidatas de recuperar o defender con `effect_estimate` ≤ 0 no se puntúan ni entran en la selección (quedan en `decision.discarded`).
+- **§5.3 / §6:** en un reintento por `STALE` se conserva el preferido mientras siga siendo válido.
+- **§6:** `skill.enemy.basic_attack` no cuesta estamina; las skills `SELF` informan `buffs_applied`.
+- **§11.3:** `decision` añade `preferred_id`, `preferred_kept`, `valid_targets` y `discarded`.
 
 ### Correcciones posteriores a v1.7.1 (IA-2a, cerrada y validada; `docs/ia_combate_ia2a_informe.md`)
 

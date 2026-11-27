@@ -30,7 +30,7 @@ athelia/
 │   │   ├── escape_module.gd
 │   │   ├── skill_roller.gd          # tiradas D100 de 5 grados; RNG estático inyectable y probabilidades por grado (IA-0c)
 │   │   ├── combat_tags.gd           # CombatTags: constantes de etiquetas, estados de PV, amenaza (IA-0c) y bando SIDE_ALLY/SIDE_ENEMY (IA-1a)
-│   │   └── enemy_ai.gd              # IA de enemigos (extends Node; se carga por ruta, sin class_name activo); desde IA-1c elige objetivo con TargetPicker y delega fallos en AIActionRequester
+│   │   └── enemy_ai.gd              # IA de enemigos (extends Node; se carga por ruta, sin class_name activo); desde IA-2b elige skill y objetivo con CombatAI; fallos en AIActionRequester
 │   │
 │   ├── ai/                          # infraestructura de la IA de combate (IA-1)
 │   │   ├── ai_scales.gd             # AIScales: lee data/ai/ai_scales.json (IA-0c)
@@ -43,7 +43,7 @@ athelia/
 │   │   ├── combat_telemetry_header.gd  # cabecera del fichero de telemetría: versiones, semillas y estado de RNG como texto (IA-1b)
 │   │   ├── combat_telemetry_recorder.gd  # CombatTelemetryRecorder: observa EventBus y registra; no usa RNG ni await; cierre diferido (IA-1b/1c)
 │   │   ├── target_picker.gd         # TargetPicker: elección pura de objetivo por target_preference; RNG de IA solo en empates reales (IA-1c)
-│   │   ├── combat_ai.gd             # CombatAI: evaluador puro de candidatas y selección ponderada (IA-2a; sin conectar a EnemyAI)
+│   │   ├── combat_ai.gd             # CombatAI: evaluador puro de candidatas y selección ponderada (IA-2; lo usa EnemyAI desde IA-2b)
 │   │   └── ai_action_requester.gd   # AIActionRequester: único gestor de fallos de acciones de IA (reintentos STALE, cierre del turno) (IA-1c)
 │   │
 │   ├── companions/
@@ -265,6 +265,7 @@ athelia/
 │   ├── ia1b_test.gd / .tscn         # IA-1b: telemetría (cabecera, sanitize, escritura, estado de RNG como texto)
 │   ├── ia1c_test.gd / .tscn         # IA-1c: TargetPicker, AIActionRequester, telemetría decision/action_result, contratos (71 comprobaciones)
 │   ├── ia2a_test.gd / .tscn         # IA-2a: consideraciones, puntuación, selección, determinismo y contratos (63 comprobaciones)
+│   ├── ia2b_test.gd / .tscn         # IA-2b: descarte, preferido conservado, pesos de los .tres, consola, evento decision y contratos (32 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
@@ -332,7 +333,7 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: plan, specs, informes por subfase) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.2.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: plan, specs, informes por subfase) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.3.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

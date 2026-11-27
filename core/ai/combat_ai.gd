@@ -1,7 +1,7 @@
 class_name CombatAI
 extends RefCounted
 
-## CombatAI — Evaluador de acciones de la IA de combate (IA-2a, spec 5).
+## CombatAI — Evaluador de acciones de la IA de combate (IA-2a/2b, spec 5).
 ##
 ## Estático y PURO: entradas = snapshot congelado + perfil + contexto de IA (RNG). No consulta
 ## Combat, no muta el snapshot y no usa el RNG global. Mismo snapshot + mismo perfil + mismo
@@ -25,6 +25,9 @@ const SURVIVAL_TAGS: Array[StringName] = [
 ## Tolerancia para empates con decimales (spec 5.5).
 const TOLERANCE: float = 0.000001
 
+## IA-2b — true: quien decide imprime el bloque completo (format_decision); false: una línea.
+static var verbose: bool = true
+
 static var _warnings: Dictionary = {}   # clave -> mensaje (cada aviso sale una sola vez)
 
 
@@ -32,13 +35,39 @@ static var _warnings: Dictionary = {}   # clave -> mensaje (cada aviso sale una 
 
 ## Decisión completa: preferido + puntuación + sorteo. Devuelve los datos del evento
 ## `decision` (spec 11.3). `chosen` queda vacío si no hay candidatas.
-static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: CombatAIContext) -> Dictionary:
+## IA-2b: `previous_preferred_id` (reintentos) se conserva mientras siga siendo un objetivo
+## válido, sin consumir RNG. Las candidatas de recuperar o defender sin efecto no se
+## puntúan y salen en `discarded`.
+static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: CombatAIContext, previous_preferred_id: String = "") -> Dictionary:
 	var used: BehaviorProfile = profile if profile != null else BehaviorProfile.make_safe_default()
 	var state_before: String = context.rng_state_string() if context != null else ""
-	# El preferido se calcula una vez por decisión; sin sorteo de reserva (el evaluador no usa chosen_id).
-	var target: Dictionary = TargetPicker.pick(snapshot, used, context, "", false)
-	var preferred_id: String = String(target["preferred_id"])
-	var scored: Array = evaluate(snapshot, used, preferred_id)
+	var valid: Array[String] = TargetPicker.valid_targets(snapshot)
+	var preference: String = String(used.target_preference)
+	var preferred_id: String = previous_preferred_id
+	var preferred_kept: bool = not previous_preferred_id.is_empty() and valid.has(previous_preferred_id)
+	var preferred_tie: bool = false
+	if not preferred_kept:
+		# El preferido se calcula una vez por decisión; sin sorteo de reserva (el evaluador no usa chosen_id).
+		var target: Dictionary = TargetPicker.pick(snapshot, used, context, "", false)
+		preferred_id = String(target["preferred_id"])
+		preferred_tie = bool(target["tie"])
+
+	var kept_candidates: Array = []
+	var discarded: Array = []
+	for candidate in snapshot.get("candidates", []):
+		if _has_no_effect(candidate):
+			discarded.append({
+				"action_id": String(candidate.get("action_id", "")),
+				"target_ids": (candidate.get("target_ids", []) as Array).duplicate(),
+				"effect_estimate": candidate.get("effect_estimate", 0.0),
+				"reason": "no_effect",
+			})
+		else:
+			kept_candidates.append(candidate)
+	var working: Dictionary = snapshot.duplicate()   # superficial: el original no se toca
+	working["candidates"] = kept_candidates
+
+	var scored: Array = evaluate(working, used, preferred_id)
 	var outcome: Dictionary = pick(scored, used.decision_flexibility, context)
 
 	var chosen: Dictionary = {}
@@ -57,9 +86,12 @@ static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: Comb
 		"rng_state_before": state_before,
 		"rng_state_after": context.rng_state_string() if context != null else "",
 		"snapshot_summary": _summary(snapshot),
-		"preference": String(target["preference"]),
+		"preference": preference,
 		"preferred_id": preferred_id,
-		"preferred_tie": bool(target["tie"]),
+		"preferred_tie": preferred_tie,
+		"preferred_kept": preferred_kept,
+		"valid_targets": valid,
+		"discarded": discarded,
 		"reference_damage": resolve_reference_damage(used),
 		"candidates": scored,
 		"flexibility": outcome["flexibility"],
@@ -78,10 +110,10 @@ static func evaluate(snapshot: Dictionary, profile: BehaviorProfile, preferred_i
 	candidates.append_array(snapshot.get("candidates", []))   # copia: el original está congelado
 	candidates.sort_custom(_canonical_before)
 
-	var reference: float = resolve_reference_damage(used)
+	var ref_value: float = resolve_reference_damage(used)
 	var scored: Array = []
 	for candidate in candidates:
-		scored.append(_score(snapshot, candidate, used, preferred_id, reference))
+		scored.append(_score(snapshot, candidate, used, preferred_id, ref_value))
 	return scored
 
 
@@ -165,6 +197,58 @@ static func resolve_reference_damage(profile: BehaviorProfile) -> float:
 	return value
 
 
+## IA-2b — Bloque de consola de una decisión (spec 11). Puro: sale del mismo diccionario que
+## se registra en el log. `header` identifica ronda, actor y decisión.
+static func format_decision(decision: Dictionary, header: String) -> String:
+	var lines: Array[String] = []
+	lines.append("%s perfil=%s preferido=%s%s" % [
+		header, decision.get("profile_id", ""), _short_id(String(decision.get("preferred_id", ""))),
+		" (conservado)" if bool(decision.get("preferred_kept", false)) else "",
+	])
+
+	var scores: Array[String] = []
+	for entry in decision.get("candidates", []):
+		scores.append("%s=%.2f" % [_label(entry), float(entry["score"])])
+	lines.append("  Candidatas: %s" % ("  ".join(scores) if not scores.is_empty() else "ninguna"))
+	for entry in decision.get("discarded", []):
+		lines.append("  Descartada (sin efecto): %s" % _label(entry))
+
+	var chosen: Dictionary = decision.get("chosen", {})
+	if chosen.is_empty():
+		lines.append("  Sin acción elegible")
+		return "\n".join(lines)
+
+	var best: float = -INF
+	var names: Array[String] = []
+	var total_weight: float = 0.0
+	for eligible in decision.get("eligibles", []):
+		best = maxf(best, float(eligible["score"]))
+		total_weight += float(eligible["weight"])
+		names.append("%s %.1f%%" % [_label(eligible), 100.0 * float(eligible["probability"])])
+	lines.append("  Mejor: %.2f · flexibilidad: %.1f · elegibles: %s" % [best, float(decision.get("flexibility", 0.0)), ", ".join(names)])
+
+	if bool(decision.get("drew", false)):
+		lines.append("  Sorteo: %s (roll=%.3f de %.3f)" % [_label(chosen), float(decision["roll"]), total_weight])
+	else:
+		lines.append("  Sin sorteo: %s" % _label(chosen))
+
+	for entry in decision.get("candidates", []):
+		if String(entry["action_id"]) != String(chosen["action_id"]) or ",".join(entry["target_ids"]) != ",".join(chosen["target_ids"]):
+			continue
+		var parts: Array[String] = []
+		for id in CONSIDERATIONS:
+			var contribution: float = entry["terms"][String(id)]["contribution"]
+			if not is_zero_approx(contribution):
+				parts.append("%s %+.2f" % [id, contribution])
+		for bonus in ["target_bonus", "order_bonus", "survival_bonus"]:
+			if not is_zero_approx(float(entry[bonus])):
+				parts.append("%s %+.2f" % [bonus, float(entry[bonus])])
+		parts.append("total %.2f" % float(entry["score"]))
+		lines.append("  Desglose %s: %s" % [_label(chosen), " | ".join(parts)])
+		break
+	return "\n".join(lines)
+
+
 ## Avisos emitidos desde el último reset_warnings() (para pruebas).
 static func get_warnings() -> Array:
 	return _warnings.keys()
@@ -175,6 +259,30 @@ static func reset_warnings() -> void:
 
 
 # ================================================================ internos
+
+## IA-2b — Recuperar o defender que no aporta nada (p. ej. recuperar con la estamina llena).
+## `flee` queda fuera: su effect_estimate es 0 por diseño. Un ataque nunca se descarta.
+static func _has_no_effect(candidate: Dictionary) -> bool:
+	var tags: Array = candidate.get("tags", [])
+	if tags.has(CombatTags.TAG_ATTACK) or tags.has(CombatTags.TAG_FLEE):
+		return false
+	if not (tags.has(CombatTags.TAG_RECOVER) or tags.has(CombatTags.TAG_DEFENSE)):
+		return false
+	var effect: float = float(candidate.get("effect_estimate", 0.0))
+	return is_finite(effect) and effect <= 0.0
+
+
+## "skill.enemy.heavy_attack" + ["player"] → "heavy_attack→player"
+static func _label(entry: Dictionary) -> String:
+	var text: String = String(entry.get("action_id", "")).get_extension()
+	var targets: Array = entry.get("target_ids", [])
+	if not targets.is_empty():
+		text += "→%s" % String(targets[0])
+	return text
+
+
+static func _short_id(text: String) -> String:
+	return text if not text.is_empty() else "-"
 
 static func _canonical_before(a: Dictionary, b: Dictionary) -> bool:
 	var action_a: String = String(a.get("action_id", ""))
@@ -189,7 +297,7 @@ static func _first_target(candidate: Dictionary) -> String:
 	return "" if targets.is_empty() else String(targets[0])
 
 
-static func _score(snapshot: Dictionary, candidate: Dictionary, profile: BehaviorProfile, preferred_id: String, reference: float) -> Dictionary:
+static func _score(snapshot: Dictionary, candidate: Dictionary, profile: BehaviorProfile, preferred_id: String, ref_value: float) -> Dictionary:
 	var action_id: String = String(candidate.get("action_id", ""))
 	var targets: Array = candidate.get("target_ids", [])
 	var tags: Array = candidate.get("tags", [])
@@ -198,12 +306,12 @@ static func _score(snapshot: Dictionary, candidate: Dictionary, profile: Behavio
 	var damage: Variant = _finite(candidate, "expected_damage", action_id)
 	var effect: Variant = _finite(candidate, "effect_estimate", action_id)
 	var parts: Dictionary = {
-		&"expected_damage": _scaled(damage, reference),
+		&"expected_damage": _scaled(damage, ref_value),
 		&"target_vulnerability": _vulnerability(snapshot, candidate),
 		&"threat_level": _threat(snapshot, targets),
 		&"self_risk": _self_risk(self_data, tags),
 		&"resource_cost": _cost(self_data, candidate, action_id),
-		&"action_utility": _utility(effect, reference, action_id),
+		&"action_utility": _utility(effect, ref_value, action_id),
 	}
 
 	var terms: Dictionary = {}
@@ -253,16 +361,16 @@ static func _part(raw: Variant, ref: Variant, normalized: float) -> Dictionary:
 	return {"raw": raw, "ref": ref, "normalized": clampf(normalized, 0.0, 1.0)}
 
 
-static func _scaled(value: Variant, reference: float) -> Dictionary:
-	if value == null or reference <= 0.0:
-		return _part(value, reference, 0.0)
-	return _part(value, reference, float(value) / reference)
+static func _scaled(value: Variant, ref_value: float) -> Dictionary:
+	if value == null or ref_value <= 0.0:
+		return _part(value, ref_value, 0.0)
+	return _part(value, ref_value, float(value) / ref_value)
 
 
-static func _utility(effect: Variant, reference: float, action_id: String) -> Dictionary:
+static func _utility(effect: Variant, ref_value: float, action_id: String) -> Dictionary:
 	if effect != null and float(effect) < 0.0:
 		_warn_once("negative_effect", "effect_estimate negativo en '%s': se corta a 0 (error de datos)" % action_id)
-	return _scaled(effect, reference)
+	return _scaled(effect, ref_value)
 
 
 ## El mayor cociente coste / recurso actual. Recurso a 0 (o ausente) con coste > 0 → 1.

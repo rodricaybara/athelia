@@ -58,6 +58,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **`OS.execute` de un comando inexistente devuelve -1 e imprime un ERROR del motor (`ERR_CANT_FORK`):** una prueba que lo provoca a propósito deja una línea roja que no es un fallo. `OS.has_feature("editor")` es cierto también al lanzar `--script` con el binario del editor (IA-1b).
 - **Un `Array[String]` tipado comparado con un literal sin tipo da falso:** comparar con `",".join(...)` o elemento a elemento (IA-1a).
 - **Godot pasa por referencia el miembro que se usa como argumento de `emit_signal(...)`/`emit(...)`:** como las señales son síncronas, si un oyente muta ese miembro durante la emisión (un reintento anidado que pide otro `request_id`), los oyentes siguientes leen el valor ya cambiado. Se copia a una variable local antes de emitir (`var failed_request_id := _current_request_id`). El síntoma fue un log que atribuía el resultado a la petición siguiente (IA-1c).
+- **Una variable o parámetro llamado `reference` sombrea `RefCounted.reference()`** y solo avisa en Depurador → Errores al recargar el script, con las pruebas en verde (IA-2b).
 ---
 
 ## Datos, registries y localización
@@ -158,6 +159,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **En una selección ponderada, si la flexibilidad supera la dispersión de las puntuaciones, la elección es casi uniforme** (incluidas las acciones sin efecto): flexibilidad, pesos y escalas se revisan juntos con las puntuaciones reales, no por separado (IA-2a).
 - **Una consideración normalizada contra una referencia muy distinta de la escala real queda inerte** (daño ≈0,5 frente a una referencia de 10, mientras la defensa estimada satura a 1): antes de fijar pesos se vuelcan las candidatas reales con una sonda (IA-2a).
 - **Reutilizar una función que consume RNG para algo que el llamador no usa cambia las decisiones siguientes:** se añade un parámetro para saltarlo, con el valor por defecto que conserva el comportamiento anterior, y la prueba compara el estado del RNG (IA-2a).
+- **Lo que no tiene sentido hacer se filtra antes de puntuar, en la capa de decisión:** una candidata sin efecto que sigue en la lista compite en el sorteo y hasta recibe bonus; el filtro va en `decide()` y `evaluate()` sigue puro (IA-2b).
 ---
 
 ## UI y Design System (solo lo no cubierto en ui_architecture)
@@ -272,6 +274,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **En una prueba, una línea `[SKIP]` no es un fallo de código:** significa que no se pudo preparar el escenario (por ejemplo, no hay protagonista); se informa y se pregunta, no se da por buena (IA-1a).
 - **Un fallo de IA se fuerza con un parche marcado en el productor de la petición** (una skill inexistente o un objetivo inválido en la primera petición de un enemigo): ejercita la recuperación real de punta a punta, que una prueba con combate simulado no cubre; la validación es el log con los ids correlacionados (IA-1c).
 - **Al cambiar un contrato se vuelven a pasar las pruebas de las fases anteriores que lo tocan:** IA-1c quitó un cierre de `Combat` y `ia0c_test` quedó rota sin que se notara hasta IA-2a (IA-2a).
+- **Una prueba que comprueba un «valor por defecto» leyendo un `.tres` real se rompe cuando alguien lo rellena:** el defecto se lee en un recurso nuevo (`CharacterDefinition.new()`). Estuvo rota desde IA-1a sin que se viera (IA-2b).
+- **Una acción que depende del sorteo no se valida esperando a que salga:** se fuerza una vez con un parche marcado y se comprueba por log (`recover` no salió en una partida de 13 rondas) (IA-2b).
 ---
 
 ## Convenciones de ficheros

@@ -220,7 +220,6 @@ func _spawn_enemy_ai(enemy_id: String) -> void:
 	# el fix ya aplicado en combat_arena_test_scene.gd — evita que
 	# EnemyAI._ready() vea el valor por defecto del script.
 	ai.set("enemy_id", enemy_id)
-	ai.set("attack_skill_id", "skill.enemy.basic_attack")
 	ai.set("ai_context", _ai_context)   # IA-1c
 	add_child(ai)
 

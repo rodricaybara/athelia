@@ -3,17 +3,15 @@ extends Node
 
 ## EnemyAI — IA de combate de un enemigo.
 ##
-## IA-1c: ya no ataca siempre al jugador. Decide a quién con TargetPicker según el
-## `target_preference` de su perfil de comportamiento (beast=random, bandit=weakest,
-## soldier=most_dangerous…). Solo PROPONE: Combat valida y resuelve. Los fallos
-## (STALE → reintento, reserva, skipped) los gestiona AIActionRequester, que es el único
-## sitio que cierra el turno de esta IA.
+## IA-2b: elige skill y objetivo con CombatAI.decide() sobre las candidatas de Combat y los
+## pesos de su perfil. Solo PROPONE: Combat valida y resuelve. Los fallos (STALE → reintento,
+## reserva, skipped) los gestiona AIActionRequester, que es el único sitio que cierra el turno
+## de esta IA. En un reintento se conserva el objetivo preferido mientras siga siendo válido.
 ##
 ## Sin ai_context (escenas de prueba que la instancian sin la escena de producción) usa un
 ## contexto propio: decide igual, pero su RNG y su numeración de decisiones son locales.
 
 @export var enemy_id: String = "enemy_1"
-@export var attack_skill_id: String = "skill.enemy.basic_attack"
 @export var decision_delay: float = 0.5
 
 ## IA-1c — Contexto de IA del combate (RNG de IA y numeración de decisiones). Lo asigna la
@@ -24,6 +22,8 @@ const PLAYER_ID: String = "player"
 
 var _requester: AIActionRequester = null
 var _own_context: CombatAIContext = null
+## Preferido de la decisión en curso: los reintentos lo reciben.
+var _preferred_id: String = ""
 
 
 func _ready():
@@ -56,57 +56,67 @@ func _on_enemy_turn_started(acting_enemy_id: String) -> void:
 
 func _decide_and_act() -> void:
 	var seq: int = _context().next_decision_seq()
-	var decision: Dictionary = _decide(seq, 1)
-	var chosen: String = String(decision["chosen_id"])
-	if chosen.is_empty():
-		# Ningún objetivo ofensivo (sin estamina, todos caídos…): reserva o pasa el turno.
-		_requester.begin_fallback(seq, "no_offensive_candidates")
+	_preferred_id = ""
+	var choice: Dictionary = _decide(seq, 1)
+	if choice.is_empty():
+		# Sin candidatas útiles: reserva o pasa el turno.
+		_requester.begin_fallback(seq, "no_candidates")
 		return
-	print("[EnemyAI] %s attacks %s" % [enemy_id, chosen])
-	_requester.begin(seq, attack_skill_id, chosen)
+	_requester.begin(seq, String(choice["skill_id"]), String(choice["target"]))
 
 
 ## Reintento tras un fallo STALE: nueva decisión con el estado actual de Combat (el
-## snapshot ya no incluye al objetivo que falló si dejó de ser válido), mismo decision_seq.
+## snapshot ya no incluye lo que dejó de ser legal), mismo decision_seq.
 func _redecide() -> Dictionary:
-	var decision: Dictionary = _decide(_requester.decision_seq(), _requester.attempt() + 1)
-	var chosen: String = String(decision["chosen_id"])
-	if chosen.is_empty():
-		return {}
-	return {"skill_id": attack_skill_id, "target": chosen}
+	return _decide(_requester.decision_seq(), _requester.attempt() + 1)
 
 
-## Construye el snapshot, elige objetivo con TargetPicker, anuncia la decisión
-## (ai_decision_made → telemetría) y escribe UNA línea en el Output.
+## Construye el snapshot, decide con CombatAI, anuncia la decisión completa
+## (ai_decision_made → telemetría) y la escribe en el Output.
+## Devuelve {"skill_id", "target"} ("" en las skills SELF) o {} si no hay nada que pedir.
 func _decide(seq: int, attempt: int) -> Dictionary:
 	var context: CombatAIContext = _context()
 	var snapshot: Dictionary = CombatSnapshot.build(enemy_id)
-	var profile: BehaviorProfile = _profile(context)
-	var decision: Dictionary = TargetPicker.pick(snapshot, profile, context, attack_skill_id)
+	var decision: Dictionary = CombatAI.decide(snapshot, _profile(context), context, _preferred_id)
+	_preferred_id = String(decision["preferred_id"])
 
-	var profile_id: String = String(profile.id) if profile != null else ""
-	print("[EnemyAI] %s decisión #%d.%d: perfil=%s preferencia=%s preferred=%s chosen=%s tie=%s" % [
-		enemy_id, seq, attempt, profile_id, decision["preference"],
-		_or_dash(String(decision["preferred_id"])), _or_dash(String(decision["chosen_id"])),
-		str(decision["tie"]),
-	])
+	var skill_id: String = ""
+	var target: String = ""
+	var chosen: Dictionary = decision["chosen"]
+	if not chosen.is_empty():
+		skill_id = String(chosen["action_id"])
+		var targets: Array = chosen["target_ids"]
+		if not targets.is_empty():
+			target = String(targets[0])
 
-	EventBus.emit_signal("ai_decision_made", {
+	_print_decision(decision, seq, attempt, skill_id, target)
+
+	# El evento `decision` completo (spec 11.3) más las claves que ya tenía en IA-1c.
+	var event: Dictionary = decision.duplicate()
+	event.merge({
 		"decision_seq": seq,
-		"actor_id": enemy_id,
-		"kind": "target_picker",
+		"kind": "evaluator",
 		"attempt": attempt,
-		"profile": profile_id,
-		"preference": decision["preference"],
-		"preferred_id": decision["preferred_id"],
-		"chosen_id": decision["chosen_id"],
-		"valid_targets": decision["valid_targets"],
-		"tie": decision["tie"],
-		"skill_id": attack_skill_id,
-		"rng_state_before": decision["rng_state_before"],
-		"rng_state_after": decision["rng_state_after"],
-	})
-	return decision
+		"profile": decision["profile_id"],
+		"chosen_id": target,
+		"skill_id": skill_id,
+		"tie": decision["preferred_tie"],
+	}, true)
+	EventBus.emit_signal("ai_decision_made", event)
+
+	if skill_id.is_empty():
+		return {}
+	return {"skill_id": skill_id, "target": target}
+
+
+func _print_decision(decision: Dictionary, seq: int, attempt: int, skill_id: String, target: String) -> void:
+	if CombatAI.verbose:
+		var header: String = "[R%d][%s] decisión #%d.%d" % [GameLoop.round_number, enemy_id, seq, attempt]
+		print(CombatAI.format_decision(decision, header))
+		return
+	print("[EnemyAI] %s decisión #%d.%d: %s → %s" % [
+		enemy_id, seq, attempt, _or_dash(skill_id), _or_dash(target),
+	])
 
 
 func _context() -> CombatAIContext:
