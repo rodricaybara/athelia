@@ -27,6 +27,7 @@ const REQUIRED_KEYS: Array[String] = [
 	"reference_damage_default",
 	"threat_level_value",
 	"vulnerability",
+	"orders",
 ]
 
 static var _data: Dictionary = {}
@@ -84,6 +85,11 @@ static func validate() -> Array[String]:
 	for key in ["full", "partial", "full_conditions", "partial_conditions"]:
 		if get_value("vulnerability.%s" % key) == null:
 			errors.append("vulnerability.%s sin declarar" % key)
+	# IA-3a: magnitud (con signo) de cada orden que bonifica
+	for order_key in ["protect", "attack_weakest", "attack_dangerous", "defensive", "conserve"]:
+		var magnitude: Variant = get_value("orders.%s" % order_key)
+		if not (magnitude is float or magnitude is int):
+			errors.append("orders.%s sin declarar" % order_key)
 	for unit_key in ["health", "stamina"]:
 		if get_value("effect_value.restore.%s" % unit_key) == null:
 			errors.append("effect_value.restore.%s sin declarar" % unit_key)

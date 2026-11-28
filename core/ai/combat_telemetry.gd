@@ -20,7 +20,7 @@ extends RefCounted
 ## también CombatTelemetryHeader y la prueba `ia1b_test`.
 
 const SCHEMA_VERSION: int = 1
-const AI_VERSION: String = "0.3.0"
+const AI_VERSION: String = "0.4.0"
 const MAX_FILES: int = 50
 const DEFAULT_LOG_DIR: String = "user://logs/combat"
 const FILE_PREFIX: String = "combat_"
@@ -37,6 +37,7 @@ const EMPTY_SHA256: String = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca4
 
 ## Activo por defecto en compilaciones de depuración; las pruebas lo fuerzan y lo restauran.
 static var enabled: bool = OS.is_debug_build()
+
 ## Puntos de inyección para las pruebas (valores de producción por defecto).
 static var log_dir: String = DEFAULT_LOG_DIR
 static var git_command: String = "git"

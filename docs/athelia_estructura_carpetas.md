@@ -30,7 +30,7 @@ athelia/
 │   │   ├── escape_module.gd
 │   │   ├── skill_roller.gd          # tiradas D100 de 5 grados; RNG estático inyectable y probabilidades por grado (IA-0c)
 │   │   ├── combat_tags.gd           # CombatTags: constantes de etiquetas, estados de PV, amenaza (IA-0c) y bando SIDE_ALLY/SIDE_ENEMY (IA-1a)
-│   │   └── enemy_ai.gd              # IA de enemigos (extends Node; se carga por ruta, sin class_name activo); desde IA-2b elige skill y objetivo con CombatAI; fallos en AIActionRequester
+│   │   └── enemy_ai.gd              # IA de enemigos (extends Node; se carga por ruta, sin class_name activo); solo escucha su turno y delega en AIDecisionRunner (IA-3a)
 │   │
 │   ├── ai/                          # infraestructura de la IA de combate (IA-1)
 │   │   ├── ai_scales.gd             # AIScales: lee data/ai/ai_scales.json (IA-0c)
@@ -43,13 +43,15 @@ athelia/
 │   │   ├── combat_telemetry_header.gd  # cabecera del fichero de telemetría: versiones, semillas y estado de RNG como texto (IA-1b)
 │   │   ├── combat_telemetry_recorder.gd  # CombatTelemetryRecorder: observa EventBus y registra; no usa RNG ni await; cierre diferido (IA-1b/1c)
 │   │   ├── target_picker.gd         # TargetPicker: elección pura de objetivo por target_preference; RNG de IA solo en empates reales (IA-1c)
-│   │   ├── combat_ai.gd             # CombatAI: evaluador puro de candidatas y selección ponderada (IA-2; lo usa EnemyAI desde IA-2b)
+│   │   ├── combat_ai.gd             # CombatAI: evaluador puro de candidatas y selección ponderada, con order_bonus (IA-2/3a; lo usan enemigos y companions)
+│   │   ├── combat_orders.gd         # CombatOrders: ids de orden, migración desde CompanionStrategy y qué candidatas bonifica; puro, sin RNG (IA-3a)
+│   │   ├── ai_decision_runner.gd    # AIDecisionRunner: snapshot, decisión, evento decision y petición; común a EnemyAI y CompanionAI (IA-3a)
 │   │   └── ai_action_requester.gd   # AIActionRequester: único gestor de fallos de acciones de IA (reintentos STALE, cierre del turno) (IA-1c)
 │   │
 │   ├── companions/
 │   │   ├── party_manager.gd         # [Autoload: Party]
 │   │   ├── party_event_handler.gd   # [Autoload: PartyEventHandler]
-│   │   └── companion_ai.gd          # IA de compañeros; mismo requester y TargetPicker que enemy_ai (Mira conserva el selector legado)
+│   │   └── companion_ai.gd          # IA de compañeros; solo escucha su turno y delega en AIDecisionRunner (mismo evaluador que enemy_ai, IA-3a)
 │   │
 │   ├── dialogue/
 │   │   ├── dialogue_system.gd       # [Autoload: Dialogue]
@@ -147,7 +149,7 @@ athelia/
 │   │   ├── icons/                   # iconos de tipo de enemigos genéricos (se COPIA el fichero, no se apunta a carpetas de aventura)
 │   │   ├── companions/
 │   │   │   ├── companion_base.tres
-│   │   │   └── companion_mira.tres  # kit de 8 skills (incluye skill.companion.defend/recover, sin starting_skill_values)
+│   │   │   └── companion_mira.tres  # kit de 9 skills (incluye skill.attack.heavy; companion.defend/recover sin starting_skill_values); perfil companion
 │   │   └── portrait/                # retratos PNG
 │   │       └── telmori/             # por aventura (portrait_folder): <id>.png + <id>_<mood>.png
 │   │
@@ -196,8 +198,8 @@ athelia/
 │   │
 │   ├── resources/                   # gold.tres, health.tres, stamina.tres
 │   ├── shops/                       # blacksmith_01.tres, blacksmith_telmori.tres
-│   ├── ai/ai_scales.json            # escalas de IA de combate: umbrales, effect_value, reglas de etiquetas (provisionales hasta IA-5)
-│   ├── ai/profiles/                 # perfiles de comportamiento .tres (el id = nombre del fichero): beast, bandit, soldier, coward (IA-1a; valores provisionales; target_preference lo usa TargetPicker desde IA-1c)
+│   ├── ai/ai_scales.json            # escalas de IA de combate: umbrales, effect_value, reglas de etiquetas y magnitudes de las órdenes (provisionales hasta IA-5)
+│   ├── ai/profiles/                 # perfiles de comportamiento .tres (el id = nombre del fichero): beast, bandit, soldier, coward (IA-1a) y companion (IA-3a); valores provisionales
 │   ├── skills/                      # combat/ (melee, ranged), enemy/ (basic_attack, heavy_attack, defend, recover, flee y las dos de Mira: companion_defend, companion_recover), exploration/ (incl. search, track, stealth, tanning)
 │   └── world_objects/               # chest, loot tables
 │
@@ -266,6 +268,7 @@ athelia/
 │   ├── ia1c_test.gd / .tscn         # IA-1c: TargetPicker, AIActionRequester, telemetría decision/action_result, contratos (71 comprobaciones)
 │   ├── ia2a_test.gd / .tscn         # IA-2a: consideraciones, puntuación, selección, determinismo y contratos (63 comprobaciones)
 │   ├── ia2b_test.gd / .tscn         # IA-2b: descarte, preferido conservado, pesos de los .tres, consola, evento decision y contratos (32 comprobaciones)
+│   ├── ia3a_test.gd / .tscn         # IA-3a: órdenes, perfil companion, runner, cambio de orden y telemetría (54 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
@@ -333,7 +336,7 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: plan, specs, informes por subfase) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.3.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: plan, specs, informes por subfase) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.4.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

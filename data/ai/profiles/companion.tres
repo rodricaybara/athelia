@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BehaviorProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/ai/behavior_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = &"companion"
+weights = {
+"expected_damage": 10.0,
+"target_vulnerability": 5.0,
+"threat_level": 4.0,
+"self_risk": -8.0,
+"resource_cost": -3.0,
+"action_utility": 5.0
+}
+target_preference = &"none"
+target_bonus = 0.0
+decision_flexibility = 5.0
+survival_threshold = 0.25
+survival_bonus = 6.0
+reference_damage = 0.0
+obedience = 1.0
+can_flee = false

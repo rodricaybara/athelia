@@ -598,12 +598,14 @@ const SCANNED_FILES: Array[String] = [
 	"res://core/ai/combat_ai_context.gd",
 	"res://core/combat/enemy_ai.gd",
 	"res://core/companions/companion_ai.gd",
+	"res://core/ai/ai_decision_runner.gd",
+	"res://core/ai/combat_orders.gd",
 ]
 
 
 func _test_d_contracts() -> void:
 	print("-- D: contratos")
-	_check(CombatTelemetry.AI_VERSION == "0.3.0", "AI_VERSION es 0.3.0")
+	_check(CombatTelemetry.AI_VERSION == "0.4.0", "AI_VERSION es 0.4.0")
 
 	var private_access: RegEx = RegEx.create_from_string("[A-Za-z0-9_\\)\\]]\\._[A-Za-z]")
 	var offenders: Array[String] = []

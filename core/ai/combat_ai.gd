@@ -11,7 +11,9 @@ extends RefCounted
 ##
 ## No calcula daño, éxito ni coste: usa lo que entrega Combat en cada candidata y solo lo
 ## normaliza. Las escalas salen de ai_scales.json (AIScales) y los pesos del perfil.
-## `order_bonus` es siempre 0 en IA-2 y `ally_in_danger` está inactiva (no entra en el desglose).
+## IA-3a: `order_bonus` = magnitud de la orden (ai_scales `orders`) × `obedience`, solo en las
+## candidatas que marca CombatOrders. La orden nunca elimina candidatas. Los enemigos no tienen
+## orden (0). `ally_in_danger` sigue inactiva (no entra en el desglose).
 
 ## Consideraciones activas, en el orden en que se suman y se registran.
 const CONSIDERATIONS: Array[StringName] = [
@@ -38,7 +40,9 @@ static var _warnings: Dictionary = {}   # clave -> mensaje (cada aviso sale una 
 ## IA-2b: `previous_preferred_id` (reintentos) se conserva mientras siga siendo un objetivo
 ## válido, sin consumir RNG. Las candidatas de recuperar o defender sin efecto no se
 ## puntúan y salen en `discarded`.
-static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: CombatAIContext, previous_preferred_id: String = "") -> Dictionary:
+## IA-3a: `order_id` (&"" = sin orden) se resuelve DESPUÉS del descarte; el resultado lleva
+## `order_id`, `order_applicable`, `order_reason` y `order_value` (lo que suma a cada marcada).
+static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: CombatAIContext, previous_preferred_id: String = "", order_id: StringName = &"") -> Dictionary:
 	var used: BehaviorProfile = profile if profile != null else BehaviorProfile.make_safe_default()
 	var state_before: String = context.rng_state_string() if context != null else ""
 	var valid: Array[String] = TargetPicker.valid_targets(snapshot)
@@ -67,7 +71,8 @@ static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: Comb
 	var working: Dictionary = snapshot.duplicate()   # superficial: el original no se toca
 	working["candidates"] = kept_candidates
 
-	var scored: Array = evaluate(working, used, preferred_id)
+	var order: Dictionary = _resolve_order(order_id, used, working, kept_candidates)
+	var scored: Array = evaluate(working, used, preferred_id, order)
 	var outcome: Dictionary = pick(scored, used.decision_flexibility, context)
 
 	var chosen: Dictionary = {}
@@ -93,6 +98,10 @@ static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: Comb
 		"valid_targets": valid,
 		"discarded": discarded,
 		"reference_damage": resolve_reference_damage(used),
+		"order_id": String(order.get("order_id", &"")),
+		"order_applicable": bool(order.get("applicable", false)),
+		"order_reason": String(order.get("reason", CombatOrders.REASON_NO_ORDER)),
+		"order_value": float(order.get("bonus", 0.0)),
 		"candidates": scored,
 		"flexibility": outcome["flexibility"],
 		"eligibles": outcome["eligibles"],
@@ -103,8 +112,8 @@ static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: Comb
 
 
 ## Candidatas puntuadas con su desglose, en orden canónico (action_id, target_ids[0]).
-## `_order` queda reservado para las órdenes de Mira (IA-3).
-static func evaluate(snapshot: Dictionary, profile: BehaviorProfile, preferred_id: String, _order: Dictionary = {}) -> Array:
+## `order` es una orden ya resuelta (CombatOrders.resolve() más `bonus`); {} = sin orden.
+static func evaluate(snapshot: Dictionary, profile: BehaviorProfile, preferred_id: String, order: Dictionary = {}) -> Array:
 	var used: BehaviorProfile = profile if profile != null else BehaviorProfile.make_safe_default()
 	var candidates: Array = []
 	candidates.append_array(snapshot.get("candidates", []))   # copia: el original está congelado
@@ -113,7 +122,7 @@ static func evaluate(snapshot: Dictionary, profile: BehaviorProfile, preferred_i
 	var ref_value: float = resolve_reference_damage(used)
 	var scored: Array = []
 	for candidate in candidates:
-		scored.append(_score(snapshot, candidate, used, preferred_id, ref_value))
+		scored.append(_score(snapshot, candidate, used, preferred_id, ref_value, order))
 	return scored
 
 
@@ -205,6 +214,12 @@ static func format_decision(decision: Dictionary, header: String) -> String:
 		header, decision.get("profile_id", ""), _short_id(String(decision.get("preferred_id", ""))),
 		" (conservado)" if bool(decision.get("preferred_kept", false)) else "",
 	])
+	var order_text: String = String(decision.get("order_id", ""))
+	if not order_text.is_empty():
+		if bool(decision.get("order_applicable", false)):
+			lines[0] += " orden=%s (%+.1f)" % [order_text, float(decision.get("order_value", 0.0))]
+		else:
+			lines[0] += " orden=%s (sin efecto: %s)" % [order_text, decision.get("order_reason", "")]
 
 	var scores: Array[String] = []
 	for entry in decision.get("candidates", []):
@@ -297,7 +312,19 @@ static func _first_target(candidate: Dictionary) -> String:
 	return "" if targets.is_empty() else String(targets[0])
 
 
-static func _score(snapshot: Dictionary, candidate: Dictionary, profile: BehaviorProfile, preferred_id: String, ref_value: float) -> Dictionary:
+## Orden resuelta con su `bonus`, o {} si el actor no tiene orden.
+static func _resolve_order(order_id: StringName, profile: BehaviorProfile, snapshot: Dictionary, candidates: Array) -> Dictionary:
+	if order_id == &"":
+		return {}
+	var order: Dictionary = CombatOrders.resolve(order_id, snapshot, candidates)
+	var bonus: float = 0.0
+	if bool(order["applicable"]):
+		bonus = CombatOrders.get_scale(order["order_id"]) * profile.obedience
+	order["bonus"] = bonus
+	return order
+
+
+static func _score(snapshot: Dictionary, candidate: Dictionary, profile: BehaviorProfile, preferred_id: String, ref_value: float, order: Dictionary) -> Dictionary:
 	var action_id: String = String(candidate.get("action_id", ""))
 	var targets: Array = candidate.get("target_ids", [])
 	var tags: Array = candidate.get("tags", [])
@@ -333,7 +360,9 @@ static func _score(snapshot: Dictionary, candidate: Dictionary, profile: Behavio
 	var target_bonus: float = 0.0
 	if not preferred_id.is_empty() and targets.has(preferred_id):
 		target_bonus = profile.target_bonus
-	var order_bonus: float = 0.0   # IA-3
+	var order_bonus: float = 0.0
+	if CombatOrders.matches(order, candidate):
+		order_bonus = float(order.get("bonus", 0.0))
 	var survival_bonus: float = 0.0
 	if _hp_ratio(self_data) < profile.survival_threshold and _has_any(tags, SURVIVAL_TAGS):
 		survival_bonus = profile.survival_bonus

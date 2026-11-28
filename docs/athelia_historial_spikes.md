@@ -172,6 +172,9 @@ Primera subfase de IA-2 (2026-11-26), sin cambio jugable: `CombatAI` (estático 
 ### IA-2b — Integración del evaluador
 Segunda subfase de IA-2 (2026-11-27), con cambio jugable: `EnemyAI` elige skill y objetivo con `CombatAI.decide()`, conserva el preferido en los reintentos y emite el `decision` completo con su bloque de consola; los cuatro perfiles reciben pesos y `beast` baja su flexibilidad de 15 a 5; recuperar y defender sin efecto dejan de puntuarse; las skills `SELF` informan `buffs_applied`; `AI_VERSION` 0.3.0. La Fase 0 desmintió que un enemigo pudiera pasar turno por falta de estamina (`basic_attack` es gratis). `recover` no salió elegida en la partida de validación y hubo que forzarla; `ia0d_test` llevaba rota desde IA-1a. Validada en partida. Con ella se cierra IA-2. Informe: `docs/ia_combate_ia2b_informe.md`.
 
+### IA-3a — Motor de órdenes
+Primera subfase de IA-3 (2026-11-28), con cambio jugable: Mira decide con el mismo evaluador que los enemigos y la orden activa (`free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive`, `conserve`) es una bonificación escalada por `obedience` que nunca quita candidatas. `CombatOrders` (puro, sin RNG) y `AIDecisionRunner` (la parte común de `EnemyAI` y `CompanionAI`) son nuevos; Mira gana el perfil `companion` y el ataque pesado; el cambio de orden entra por `mira_order_requested` y lo valida la escena de combate, con evento `order_changed`; `AI_VERSION` 0.4.0. Sin interfaz: la orden inicial sale de la estrategia de `Party`. La Fase 0 desmintió que `companion_ai` usara ya `TargetPicker`. `ia3a_test` 54 OK, resto de pruebas de IA en verde y dos partidas (con y sin telemetría). `defensive` apenas se nota: ajuste para IA-5. Quedan 3b (selector) y 3c (Party y guardado). Informe: `docs/ia_combate_ia3a_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

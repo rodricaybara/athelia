@@ -10,6 +10,7 @@ extends Node
 const SCANNED_FILES: Array[String] = [
 	"res://core/ai/combat_ai.gd",
 	"res://core/ai/target_picker.gd",
+	"res://core/ai/combat_orders.gd",
 ]
 const BASIC: String = "skill.enemy.basic_attack"
 const HEAVY: String = "skill.enemy.heavy_attack"

@@ -72,7 +72,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Datos específicos de una aventura** en su propia subcarpeta (`data/characters/telmori/`, `data/items/telmori/`), salvo ítems de arma con ranura (por tipo). Localización en un CSV propio por aventura (G3B).
 - **Un fichero de iconos genéricos copia el arte;** nunca apunta a la carpeta de una aventura (G4).
 - **El kit de skills de una entidad se lee siempre de su `CharacterDefinition`;** una copia paralela se desincroniza al editar el `.tres` (G3B). Los enemigos y refuerzos también (`_get_enemy_kit()`) (IA-0d).
-- **`list_known_skills()` son las claves de `starting_skill_values`, no el kit `skills`:** una skill del kit sin valor de habilidad queda invisible para los selectores heredados que usan `list_known_skills()`; se usa a propósito para añadir skills a una IA que aún no debe verlas (las dos de Mira) (IA-0d).
+- **`list_known_skills()` son las claves de `starting_skill_values`, no el kit `skills`:** una skill del kit sin valor de habilidad queda invisible para los selectores heredados que usan `list_known_skills()`; se usó a propósito para añadir skills a una IA que aún no debía verlas (las dos de Mira) (IA-0d). Desde IA-3a Mira decide con las candidatas de `Combat` y no quedan selectores heredados.
 - **Un recurso con máximo derivado no declara su máximo en `starting_resources`:** un dato inerte que parece mandar engaña a quien edita el `.tres`; se quita y se verifica por el log de registro (`Resources.register_entity()` sin lista da de alta todos los recursos) (IA-0d).
 - **`reinforcement_definition_id` no admite tipos mixtos:** un refuerzo sale de una única `CharacterDefinition` (G3C).
 - **`Inventory.add_item` devuelve `true` aunque pierda datos** (sobrescribe un no apilable ya presente, recorta al `max_stack`, descarta `custom_state`): quien transfiere pre-valida y comprueba la cantidad resultante (S19b).
@@ -121,6 +121,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un helper estático (`GameSettings`) comparte la configuración entre ViewModels sin autoload ni core:** `apply_saved()` al arrancar y las intenciones del panel de opciones usan el mismo código, y sin fichero no cambia nada (S23).
 - **`playtime_seconds` de `SaveSystem` suma también el tiempo de menú y no se reinicia en una partida nueva:** no se muestra hasta arreglarlo (S23).
 - **Una intención que pide una transición a `GameLoop` compara `current_game_state` antes y después:** `enter_*` ignora el `bool` de `request_state_change()`, y si se rechaza nadie emite `game_state_changed`; el ViewModel debe volver por sí mismo a su estado (`MAIN` en el menú, `opened` en el Game Over) (S24).
+- **Un estado puesto al preparar la escena sin emitir señal es invisible para quien solo escucha cambios:** la orden inicial de Mira no emite `mira_order_changed`, así que una interfaz necesita además consultarlo o recibirlo al abrirse (IA-3a).
 ---
 
 ## Combate y narrativa
@@ -276,6 +277,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Al cambiar un contrato se vuelven a pasar las pruebas de las fases anteriores que lo tocan:** IA-1c quitó un cierre de `Combat` y `ia0c_test` quedó rota sin que se notara hasta IA-2a (IA-2a).
 - **Una prueba que comprueba un «valor por defecto» leyendo un `.tres` real se rompe cuando alguien lo rellena:** el defecto se lee en un recurso nuevo (`CharacterDefinition.new()`). Estuvo rota desde IA-1a sin que se viera (IA-2b).
 - **Una acción que depende del sorteo no se valida esperando a que salga:** se fuerza una vez con un parche marcado y se comprueba por log (`recover` no salió en una partida de 13 rondas) (IA-2b).
+- **Un modificador de la puntuación se valida en el desglose, no en lo que la IA acaba eligiendo:** el sorteo puede escoger otra candidata y la orden puede quedar sin efecto porque la candidata marcada no es pagable; se comprueban `order_applicable`, `order_reason` y `order_bonus` por candidata en el `.jsonl` (IA-3a).
 ---
 
 ## Convenciones de ficheros

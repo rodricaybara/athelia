@@ -3,9 +3,8 @@ extends RefCounted
 
 ## CombatAIState — Estado de IA de UN combatiente durante UN combate (IA-1a).
 ##
-## Vive lo que dura el combate y no entra en el guardado. En IA-1a solo el perfil está en
-## uso; la orden activa (IA-3) y la moral (IA-4) están reservadas para no cambiar el
-## contrato después. El último atacante NO vive aquí: lo registra Combat.
+## Vive lo que dura el combate y no entra en el guardado. Usa el perfil y la orden activa
+## (IA-3a); la moral (IA-4) está reservada para no cambiar el contrato después. El último atacante NO vive aquí: lo registra Combat.
 
 const MORALE_STEADY: StringName = &"STEADY"
 const MORALE_SHAKEN: StringName = &"SHAKEN"
@@ -18,7 +17,7 @@ var requested_profile_id: StringName = &""
 var profile: BehaviorProfile = null
 var used_fallback: bool = false
 
-## Reservado para IA-3: id de la orden activa de un aliado.
+## IA-3a: orden activa de un companion (CombatOrders). &"" = sin orden (enemigos).
 var active_order: StringName = &""
 ## Reservado para IA-4: "<tipo>:<id_origen>" -> true.
 var processed_morale_events: Dictionary = {}

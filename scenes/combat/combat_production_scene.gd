@@ -50,6 +50,10 @@ var _last_round: int = 0
 var _roster_ids: Array[String] = []
 ## Refuerzos llegados: [{id, definition_id, round}].
 var _reinforcements: Array = []
+## IA-3a — Companions con IA en este combate (los únicos que admiten orden).
+var companion_ids: Array[String] = []
+## IA-3a — ¿Se puede cambiar la orden ahora? Sin definir, GameLoop (punto de inyección de pruebas).
+var order_phase_check: Callable = Callable()
 
 
 func _ready() -> void:
@@ -69,6 +73,7 @@ func _ready() -> void:
 	EventBus.reinforcement_spawned.connect(_on_reinforcement_spawned)
 	EventBus.combat_ended.connect(_on_combat_ended)
 	EventBus.round_started.connect(_on_round_started)
+	EventBus.mira_order_requested.connect(_on_mira_order_requested)
 
 	# IA-1b — el último paso: ya está registrado todo el roster inicial.
 	_open_telemetry()
@@ -183,12 +188,57 @@ func _spawn_player_combat_controller() -> void:
 
 func _spawn_companion_ai(companion_id: String) -> void:
 	_register_ai_state(companion_id)
+	_set_initial_order(companion_id)
 	var ai := Node.new()
 	ai.set_script(preload("res://core/companions/companion_ai.gd"))
 	ai.name = "CompanionAI_%s" % companion_id
 	ai.set("companion_id", companion_id)
 	ai.set("ai_context", _ai_context)   # IA-1c
 	add_child(ai)
+
+
+## IA-3a — Al empezar cada combate la orden sale de la estrategia de Party (hasta IA-3c).
+func _set_initial_order(companion_id: String) -> void:
+	if not companion_ids.has(companion_id):
+		companion_ids.append(companion_id)
+	var party: Node = get_node_or_null("/root/Party")
+	var order: StringName = CombatOrders.FREE
+	if party:
+		order = CombatOrders.from_legacy_strategy(party.get_strategy(companion_id))
+	_ai_context.set_order(companion_id, order)
+	print("[CombatProductionScene] IA-3a orden inicial: %s → %s" % [companion_id, order])
+
+
+func _is_order_phase() -> bool:
+	if order_phase_check.is_valid():
+		return bool(order_phase_check.call())
+	return GameLoop.is_in_combat() and GameLoop.get_current_phase() == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT
+
+
+## IA-3a — Único punto que cambia una orden en combate. Los rechazos solo se anotan en el Output.
+func _on_mira_order_requested(companion_id: String, order_id: StringName) -> void:
+	if _ai_context == null or not companion_ids.has(companion_id) or not _ai_context.has_state(companion_id):
+		print("[CombatProductionScene] IA-3a orden rechazada: '%s' no es un companion de este combate" % companion_id)
+		return
+	if not _is_order_phase():
+		print("[CombatProductionScene] IA-3a orden rechazada: solo se cambia en la selección del jugador")
+		return
+	var previous: StringName = _ai_context.get_state(companion_id).active_order
+	var applied: StringName = CombatOrders.normalize(order_id)
+	if not CombatOrders.is_valid(order_id) and _telemetry != null:
+		_telemetry.log_error("unknown_order", {"companion_id": companion_id, "order_id": String(order_id), "applied_order_id": String(applied)})
+	if applied == previous:
+		print("[CombatProductionScene] IA-3a orden sin cambios: %s sigue en %s" % [companion_id, previous])
+		return
+	_ai_context.set_order(companion_id, applied)
+	if _telemetry != null:
+		_telemetry.log_event("order_changed", {
+			"companion_id": companion_id,
+			"order_id": String(applied),
+			"previous_order_id": String(previous),
+		})
+	print("[CombatProductionScene] IA-3a orden cambiada: %s %s → %s" % [companion_id, previous, applied])
+	EventBus.mira_order_changed.emit(companion_id, applied)
 
 
 ## IA-0d — Kit de un enemigo: sale de CharacterDefinition.skills, no de una constante de

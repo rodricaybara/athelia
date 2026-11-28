@@ -26,5 +26,6 @@ starting_skill_values = {
 "skill.attack.light": 35
 }
 inventory_slots = 15
+behavior_profile_id = &"companion"
 loot_table_id = ""
 equipment_slots = Array[String](["head", "body", "hands", "feet", "weapon", "shield"])

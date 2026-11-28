@@ -24,6 +24,8 @@ const SCANNED_FILES: Array[String] = [
 	"res://core/ai/combat_ai.gd",
 	"res://core/ai/combat_telemetry.gd",
 	"res://core/combat/enemy_ai.gd",
+	"res://core/ai/ai_decision_runner.gd",
+	"res://core/ai/combat_orders.gd",
 	"res://core/combat/combat_system.gd",
 	"res://scenes/combat/combat_production_scene.gd",
 ]
@@ -261,9 +263,10 @@ func _test_e_telemetry() -> void:
 
 func _test_f_contracts() -> void:
 	print("-- F: contratos")
-	_check(CombatTelemetry.AI_VERSION == "0.3.0", "AI_VERSION es 0.3.0")
+	_check(CombatTelemetry.AI_VERSION == "0.4.0", "AI_VERSION es 0.4.0")
 	var enemy: String = FileAccess.get_file_as_string("res://core/combat/enemy_ai.gd")
-	_check(enemy.contains("CombatAI.decide(") and not enemy.contains("TargetPicker.pick(") and not enemy.contains("attack_skill_id"), "EnemyAI decide con CombatAI, sin skill fija")
+	var runner: String = FileAccess.get_file_as_string("res://core/ai/ai_decision_runner.gd")
+	_check(runner.contains("CombatAI.decide(") and enemy.contains("_runner.decide_and_act()") and not enemy.contains("TargetPicker.pick(") and not enemy.contains("attack_skill_id"), "EnemyAI decide con CombatAI (vía AIDecisionRunner), sin skill fija")
 	var scene: String = FileAccess.get_file_as_string("res://scenes/combat/combat_production_scene.gd")
 	_check(not scene.contains("\"attack_skill_id\", \"skill.enemy"), "la escena ya no asigna la skill del enemigo")
 	var combat: String = FileAccess.get_file_as_string("res://core/combat/combat_system.gd")

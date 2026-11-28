@@ -89,6 +89,15 @@ func register(entity_id: String, profile_id: StringName, warn_missing: bool = tr
 	return state
 
 
+## IA-3a — Fija la orden activa de un combatiente (desconocida → free). false si no tiene estado.
+func set_order(entity_id: String, order_id: StringName) -> bool:
+	var state: CombatAIState = get_state(entity_id)
+	if state == null:
+		return false
+	state.active_order = CombatOrders.normalize(order_id)
+	return true
+
+
 ## Como register(), con el perfil que declara su CharacterDefinition.
 func register_entity(entity_id: String, warn_missing: bool = true) -> CombatAIState:
 	return register(entity_id, resolve_profile_id(entity_id), warn_missing)

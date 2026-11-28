@@ -33,7 +33,7 @@ const CHARACTERS: Array[Dictionary] = [
 	{"path": "res://data/characters/telmori/telmori_warrior_weak.tres", "profile": &"bandit", "hint": "low"},
 	{"path": "res://data/characters/telmori/telmori_wolf_base.tres", "profile": &"beast", "hint": "medium"},
 	{"path": "res://data/characters/telmori/telmori_wolf_weak.tres", "profile": &"beast", "hint": "low"},
-	{"path": "res://data/characters/companions/companion_mira.tres", "profile": &"soldier", "hint": ""},
+	{"path": "res://data/characters/companions/companion_mira.tres", "profile": &"companion", "hint": ""},
 ]
 
 const AI_FILES: Array[String] = [

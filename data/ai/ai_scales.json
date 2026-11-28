@@ -43,6 +43,13 @@
 		],
 		"flee": 0.0
 	},
+	"orders": {
+		"protect": 8.0,
+		"attack_weakest": 6.0,
+		"attack_dangerous": 6.0,
+		"defensive": 6.0,
+		"conserve": -5.0
+	},
 	"self_risk_factor": {
 		"attack": 1.0,
 		"recover": 0.5,

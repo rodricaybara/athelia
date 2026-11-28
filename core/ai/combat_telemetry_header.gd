@@ -193,6 +193,17 @@ static func build_version(config_hash_text: String, scenario_hash_text: String, 
 	}
 
 
+## IA-3a — Orden activa del primer combatiente que tenga una (hoy solo Mira), o null.
+static func active_order_of(ai_context: CombatAIContext) -> Variant:
+	if ai_context == null:
+		return null
+	for entity_id in ai_context.get_state_ids():
+		var state: CombatAIState = ai_context.get_state(entity_id)
+		if state != null and state.active_order != &"":
+			return String(state.active_order)
+	return null
+
+
 ## Contenido de `combat_start` (CombatTelemetry añade `combat_id` y el envoltorio).
 ## `roster` es el resultado de collect_sides() tomado al empezar.
 static func build_start_payload(ai_context: CombatAIContext, roster: Dictionary, run_label: String = "") -> Dictionary:
@@ -211,7 +222,7 @@ static func build_start_payload(ai_context: CombatAIContext, roster: Dictionary,
 		"ai_rng_state": ai_rng_state,
 		"combat_rng_seed": null,
 		"sides": build_sides(roster, ai_context),
-		"mira_order": null,
+		"mira_order": active_order_of(ai_context),
 		"encounter": encounter_summary(),
 		"config": config,
 	}
