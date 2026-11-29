@@ -198,14 +198,14 @@ func _spawn_companion_ai(companion_id: String) -> void:
 	add_child(ai)
 
 
-## IA-3a — Al empezar cada combate la orden sale de la estrategia de Party (hasta IA-3c).
+## IA-3c — Cada combate empieza con la orden por defecto elegida en Party.
 func _set_initial_order(companion_id: String) -> void:
 	if not companion_ids.has(companion_id):
 		companion_ids.append(companion_id)
 	var party: Node = get_node_or_null("/root/Party")
 	var order: StringName = CombatOrders.FREE
 	if party:
-		order = CombatOrders.from_legacy_strategy(party.get_strategy(companion_id))
+		order = party.get_default_order(companion_id)
 	_ai_context.set_order(companion_id, order)
 	print("[CombatProductionScene] IA-3a orden inicial: %s → %s" % [companion_id, order])
 

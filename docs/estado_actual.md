@@ -1,6 +1,6 @@
 # Athelia — Estado actual (hito de rediseño de interfaces cerrado)
 
-*Actualizado: 2026-11-29, tras cerrar y validar IA-3b (selector de orden en combate). Siguiente: IA-3c (orden por defecto en Party, guardado y retirada de `CompanionStrategy`).*
+*Actualizado: 2026-11-29, tras cerrar y validar IA-3c: **IA-3 cerrada**. Siguiente: IA-4 (moral y huida).*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -26,7 +26,7 @@ Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_archit
 
 ## IA de combate
 
-Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.md` (informes `docs/ia_combate_ia3a_informe.md`, `ia3b`; spec `docs/ia_combate_ia3b_spec.md`). IA-2: `docs/ia_combate_ia2_spec.md` (informes `docs/ia_combate_ia2a_informe.md`, `ia2b`). IA-1: `docs/ia_combate_ia1_spec.md` (subfases: `docs/ia_combate_ia1b_spec.md`, `docs/ia_combate_ia1c_spec.md`; informes `docs/ia_combate_ia1a_informe.md`, `ia1b`, `ia1c`). Prerrequisitos de motor: `ia_combate_ia0_plan.md`. Fase 0: `docs/ia_combate_fase0.md`. Versión de la IA: `0.4.0` (`docs/ai_changelog.md`).
+Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.md` (informes `docs/ia_combate_ia3a_informe.md`, `ia3b`, `ia3c`; specs `docs/ia_combate_ia3b_spec.md`, `ia3c`). IA-2: `docs/ia_combate_ia2_spec.md` (informes `docs/ia_combate_ia2a_informe.md`, `ia2b`). IA-1: `docs/ia_combate_ia1_spec.md` (subfases: `docs/ia_combate_ia1b_spec.md`, `docs/ia_combate_ia1c_spec.md`; informes `docs/ia_combate_ia1a_informe.md`, `ia1b`, `ia1c`). Prerrequisitos de motor: `ia_combate_ia0_plan.md`. Fase 0: `docs/ia_combate_fase0.md`. Versión de la IA: `0.4.0` (`docs/ai_changelog.md`).
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -36,12 +36,12 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.
 | IA-2 (a–b) | Evaluador `CombatAI`; los enemigos eligen skill y objetivo | **cerrada** (2026-11-26 y 27) |
 | IA-3a | Motor de órdenes: `CombatOrders`, `AIDecisionRunner`, Mira con el evaluador y perfil `companion`, señales y telemetría | **cerrada** (2026-11-28), `ia3a_test` 54 OK, resto de pruebas de IA en verde y dos partidas (seis enemigos con Mira, con y sin telemetría): `docs/ia_combate_ia3a_informe.md` |
 | IA-3b | Selector de orden en combate (botón y atajo T) | **cerrada** (2026-11-29), `ia3b_test` e `ia3a_test` 54 OK y combates reales: `docs/ia_combate_ia3b_informe.md` |
-| IA-3c | `default_order` en `Party`, pantalla Party, migración del guardado, retirada de `CompanionStrategy` | **el siguiente paso** (cierra IA-3) |
-| IA-4 y IA-5 | Moral y huida (incluye `_evaluate_outcome()` y `combat_result_ready`), ajuste | pendiente |
+| IA-3c | Orden por defecto en `Party` y su pantalla, guardado v7 y retirada de `CompanionStrategy` | **cerrada** (2026-11-29), `ia3c_test` 51 OK y validada en partida: `docs/ia_combate_ia3c_informe.md` |
+| IA-4 y IA-5 | Moral y huida (incluye `_evaluate_outcome()` y `combat_result_ready`), ajuste | **IA-4 es el siguiente paso** |
 
 ## Alcance de lo pendiente
 
-**IA-3c.** `default_order` por companion en `Party` y en el guardado, selector en la pantalla Party, migración con `CombatOrders.from_legacy_strategy()` y retirada de `CompanionStrategy`. Ver `docs/ia_combate_ia3_spec.md` §5.
+**IA-4.** Moral individual y huida, `_evaluate_outcome()` y `combat_result_ready` (spec v1.7.1 §15); sin spec detallada todavía.
 
 **21c — Árbol visual (propuesto, fuera del hito).** Nodos y líneas de prerrequisitos con un selector «Lista/Árbol» en la cabecera, sobre el `SkillTreeViewModel` del 21 (ya entrega niveles, requisitos y estado). Decidir en la Fase 0 la disposición (por nivel/subcategoría) y qué hace el scroll/zoom.
 
@@ -53,7 +53,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.
 - IA de combate (IA-0a): `DISARMED` del jugador sin probar (hoy consume el turno); `Combat.get_last_attacker()` solo comprobado vacío al terminar; `Skills.can_use` no comprueba `is_unlocked`; el jugador no tiene registrada `skill.attack.stunning_blow` aunque la tecla 3 apunta a ella (da `SKILL_NOT_FOUND`); el HUD (`combat_hud.gd`) emite `combat_action_requested` sin pasar por el controlador (solo cuenta la recuperación de `GameLoop`).
 - IA de combate (IA-0b): `EventBus.skill_used` no tiene emisor en `SkillSystem` (emite una señal local del mismo nombre) y el HUD ya no depende de ella; queda por confirmar con la búsqueda 1 de la spec si lo emite otro sitio (si no, la señal está huérfana) y los oyentes de `cooldown_started`/`cooldown_finished`. Ya comprobado: el combate pasa por `Skills.request_use` (`combat_system.gd:_on_execute_combat_action`) y los buffs de sorpresa sobreviven a `combat_started`.
 - IA de combate (IA-0c): la evasión y `DefenseModule` solo funcionan para `PLAYER_ID` (el `dodge` de Mira solo da `guaranteed_hit` y no es candidata; spike propio); la base de moral de grupo cuenta al enemigo huido y el token `FLED` de la arena no se retira porque `CombatArenaViewModel` no escucha `enemy_fled`, y su log no tiene líneas para defender, recuperar ni huir (IA-4); `threat_thresholds`, la fracción de `costly`, `effect_value` y `self_risk_factor` de `ai_scales.json` son provisionales y `estimate_threat` usa `base_damage` como proxy del arma (IA-5); `test/ia0c_test.gd` deja desactivada la prueba de integración con `GameLoop` (`RUN_GAMELOOP_TEST = false`) y hoy da 64 comprobaciones (antes 67; sin investigar); desde IA-0d comprueba el barrido como el de un atacante no aliado; el barrido de aliado contra `GameLoop` lo cubre `ia0d_test` (bloque F).
-- IA de combate (IA-0d): costes y valores de `heavy_attack`, `companion.defend` y `companion.recover`, y el valor 60 del ataque pesado de Mira, son provisionales (IA-5); la rama `AREA` pura no se ejercita (ninguna skill cargada es `AREA`; `sweep` es `MULTI_ENEMY`); no se probó cargar un guardado antiguo con Mira para comprobar que recibe las skills nuevas (3c); `warrior_base` y `warrior_weak` tienen la misma vida (60) y solo difieren en la estamina.
+- IA de combate (IA-0d): costes y valores de `heavy_attack`, `companion.defend` y `companion.recover`, y el valor 60 del ataque pesado de Mira, son provisionales (IA-5); la rama `AREA` pura no se ejercita (ninguna skill cargada es `AREA`; `sweep` es `MULTI_ENEMY`); `warrior_base` y `warrior_weak` tienen la misma vida (60) y solo difieren en la estamina.
 - IA de combate (IA-1a): `Combat.get_combatant_ids()` duplica la lógica de bandos de `_get_opponents()` (unificarlas); valores de los perfiles y `threat_hint` provisionales (IA-5), `coward` sin asignar; `estimate_threat()` ignora el bando del observador; la línea de log `estado de IA` repite el id del perfil (cosmético).
 - IA de combate (IA-1b): `combat_end.statuses` no distingue «muerto» (`Combat.get_hp_state()` no tiene ese valor y los enemigos caídos salen como `badly_hurt`): valorar un campo `hp` o un estado de combatiente con el contrato §10 (IA-4); el primer combate de cada ejecución paga ~0,3 s de git (solo depuración; opcional precalentar `get_git_info()` desde el menú); sin `build_info.json` para exportaciones (git no disponible fuera del editor); `profile_id` y `used_fallback` del jugador van a `null` (sin IA del protagonista); `combat_rng_seed` es `null` (el RNG de combate es el global y `SkillRoller` no expone la semilla).
 - IA de combate (IA-1c): en el log, el OK de un reintento recuperado tiene `event_seq` menor que el STALE que lo causó (la IA reacciona dentro de la misma emisión); se correlaciona por `decision_seq`/`request_id`; arreglo opcional: crear el registrador antes que las IA en `combat_production_scene.gd`; el test no cubre la integración con `GameLoop` (la cubren las partidas reales).
@@ -69,7 +69,8 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.
 - Teclas F y G de consumibles sin acción en el InputMap (la etiqueta se muestra igualmente).
 - `CombatLootSpawner.spawn_pending_loot()` solo se llama desde `scenes/exploration/exploration_test.gd`, y `combat_loot_bag_spawned` solo lo escucha esa escena de prueba: el botín no aparece en producción ni hay quién cree la bolsa visible. Decidir dónde se llama en el flujo real (al volver a exploración tras la escena de victoria) y quién la crea. No depende de la IA de combate.
 - `ItemCharacterIntegration` es código muerto (el autoload `Bridge` es `item_character_bridge.gd`).
-- `PartyManager._register_in_systems()` conserva un acceso privado (`_entity_skills.get(...).keys()`, línea ≈227): falta un listador público en `SkillSystem`.
+- `PartyManager._register_in_systems()` conserva un acceso privado (`_entity_skills.get(...).keys()`): falta un listador público en `SkillSystem`.
+- Las mejoras de habilidad (`skill_values`) de los companions no se guardan (detectado en IA-3c).
 - `equip_item` ignora el slot de destino; motivos de `equip_failed`/`item_use_failed` en texto libre en inglés (hace falta código de motivo).
 - Una poción se consume aunque no tenga efecto (puente de ítems).
 - Los modificadores `attribute.<base>` no afectan a los derivados (`_resolve_linear_combination` lee `state.get_base_attribute()`); el menú del jugador muestra el bono declarado (Spike 22). Arreglarlo es un cambio de motor con spike propio.
@@ -101,7 +102,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.
 - `ITEM_HEALTH_POTION_DESC`: espacio inicial en ES y efecto inconsistente (EN «10», ES «50», `value = 10.0`).
 - `telmori_lair_loot_obsidian.json.json` pendiente de renombrar (carga igual).
 - Claves `INVENTORY_BAG_HEADER`/`INVENTORY_STATS_HEADER` sin uso; `INVENTORY_STAT_FOCUS` oculta.
-- Descripciones de estrategia inexistentes en datos; `PARTY_*`: el mensaje «Equipado en Jugador» usa nombre genérico.
+- `PARTY_*`: el mensaje «Equipado en Jugador» usa nombre genérico.
 - Spike 21: la `duration` de un buff en combate son turnos del dueño (confirmado en IA-0c) y el árbol la muestra con «s»: cambiar `SKILL_TREE_EFFECT_DURATION`; «Evasión 100» sin unidad; `SKILL_ATTACK_LIGHT_DESC` («atack», espacios); subcategoría de la esquiva `EXPLORATION` (la documentación dice `MELEE`); `NONE`/`ENEMY` tratados al revés de la documentación; entrenamiento `PRACTICE` ilimitado y gratuito (decisión de diseño).
 - `UIButton` `PRIMARY` deshabilitado es ilegible (las pantallas lo evitan pasando a `SECONDARY`); arreglarlo en el componente afecta a todas las pantallas.
 

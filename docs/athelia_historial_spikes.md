@@ -178,6 +178,9 @@ Primera subfase de IA-3 (2026-11-28), con cambio jugable: Mira decide con el mis
 ### IA-3b — Selector de orden en combate
 Segunda subfase de IA-3 (2026-11-29): el jugador ve la orden de Mira bajo su ficha y la cambia en su turno con botón o con T. La escena de combate pasa a ser el «host de órdenes» (grupo y API de lectura), porque la orden inicial no emite señal y la interfaz no debe calcular cuándo se puede cambiar; `CombatOrderViewModel` y `CombatOrderSelector` son nuevos y `AI_VERSION` no sube. La Fase 0 mostró que el menú de acciones no se bloquea por turno y que `player_turn_started` llega antes de la selección. `ia3b_test` e `ia3a_test` 54 OK y validada en combates reales. El análisis del combate de la guarida destapó que `kill_possible` usa los PV reales del objetivo (pendiente). Informe: `docs/ia_combate_ia3b_informe.md`.
 
+### IA-3c — Orden por defecto, guardado y retirada de `CompanionStrategy`
+Tercera y última subfase de IA-3 (2026-11-29): Party elige la orden por defecto de cada companion, se guarda (`SAVE_VERSION` 7) y cada combate empieza con ella; las partidas v6 migran desde la estrategia en `SaveData` y el enum desaparece. La orden inicial de Mira pasa a declararse en su `CharacterDefinition`; `AI_VERSION` no sube. `ia3c_test` 51 OK y validada en partida. Con ella se cierra IA-3. Informe: `docs/ia_combate_ia3c_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

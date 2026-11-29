@@ -60,7 +60,7 @@ Este fichero describe **qué existe hoy y cómo se comporta**. El porqué de cad
 ### Companions
 | Singleton | Script | Descripción |
 |---|---|---|
-| `Party` | `core/companions/party_manager.gd` | Grupo de personajes. `MAX_PARTY_SIZE = 3` (la decisión de diseño era 2: pendiente de decidir; la interfaz de Party no impone máximo). Party no deja pasar un `quest_loan` a un compañero. `_register_in_systems()` toma el kit de Mira de `Characters.get_definition(...).skills` y desbloquea todo (conserva un acceso privado a `_entity_skills`). La estrategia (`get_strategy()`, `CompanionStrategy`) solo se usa para fijar la orden inicial de combate (`CombatOrders.from_legacy_strategy()`); se retira en IA-3c. |
+| `Party` | `core/companions/party_manager.gd` | Grupo de personajes. `MAX_PARTY_SIZE = 3` (la decisión de diseño era 2: pendiente de decidir; la interfaz de Party no impone máximo). Party no deja pasar un `quest_loan` a un compañero. `_register_in_systems()` toma el kit de Mira de `Characters.get_definition(...).skills` y desbloquea todo (conserva un acceso privado a `_entity_skills`). Guarda la orden por defecto de cada companion (`get_default_order()`, `set_default_order() -> bool`, IA-3c): sale de `CharacterDefinition.default_order` al unirse y se borra al salir. |
 | `PartyEventHandler` | `core/companions/party_event_handler.gd` | Eventos de party. |
 
 ### Clases estáticas y helpers (no autoload)
@@ -143,7 +143,7 @@ Al entrar en `MENU`, `SceneOrchestrator` libera las escenas de la partida, esper
 ## Guardado
 
 - `save_game` rechaza guardar con `GameLoop.is_in_combat()` (`save_failed` con `IN_COMBAT`).
-- `SaveManager`/`SaveData`, `SAVE_VERSION = 6` (migración rellena `current_narrative_scene_id`). Guarda personaje (`definition_id`, `character_name`, `attributes`), recursos, skills, inventario, equipo, party y `narrative_state` (flags, variables, eventos completados, checkpoints, `current_narrative_scene_id`).
+- `SaveManager`/`SaveData`, `SAVE_VERSION = 7`. Migraciones: v6 rellena `current_narrative_scene_id`; v7 cambia `strategy` (entero) de cada companion por `default_order` (texto) con `CombatOrders.from_legacy_strategy()`. Guarda personaje (`definition_id`, `character_name`, `attributes`), recursos, skills, inventario, equipo, party y `narrative_state` (flags, variables, eventos completados, checkpoints, `current_narrative_scene_id`). Al cargar un companion, una orden desconocida es `free` (con aviso) y una clave ausente, la de su definición.
 - **Solo se guarda eligiendo una opción de diálogo con `DialogueOptionDefinition.triggers_save`** (NPCs savepoint concretos, p. ej. el sheriff; `DialogueSystem.select_option()` llama a `SaveManager.save_game()`). F5 está retirado. «Cargar Partida» desde el menú resume en la escena narrativa guardada vía `get_pending_narrative_scene_id()`. F9 (quickload en sesión activa) **no es operativo** y no se vuelve a tratar.
 - `_restore_state()` restaura primero `CharacterSystem` (puede bootstrapear la entidad por `definition_id`) y registra en frío en `ResourceSystem`/`SkillSystem` si falta (`has_entity()`); `EquipmentManager` e `InventorySystem` se auto-registran en su `load_save_state()` (el aviso «Entity not registered for load» es inofensivo). `SkillSystem.load_save_state()` recrea las skills aprendidas en runtime.
 - `_collect_player_state()` guarda sin la clave `position` si no hay nodo `Player` (`position` es dato vestigial). `SaveSystem._find_player()` busca bajo `"ExplorationScene"`.
@@ -316,17 +316,17 @@ Puro; lo usan `EnemyAI` desde IA-2b y `CompanionAI` desde IA-3a. Informes en `do
 
 ---
 
-## Órdenes de companion (IA-3a)
+## Órdenes de companion (IA-3)
 
-Informe en `docs/ia_combate_ia3a_informe.md`; contrato en `ia_combate_spec_v1_7_1.md` §8. Selector en combate: IA-3b (`docs/ia_combate_ia3b_informe.md`); Party y guardado: IA-3c (pendiente).
+Informe en `docs/ia_combate_ia3a_informe.md`; contrato en `ia_combate_spec_v1_7_1.md` §8. Selector en combate: IA-3b (`docs/ia_combate_ia3b_informe.md`); Party y guardado: IA-3c (`docs/ia_combate_ia3c_informe.md`).
 
-- **`CombatOrders`** (`core/ai/combat_orders.gd`, estático, puro, sin RNG): `ORDER_IDS` (`free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive`, `conserve`), `is_valid()`, `normalize()` (vacío → `free`; desconocido → `free` con un aviso), `from_legacy_strategy()` (única tabla de migración), `get_scale()`, `resolve(order_id, snapshot, candidates)` y `matches()`. Una orden marca candidatas, nunca las añade ni las quita; en empates de «más débil»/«más peligroso» se marcan todos. Sin nada que marcar queda `applicable = false` con `reason` (`free`, `no_attacker`, `attacker_not_valid`, `no_targets`, `no_matching_candidates`).
+- **`CombatOrders`** (`core/ai/combat_orders.gd`, estático, puro, sin RNG): `ORDER_IDS` (`free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive`, `conserve`), `is_valid()`, `normalize()` (vacío → `free`; desconocido → `free` con un aviso), `from_legacy_strategy()` (única tabla de migración, con constantes `LEGACY_STRATEGY_*`), `name_key()`, `description_key()`, `get_scale()`, `resolve(order_id, snapshot, candidates)` y `matches()`. Una orden marca candidatas, nunca las añade ni las quita; en empates de «más débil»/«más peligroso» se marcan todos. Sin nada que marcar queda `applicable = false` con `reason` (`free`, `no_attacker`, `attacker_not_valid`, `no_targets`, `no_matching_candidates`).
 - **Magnitudes** (`ai_scales.json`, `orders`; provisionales): `protect` 8, `attack_weakest` 6, `attack_dangerous` 6, `defensive` 6, `conserve` −5.
-- **Orden inicial:** `CombatProductionScene` la fija al crear la IA del companion a partir de `Party.get_strategy()`; **no emite `mira_order_changed`**. No persiste al acabar el combate.
+- **Orden inicial:** `CombatProductionScene` la lee de `Party.get_default_order()` al crear la IA del companion; **no emite `mira_order_changed`**. La orden de combate no persiste ni modifica la de `Party`.
 - **Cambio:** `EventBus.mira_order_requested(companion_id, order_id)`. La escena exige companion del combate, no incapacitado, y fase `PLAYER_ACTION_SELECT`; si cambia, `set_order()`, evento `order_changed` y `EventBus.mira_order_changed(companion_id, order_id)`. Los rechazos y las repeticiones solo se imprimen. Con el protagonista caído se mantiene la última orden.
 - **Host de órdenes (IA-3b):** la escena de combate entra en el grupo `CombatOrders.HOST_GROUP` y ofrece `get_order_companion_id()`, `get_active_order(id)` y `get_order_lock(id)` (`""`, `LOCK_NOT_YOUR_TURN`, `LOCK_PLAYER_DOWN`, `LOCK_COMPANION_DOWN`). La interfaz no deduce el bloqueo por su cuenta.
 - **Selector (IA-3b):** bajo la ficha del companion; botón con la orden activa, lista lateral y tecla T (`combat_cycle_order`). Avisa «sin efecto» a partir de `ai_decision_made` (`free` no avisa). Sin companion no hay selector; con varios, solo uno.
-- **Pruebas:** `test/ia3a_test.tscn` (54 comprobaciones; dos advertencias provocadas) y `test/ia3b_test.tscn` (54).
+- **Pruebas:** `test/ia3a_test.tscn` (54 comprobaciones; dos advertencias provocadas) `test/ia3b_test.tscn` (54) y `test/ia3c_test.tscn` (51; cuatro advertencias provocadas).
 
 ---
 

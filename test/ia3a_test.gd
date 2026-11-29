@@ -315,11 +315,11 @@ func _test_e_change() -> void:
 # ================================================================ F — migración
 
 func _test_f_migration() -> void:
-	print("-- F: migración desde CompanionStrategy")
-	_check(CombatOrders.from_legacy_strategy(Party.CompanionStrategy.AGGRESSIVE) == CombatOrders.ATTACK_WEAKEST, "AGGRESSIVE → attack_weakest")
-	_check(CombatOrders.from_legacy_strategy(Party.CompanionStrategy.DEFENSIVE) == CombatOrders.ATTACK_DANGEROUS, "DEFENSIVE → attack_dangerous")
-	_check(CombatOrders.from_legacy_strategy(Party.CompanionStrategy.AREA_FOCUS) == CombatOrders.FREE, "AREA_FOCUS → free")
-	_check(CombatOrders.from_legacy_strategy(Party.CompanionStrategy.BERSERKER) == CombatOrders.FREE, "BERSERKER → free")
+	print("-- F: migración desde la estrategia antigua")
+	_check(CombatOrders.from_legacy_strategy(0) == CombatOrders.ATTACK_WEAKEST, "AGGRESSIVE → attack_weakest")
+	_check(CombatOrders.from_legacy_strategy(1) == CombatOrders.ATTACK_DANGEROUS, "DEFENSIVE → attack_dangerous")
+	_check(CombatOrders.from_legacy_strategy(2) == CombatOrders.FREE, "AREA_FOCUS → free")
+	_check(CombatOrders.from_legacy_strategy(3) == CombatOrders.FREE, "BERSERKER → free")
 	var mira: CharacterDefinition = load("res://data/characters/companions/companion_mira.tres") as CharacterDefinition
 	print("[IA-3a] Mira cargada: perfil=%s skills=%s" % [mira.behavior_profile_id, str(mira.skills)])
 	_check(mira.behavior_profile_id == &"companion" and mira.skills.has(HEAVY), "Mira: perfil companion y ataque pesado")

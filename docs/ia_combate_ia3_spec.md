@@ -1,9 +1,9 @@
 # Athelia — IA-3: Mira con órdenes (especificación)
 
 **Fecha:** 2026-11-28 · **Base:** `docs/ia_combate_spec_v1_7_1.md` (§4.2, §8, §11.3, §15 IA-3, §16)
-**Estado:** **IA-3a cerrada y validada** (2026-11-28, `AI_VERSION` 0.4.0, `docs/ia_combate_ia3a_informe.md`). **IA-3b cerrada y validada** (2026-11-29, `docs/ia_combate_ia3b_informe.md`). Siguiente: IA-3c. La spec detallada de 3b y 3c se escribe al cerrar la anterior.
+**Estado:** **IA-3a cerrada y validada** (2026-11-28, `AI_VERSION` 0.4.0, `docs/ia_combate_ia3a_informe.md`). **IA-3b cerrada y validada** (2026-11-29, `docs/ia_combate_ia3b_informe.md`). **IA-3c cerrada y validada** (2026-11-29, `docs/ia_combate_ia3c_informe.md`). **IA-3 cerrada.**
 
-IA-3 hace que **Mira decida con el mismo evaluador que los enemigos** y que el jugador la dirija con **órdenes generales** (`free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive`, `conserve`) que actúan como bonificaciones, nunca como restricciones. Las órdenes **sustituyen a las estrategias de `Party`** (`CompanionStrategy`).
+IA-3 hace que **Mira decida con el mismo evaluador que los enemigos** y que el jugador la dirija con **órdenes generales** (`free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive`, `conserve`) que actúan como bonificaciones, nunca como restricciones. Las órdenes **sustituyen a las antiguas estrategias de `Party`**.
 
 ## 1. Subfases
 
@@ -11,7 +11,7 @@ IA-3 hace que **Mira decida con el mismo evaluador que los enemigos** y que el j
 |---|---|---|
 | **IA-3a** — Motor de órdenes | `CombatOrders`, `order_bonus`, `AIDecisionRunner`, Mira con el evaluador, señales, telemetría | **cerrada** |
 | **IA-3b** — Selector en combate | Selector discreto en el panel de Mira (botón y atajo) en `CombatArenaViewModel`; intención por `EventBus`; estado visible y bloqueado fuera de la fase del jugador; claves `tr()`; maqueta de 2-3 layouts | **cerrada** |
-| **IA-3c** — Party y migración | `Party.default_order` por companion, pantalla Party con selector de orden por defecto, migración de partidas guardadas, retirada de `CompanionStrategy` | pendiente |
+| **IA-3c** — Party y migración | `Party.default_order` por companion, pantalla Party con selector de orden por defecto, migración de partidas guardadas, retirada de `CompanionStrategy` | **cerrada** |
 
 **IA-3 se da por cerrada con IA-3c.** 3b y 3c son independientes entre sí.
 
@@ -44,7 +44,7 @@ IA-3 hace que **Mira decida con el mismo evaluador que los enemigos** y que el j
 - Companion: el motor admite varios; la interfaz del MVP, uno.
 - La View no accede a core (MVVM); `combat_arena_panel.gd` ya tiene accesos directos pendientes de la auditoría del hito.
 
-## 5. IA-3c: alcance
+## 5. IA-3c: alcance (cerrado en `docs/ia_combate_ia3c_spec.md`)
 
 - `default_order` persistente en `Party` y su paso por el guardado; migración con `from_legacy_strategy()`.
 - Pantalla Party: selector de orden por defecto en lugar del de estrategia (`party_manager`, `party_viewmodel`, `party_ui`, `party.csv`).

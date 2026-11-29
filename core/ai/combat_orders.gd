@@ -41,6 +41,20 @@ const LOCK_NOT_YOUR_TURN: StringName = &"not_your_turn"
 const LOCK_PLAYER_DOWN: StringName = &"player_down"
 const LOCK_COMPANION_DOWN: StringName = &"companion_down"
 
+## IA-3c — Enteros de la estrategia de Party en partidas anteriores a SAVE_VERSION 7.
+## Solo para migrar. AREA_FOCUS (2) y BERSERKER (3) van a free.
+const LEGACY_STRATEGY_AGGRESSIVE: int = 0
+const LEGACY_STRATEGY_DEFENSIVE: int = 1
+
+
+## IA-3c — Claves de texto de una orden (combat.csv). Las usan combate y Party.
+static func name_key(order_id: StringName) -> String:
+	return "COMBAT_ORDER_%s" % String(order_id).to_upper()
+
+
+static func description_key(order_id: StringName) -> String:
+	return "COMBAT_ORDER_%s_DESC" % String(order_id).to_upper()
+
 
 static func is_valid(order_id: StringName) -> bool:
 	return ORDER_IDS.has(order_id)
@@ -58,11 +72,11 @@ static func normalize(order_id: StringName) -> StringName:
 	return FREE
 
 
-## ÚNICA tabla de migración Party.CompanionStrategy → orden (la reutiliza IA-3c).
+## ÚNICA tabla de migración de la estrategia antigua → orden.
 static func from_legacy_strategy(strategy: int) -> StringName:
-	if strategy == Party.CompanionStrategy.AGGRESSIVE:
+	if strategy == LEGACY_STRATEGY_AGGRESSIVE:
 		return ATTACK_WEAKEST
-	if strategy == Party.CompanionStrategy.DEFENSIVE:
+	if strategy == LEGACY_STRATEGY_DEFENSIVE:
 		return ATTACK_DANGEROUS
 	return FREE   # AREA_FOCUS, BERSERKER y cualquier valor fuera del enum
 

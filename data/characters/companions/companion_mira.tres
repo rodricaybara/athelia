@@ -33,3 +33,4 @@ starting_skill_values = {
 }
 inventory_slots = 15
 behavior_profile_id = &"companion"
+default_order = &"attack_weakest"

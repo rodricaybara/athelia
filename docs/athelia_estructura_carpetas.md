@@ -44,7 +44,7 @@ athelia/
 │   │   ├── combat_telemetry_recorder.gd  # CombatTelemetryRecorder: observa EventBus y registra; no usa RNG ni await; cierre diferido (IA-1b/1c)
 │   │   ├── target_picker.gd         # TargetPicker: elección pura de objetivo por target_preference; RNG de IA solo en empates reales (IA-1c)
 │   │   ├── combat_ai.gd             # CombatAI: evaluador puro de candidatas y selección ponderada, con order_bonus (IA-2/3a; lo usan enemigos y companions)
-│   │   ├── combat_orders.gd         # CombatOrders: ids de orden, migración desde CompanionStrategy y qué candidatas bonifica; puro, sin RNG (IA-3a)
+│   │   ├── combat_orders.gd         # CombatOrders: ids de orden, migración de la estrategia de partidas v6 y qué candidatas bonifica; puro, sin RNG (IA-3a)
 │   │   ├── ai_decision_runner.gd    # AIDecisionRunner: snapshot, decisión, evento decision y petición; común a EnemyAI y CompanionAI (IA-3a)
 │   │   └── ai_action_requester.gd   # AIActionRequester: único gestor de fallos de acciones de IA (reintentos STALE, cierre del turno) (IA-1c)
 │   │
@@ -214,7 +214,7 @@ athelia/
 │   ├── skills.csv                   # SKILL_<ID>_NAME / _DESC de todas las habilidades
 │   ├── shops.csv                    # SHOP_*
 │   ├── inventory.csv                # INVENTORY_* (58 claves)
-│   ├── party.csv                    # PARTY_* (34 claves)
+│   ├── party.csv                    # PARTY_* (30 claves)
 │   ├── loadout.csv                  # LOADOUT_* (41 claves)
 │   ├── skill_tree.csv               # SKILL_TREE_* (37 claves, incl. SKILL_BUFF_*)
 │   ├── player_menu.csv              # PLAYER_MENU_* (14 claves)
@@ -270,6 +270,7 @@ athelia/
 │   ├── ia2b_test.gd / .tscn         # IA-2b: descarte, preferido conservado, pesos de los .tres, consola, evento decision y contratos (32 comprobaciones)
 │   ├── ia3a_test.gd / .tscn         # IA-3a: órdenes, perfil companion, runner, cambio de orden y telemetría (54 comprobaciones)
 │   ├── ia3b_test.gd / .tscn         # IA-3b: textos, ViewModel y View del selector, API de la escena y contratos (54 comprobaciones)
+│   ├── ia3c_test.gd / .tscn         # IA-3c: orden por defecto, migración v6 → v7, combate, Party y contratos (51 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/

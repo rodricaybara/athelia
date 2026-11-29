@@ -3,19 +3,8 @@ extends Node
 ## PartyManager - Gestor del grupo activo de companions
 ## Autoload: /root/Party
 ##
-## v2: Añadido sistema de estrategias de IA por companion.
-##     CompanionStrategy es accesible globalmente como Party.CompanionStrategy.X
-
-# ============================================
-# ENUM ESTRATEGIAS (accesible como Party.CompanionStrategy)
-# ============================================
-
-enum CompanionStrategy {
-	AGGRESSIVE,   ## Ataca al enemigo con menor HP (más cerca de morir)
-	DEFENSIVE,    ## Ataca al enemigo con mayor HP (mayor amenaza)
-	AREA_FOCUS,   ## Prioriza skills de área; si no hay, cae a AGGRESSIVE
-	BERSERKER,    ## Usa la skill con mayor coste de stamina disponible
-}
+## IA-3c: cada companion tiene una orden por defecto (ids de CombatOrders). Cada combate
+##     empieza con ella; cambiarla durante un combate no la modifica.
 
 # ============================================
 # CONSTANTES
@@ -30,8 +19,8 @@ const MAX_PARTY_SIZE: int = 3
 var _party_members: Array[String] = []
 var _incapacitated: Array[String] = []
 
-## Estrategias por companion: { companion_id: CompanionStrategy }
-var _strategies: Dictionary = {}
+## IA-3c — Orden por defecto: { companion_id: StringName }
+var _default_orders: Dictionary = {}
 
 # ============================================
 # INICIALIZACIÓN
@@ -62,9 +51,8 @@ func join_party(companion_id: String, definition_id: String = "") -> bool:
 		return false
 
 	_party_members.append(companion_id)
-	# Estrategia por defecto al unirse
-	if not _strategies.has(companion_id):
-		_strategies[companion_id] = CompanionStrategy.AGGRESSIVE
+	# IA-3c: orden inicial declarada en la definición
+	_default_orders[companion_id] = _definition_default_order(def_id)
 
 	EventBus.companion_joined.emit(companion_id)
 	print("[PartyManager] '%s' joined the party (%d/%d)" % [
@@ -80,7 +68,7 @@ func leave_party(companion_id: String) -> bool:
 
 	_party_members.erase(companion_id)
 	_incapacitated.erase(companion_id)
-	_strategies.erase(companion_id)
+	_default_orders.erase(companion_id)
 	_unregister_from_systems(companion_id)
 
 	EventBus.companion_left.emit(companion_id)
@@ -95,7 +83,7 @@ func die_permanently(companion_id: String) -> void:
 
 	_party_members.erase(companion_id)
 	_incapacitated.erase(companion_id)
-	_strategies.erase(companion_id)
+	_default_orders.erase(companion_id)
 	_unregister_from_systems(companion_id)
 
 	var flag_id := "flag.companion_%s_dead" % companion_id.replace("companion_", "")
@@ -108,24 +96,30 @@ func die_permanently(companion_id: String) -> void:
 
 
 # ============================================
-# API PÚBLICA — ESTRATEGIAS
+# API PÚBLICA — ORDEN POR DEFECTO (IA-3c)
 # ============================================
 
-## Devuelve la estrategia activa de un companion.
-## Si no tiene asignada, devuelve AGGRESSIVE por defecto.
-func get_strategy(companion_id: String) -> CompanionStrategy:
-	return _strategies.get(companion_id, CompanionStrategy.AGGRESSIVE) as CompanionStrategy
+## Orden con la que el companion empieza cada combate (free si no está en el grupo).
+func get_default_order(companion_id: String) -> StringName:
+	return _default_orders.get(companion_id, CombatOrders.FREE)
 
 
-## Asigna una estrategia a un companion.
-func set_strategy(companion_id: String, new_strategy: CompanionStrategy) -> void:
+## false si no está en el grupo o la orden no existe; en ese caso no cambia nada.
+func set_default_order(companion_id: String, order_id: StringName) -> bool:
 	if not _party_members.has(companion_id):
-		push_warning("[PartyManager] set_strategy: '%s' not in party" % companion_id)
-		return
-	_strategies[companion_id] = new_strategy
-	print("[PartyManager] '%s' strategy → %s" % [
-		companion_id, CompanionStrategy.keys()[new_strategy]
-	])
+		push_warning("[PartyManager] set_default_order: '%s' not in party" % companion_id)
+		return false
+	if not CombatOrders.is_valid(order_id):
+		push_warning("[PartyManager] set_default_order: orden no válida '%s'" % String(order_id))
+		return false
+	_default_orders[companion_id] = order_id
+	print("[PartyManager] '%s' orden por defecto → %s" % [companion_id, order_id])
+	return true
+
+
+func _definition_default_order(definition_id: String) -> StringName:
+	var definition: CharacterDefinition = Characters.get_definition(definition_id)
+	return CombatOrders.normalize(definition.default_order if definition != null else &"")
 
 
 # ============================================
@@ -272,7 +266,7 @@ func get_save_state() -> Dictionary:
 		members_data.append({
 			"companion_id":  companion_id,
 			"definition_id": companion_id,
-			"strategy":      _strategies.get(companion_id, CompanionStrategy.AGGRESSIVE),
+			"default_order": String(get_default_order(companion_id)),
 			"resources":     Resources.get_save_state(companion_id),
 			"skills":        Skills.get_save_state(companion_id) if get_node_or_null("/root/Skills") else {},
 			"inventory":     Inventory.get_save_state(companion_id) if get_node_or_null("/root/Inventory") else {},
@@ -286,7 +280,7 @@ func load_save_state(save_data: Dictionary) -> void:
 		_unregister_from_systems(companion_id)
 	_party_members.clear()
 	_incapacitated.clear()
-	_strategies.clear()
+	_default_orders.clear()
 
 	var members_data: Array = save_data.get("party_members", [])
 	for member_data in members_data:
@@ -302,9 +296,11 @@ func load_save_state(save_data: Dictionary) -> void:
 
 		_party_members.append(companion_id)
 
-		# Restaurar estrategia
-		var saved_strategy: int = member_data.get("strategy", CompanionStrategy.AGGRESSIVE)
-		_strategies[companion_id] = saved_strategy as CompanionStrategy
+		# IA-3c: las partidas antiguas ya llegan migradas desde SaveData
+		if member_data.has("default_order"):
+			_default_orders[companion_id] = CombatOrders.normalize(StringName(str(member_data["default_order"])))
+		else:
+			_default_orders[companion_id] = _definition_default_order(definition_id)
 
 		# Restaurar estado de sistemas
 		var resources_data: Dictionary = member_data.get("resources", {})
@@ -326,8 +322,8 @@ func load_save_state(save_data: Dictionary) -> void:
 		if equipment and not equipment_data.is_empty():
 			equipment.load_save_state(companion_id, equipment_data)
 
-		print("[PartyManager] Restored companion: %s (strategy: %s)" % [
-			companion_id, CompanionStrategy.keys()[_strategies[companion_id]]
+		print("[PartyManager] Restored companion: %s (default_order: %s)" % [
+			companion_id, _default_orders[companion_id]
 		])
 
 	print("[PartyManager] Loaded party: %d members" % _party_members.size())
@@ -345,6 +341,5 @@ func print_party_state() -> void:
 	for companion_id in _party_members:
 		var hp: float = Resources.get_resource_amount(companion_id, "health")
 		var status: String = "INCAPACITATED" if _incapacitated.has(companion_id) else "active"
-		var strat: String = CompanionStrategy.keys()[get_strategy(companion_id)]
-		print("  - %s  HP:%.0f  [%s]  strategy:%s" % [companion_id, hp, status, strat])
+		print("  - %s  HP:%.0f  [%s]  default_order:%s" % [companion_id, hp, status, get_default_order(companion_id)])
 	print("")

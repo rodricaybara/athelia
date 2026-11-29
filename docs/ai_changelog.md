@@ -9,7 +9,7 @@ El evaluador existe desde `0.3.0`: se etiqueta en git como `ai-v0.3.0` al cerrar
 Mira usa el evaluador y obedece órdenes. Cambia el comportamiento de `CompanionAI`.
 
 - Mira elige skill y objetivo con `CombatAI.decide()` y el perfil nuevo `companion` (sin preferencia de objetivo propia); desaparecen los selectores heredados y `kind: "legacy_selector"`.
-- Órdenes `free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive` y `conserve` (`CombatOrders`): bonificación de `ai_scales.json` (`orders`) × `obedience`, sin eliminar candidatas. La inicial sale de la estrategia de `Party`.
+- Órdenes `free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive` y `conserve` (`CombatOrders`): bonificación de `ai_scales.json` (`orders`) × `obedience`, sin eliminar candidatas. La inicial sale de la estrategia de `Party` (desde IA-3c, 2026-11-29, de la orden por defecto de `Party`; sin cambio de versión porque la IA decide igual).
 - Mira gana `skill.attack.heavy`.
 - `EnemyAI` y `CompanionAI` comparten `AIDecisionRunner`; la decisión de los enemigos no cambia.
 - Telemetría: `combat_start.mira_order`, evento `order_changed`, `order_id`/`order_applicable`/`order_reason`/`order_value` en `decision` y `order_bonus` en el desglose.

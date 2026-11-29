@@ -59,11 +59,11 @@ func order_ids() -> Array[StringName]:
 
 
 func order_name_key(id: StringName) -> String:
-	return "COMBAT_ORDER_%s" % String(id).to_upper()
+	return CombatOrders.name_key(id)
 
 
 func order_description_key(id: StringName) -> String:
-	return "COMBAT_ORDER_%s_DESC" % String(id).to_upper()
+	return CombatOrders.description_key(id)
 
 
 ## Texto del bloqueo actual, o "" si se puede cambiar.

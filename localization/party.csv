@@ -9,11 +9,7 @@ PARTY_SLOT_HANDS,Hands,Manos
 PARTY_SLOT_FEET,Feet,Pies
 PARTY_SLOT_WEAPON,Weapon,Arma
 PARTY_SLOT_SHIELD,Shield,Escudo
-PARTY_STRATEGY_AGGRESSIVE,Aggressive,Agresiva
-PARTY_STRATEGY_DEFENSIVE,Defensive,Defensiva
-PARTY_STRATEGY_AREA_FOCUS,Area attack,Ataque en área
-PARTY_STRATEGY_BERSERKER,Berserker,Berserker
-PARTY_STRATEGY_TOOLTIP,Combat strategy,Estrategia en combate
+PARTY_ORDER_TOOLTIP,Order at the start of each combat,Orden al empezar cada combate
 PARTY_TOOLTIP_QUANTITY,%s x%d,%s x%d
 PARTY_TOOLTIP_EQUIPPED,Equipped,Equipado
 PARTY_ERROR_ITEM_NOT_FOUND,Item not found in any inventory,Ítem no encontrado en ningún inventario

@@ -5,7 +5,7 @@ extends RefCounted
 ## Estructura del archivo .save en formato JSON
 
 ## Versión del formato de guardado (para migraciones futuras)
-const SAVE_VERSION: int = 6  # ⭐ Incrementado de 5 a 6 — añadido current_narrative_scene_id (mejoras post-Spike 3, Grupo 1: guardado desde escena narrativa)
+const SAVE_VERSION: int = 7  # IA-3c: la estrategia de cada companion pasa a ser default_order  # ⭐ Incrementado de 5 a 6 — añadido current_narrative_scene_id (mejoras post-Spike 3, Grupo 1: guardado desde escena narrativa)
 
 ## Identificador del slot
 var save_id: String = "quicksave"
@@ -146,6 +146,18 @@ static func _migrate_from_version(data: Dictionary, from_version: int) -> Dictio
 			ns6["current_narrative_scene_id"] = ""
 			print("[SaveData] Migration: added empty current_narrative_scene_id")
 		data["narrative_state"] = ns6
+
+	# v6 → v7 (IA-3c): "strategy" (entero) pasa a "default_order" (id de CombatOrders).
+	# JSON entrega los números como float. Sin estrategia se asume AGGRESSIVE.
+	if from_version < 7:
+		var members: Array = data.get("player_state", {}).get("party", {}).get("party_members", [])
+		for member: Dictionary in members:
+			var legacy: int = int(member.get("strategy", CombatOrders.LEGACY_STRATEGY_AGGRESSIVE))
+			member["default_order"] = String(CombatOrders.from_legacy_strategy(legacy))
+			member.erase("strategy")
+			print("[SaveData] Migration: %s strategy %d → default_order %s" % [
+				member.get("companion_id", "?"), legacy, member["default_order"]
+			])
 
 	data["version"] = SAVE_VERSION
 	return data

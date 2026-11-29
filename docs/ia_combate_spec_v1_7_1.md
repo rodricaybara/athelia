@@ -1,10 +1,16 @@
 # Athelia — Especificación de IA de combate (MVP) · v1.7.1
 
-**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); fase IA-2 cerrada (IA-2a e IA-2b, hasta 2026-11-27); IA-3a cerrada (2026-11-28), 3b y 3c pendientes · **Motor:** Godot 4.7.2
+**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); fase IA-2 cerrada (IA-2a e IA-2b, hasta 2026-11-27); fase IA-3 cerrada (IA-3a a IA-3c, hasta 2026-11-29) · **Motor:** Godot 4.7.2
 
 > Lo que se dice del código actual está verificado en la Fase 0. Nombres de señales, clases y campos **nuevos** siguen siendo propuestas.
 
 ## 0. Cambios
+
+### Correcciones posteriores a v1.7.1 (IA-3b e IA-3c, cerradas y validadas; `docs/ia_combate_ia3b_informe.md`, `ia3c`)
+
+- **§8:** la orden inicial es `Party.get_default_order()`, declarada en `CharacterDefinition.default_order` al unirse (sustituye a la nota de IA-3a sobre la estrategia). La escena de combate ofrece a la interfaz la orden activa y el motivo de bloqueo.
+- **Guardado:** `SAVE_VERSION` 7; `strategy` migra a `default_order`.
+- **§15 IA-3:** cerrada.
 
 ### Correcciones posteriores a v1.7.1 (IA-3a, cerrada y validada; `docs/ia_combate_ia3a_informe.md`)
 
@@ -352,7 +358,7 @@ Mira usa el mismo evaluador. La orden activa vive en su `CombatAIState` y **sust
 - Orden no aplicable (p. ej. `protect` sin amenazas): no aporta nada; el log lo indica.
 - **Temporalidad:** al empezar el combate la orden es `default_order` de `Party`. Durante la fase del jugador se elige libremente y **cuenta la última selección** al terminar su fase. Se aplica en el turno de Mira, persiste hasta el fin de ese combate y no se puede cambiar durante la resolución de una acción ni del turno enemigo. **Si el protagonista está caído, no hay fase de jugador y la orden se mantiene.** Al terminar el combate no se guarda.
 - **Kit de Mira:** `attack.light`, `attack.heavy` (IA-3a; es `costly`), `dodge` y dos skills `SELF` (defender y recuperar aguante). `dodge` no es candidata.
-- **Implementado en IA-3a:** `CombatOrders` y la validación del cambio en la escena de combate. Hasta IA-3c la orden inicial sale de `Party.get_strategy()` (misma tabla de §4.2) y no emite señal.
+- **Implementado (IA-3):** `CombatOrders`, validación del cambio en la escena de combate, selector en combate y orden por defecto en `Party`. La orden inicial sale de `Party.get_default_order()` y no emite señal.
 - **UI:** selector discreto en el panel de Mira (botón y atajo), `tr()` y `UITokens`. Vive en `CombatArenaViewModel` (hijo de la View, `changed(reason)`); la View no accede a `Combat`. La pantalla Party sustituye el selector de estrategia por el de orden por defecto.
 
 ## 9. Moral enemiga
@@ -615,7 +621,7 @@ La Fase 0 está en `docs/ia_combate_fase0.md`. Las decisiones que dejó abiertas
 | **IA-0** | Prerrequisitos de motor (ver `docs/ia_combate_ia0_plan.md`): robustez de acciones y estado de combate, combate por turnos, estimaciones de `Combat`, datos | Los combates actuales se comportan igual o mejor; los defectos del plan no se reproducen |
 | **IA-1** | Dividida en tres (ver `docs/ia_combate_ia1_spec.md`). **1a (cerrada):** contratos y datos: `BehaviorProfile` (con validación), `CombatAIState`, snapshot congelado (con las candidatas de `Combat`), contexto de IA por combate, registry (el contrato de resultados queda en IA-4). **1b:** `CombatTelemetry` mínimo (`combat_start`, `combat_end` y `error` en 1b; `decision` llega con 1c). **1c:** primera decisión de objetivo; gestión de fallos de acción de IA | El Output muestra el log y aparece un `.jsonl` con `event_seq` sin huecos; enemigos distintos reparten ataques de forma distinta |
 | **IA-2** | Evaluador, normalizaciones, selección ponderada, RNG propio, desglose en el log; skills de enemigo (ataque fuerte, defender, recuperar) | Misma entrada y RNG = misma decisión; variación sin absurdos |
-| **IA-3** | Mira con órdenes como bonificaciones. **3a (cerrada):** motor, perfil, skills y telemetría. **3b:** selector en combate. **3c:** pantalla Party y migración de la estrategia a `default_order` (ver `docs/ia_combate_ia3_spec.md`) | La orden cambia sus decisiones; la supervivencia sigue disponible |
+| **IA-3** | Mira con órdenes como bonificaciones. **3a (cerrada):** motor, perfil, skills y telemetría. **3b (cerrada):** selector en combate. **3c (cerrada):** pantalla Party y migración de la estrategia a `default_order` (ver `docs/ia_combate_ia3_spec.md`) | La orden cambia sus decisiones; la supervivencia sigue disponible |
 | **IA-4** | Moral individual, transiciones, huida (`FLEE`), `can_flee`, contrato final (`combat_result_ready`); **se elimina la moral de grupo** | Un bandido huye al caer sus compañeros; la narrativa recibe el estado de todos |
 | **IA-5** | Ajuste con partidas reales, escalas, umbral de huida del jugador, HP y estamina (incluido `combat_regen_per_round`), pruebas automatizadas | Diferencias perceptibles entre los 4 perfiles |
 

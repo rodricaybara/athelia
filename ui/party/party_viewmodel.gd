@@ -10,7 +10,7 @@ extends Node
 ## Responsabilidades:
 ##   - Construir los snapshots de las dos columnas (equipo + mochila + capacidad
 ##     + recursos + detalle del ítem seleccionado)
-##   - Navegar entre compañeros y cambiar su estrategia (por id de enum)
+##   - Navegar entre compañeros y elegir su orden por defecto (IA-3c)
 ##   - Selección de ítem por columna y sus acciones (usar, equipar, desequipar)
 ##   - Transferir ítems entre entidades: sobre un slot de equipo (equipa) o
 ##     mochila a mochila (19b-1)
@@ -26,6 +26,7 @@ extends Node
 ##   "companion_changed" → cambió el compañero activo (cabecera + columna)
 ##   "party_changed"     → entró o salió un compañero con la pantalla abierta
 ##   "resources"         → cambió HP/estamina de alguien visible (19b-2): solo barras
+##   "default_order"     → orden por defecto del compañero visible (IA-3c): solo el selector
 ##   "feedback"          → mensaje (feedback_message / feedback_is_error)
 ##   "closed"            → ocultar y emitir closed
 
@@ -78,7 +79,7 @@ class ColumnData:
 	var has_entity: bool = false
 	var capacity: int = 0
 	var used_slots: int = 0
-	var active_strategy: int = -1     ## id de Party.CompanionStrategy; -1 = no aplica
+	var default_order: StringName = &""  ## IA-3c: orden por defecto; "" = no aplica
 	var equip_entries: Array[EquipEntry] = []
 	var bag_entries: Array[BagEntry] = []
 	# --- 19b-2 ---
@@ -91,10 +92,11 @@ class ColumnData:
 	var detail: ItemDetailData = null ## null = sin selección válida
 
 
-## Una opción de estrategia
-class StrategyOption:
-	var id: int = 0                   ## valor de Party.CompanionStrategy
+## Una opción de orden por defecto (IA-3c)
+class OrderOption:
+	var id: StringName = &""          ## id de CombatOrders
 	var name: String = ""             ## ya traducido
+	var description: String = ""      ## ya traducida
 
 
 ## Una pestaña de compañero
@@ -119,8 +121,8 @@ var companion_column: ColumnData = ColumnData.new()
 var companions: Array[CompanionTab] = []
 var companion_index: int = 0
 
-## Estrategias disponibles, con nombre traducido
-var strategies: Array[StrategyOption] = []
+## Órdenes disponibles, con textos traducidos
+var order_options: Array[OrderOption] = []
 
 ## Mensaje ya traducido; la View lo lee al recibir "feedback"
 var feedback_message: String = ""
@@ -178,7 +180,7 @@ func open() -> void:
 	feedback_is_error = false
 	_dirty.clear()
 	_selected.clear()
-	_rebuild_strategies()
+	_rebuild_order_options()
 	_refresh_companion_list()
 	_clamp_companion_index()
 	_rebuild_columns()
@@ -205,16 +207,17 @@ func select_companion(index: int) -> void:
 	changed.emit("companion_changed")
 
 
-## Estrategia del compañero visible, por id de Party.CompanionStrategy
-func request_set_strategy(strategy_id: int) -> void:
+## IA-3c — Orden por defecto del compañero visible. Se informa de lo que Party ha guardado
+## de verdad: si rechaza la petición, el selector vuelve a la orden anterior.
+func request_set_default_order(order_id: StringName) -> void:
 	if state == PartyState.HIDDEN:
 		return
 	var companion_id: String = _current_companion_id()
 	if companion_id.is_empty():
 		return
-	Party.set_strategy(companion_id, strategy_id as Party.CompanionStrategy)
-	# El OptionButton ya muestra la selección: no hace falta repintar
-	companion_column.active_strategy = strategy_id
+	Party.set_default_order(companion_id, order_id)
+	companion_column.default_order = Party.get_default_order(companion_id)
+	changed.emit("default_order")
 
 
 ## Clic en un slot de la mochila (19b-2): selecciona; volver a pulsar el mismo
@@ -570,7 +573,7 @@ func _build_column(entity_id: String) -> ColumnData:
 	column.bag_entries = _build_bag_entries(entity_id, inventory, column.capacity)
 
 	if entity_id != PLAYER_ID:
-		column.active_strategy = Party.get_strategy(entity_id) as int
+		column.default_order = Party.get_default_order(entity_id)
 
 	_fill_resources(column)
 	column.attributes_text = _build_attributes_text(entity_id)
@@ -654,13 +657,14 @@ func _build_bag_entries(entity_id: String, inventory: Dictionary, capacity: int)
 	return result
 
 
-func _rebuild_strategies() -> void:
-	strategies.clear()
-	for key in Party.CompanionStrategy.keys():
-		var option := StrategyOption.new()
-		option.id = int(Party.CompanionStrategy[key])
-		option.name = tr("PARTY_STRATEGY_" + str(key))
-		strategies.append(option)
+func _rebuild_order_options() -> void:
+	order_options.clear()
+	for order_id in CombatOrders.ORDER_IDS:
+		var option := OrderOption.new()
+		option.id = order_id
+		option.name = tr(CombatOrders.name_key(order_id))
+		option.description = tr(CombatOrders.description_key(order_id))
+		order_options.append(option)
 
 
 func _refresh_companion_list() -> void:

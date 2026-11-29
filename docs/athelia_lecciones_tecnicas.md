@@ -122,6 +122,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **`playtime_seconds` de `SaveSystem` suma también el tiempo de menú y no se reinicia en una partida nueva:** no se muestra hasta arreglarlo (S23).
 - **Una intención que pide una transición a `GameLoop` compara `current_game_state` antes y después:** `enter_*` ignora el `bool` de `request_state_change()`, y si se rechaza nadie emite `game_state_changed`; el ViewModel debe volver por sí mismo a su estado (`MAIN` en el menú, `opened` en el Game Over) (S24).
 - **Un estado puesto al preparar la escena sin emitir señal es invisible para quien solo escucha cambios:** la orden inicial de Mira no emite `mira_order_changed`, así que una interfaz necesita además consultarlo o recibirlo al abrirse (IA-3a).
+- **Una carga sin líneas de migración significa que el fichero ya estaba en la versión nueva:** la migración se valida con una copia anterior guardada fuera de `saves\`, y con otra editada cuando el valor migrado coincide con el valor por defecto (IA-3c).
 ---
 
 ## Combate y narrativa
@@ -229,6 +230,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un valor de escena que el script sobrescribe en `_ready()` es un literal muerto** (el color del `Backdrop` de inventario y Party): ensucia la auditoría de `Color(` y se quita del `.tscn` (S24).
 - **Un botón con ancho por fracción de pantalla (`custom_minimum_size.x` desde la View, recalculado en `size_changed`) y `SHRINK_CENTER` no depende del idioma ni del texto** (S24).
 - **Una pantalla que arranca oculta y la muestra el orquestador se previsualiza con una escena temporal en `test/`** (con una constante de idioma); la retira el propio spike (S24).
+- **`OptionButton.select()` reescribe el texto del botón:** un texto propio («Orden: X») y su tooltip se ponen después; con ids de texto, la entrada se identifica por metadato y se fija un ancho mínimo para que no baile (IA-3c).
 ---
 
 ## Proceso y herramientas
@@ -281,6 +283,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una prueba que comprueba un «valor por defecto» leyendo un `.tres` real se rompe cuando alguien lo rellena:** el defecto se lee en un recurso nuevo (`CharacterDefinition.new()`). Estuvo rota desde IA-1a sin que se viera (IA-2b).
 - **Una acción que depende del sorteo no se valida esperando a que salga:** se fuerza una vez con un parche marcado y se comprueba por log (`recover` no salió en una partida de 13 rondas) (IA-2b).
 - **Un modificador de la puntuación se valida en el desglose, no en lo que la IA acaba eligiendo:** el sorteo puede escoger otra candidata y la orden puede quedar sin efecto porque la candidata marcada no es pagable; se comprueban `order_applicable`, `order_reason` y `order_bonus` por candidata en el `.jsonl` (IA-3a).
+- **Para probar un método de una escena sin ejecutar su `_ready()`,** se añade un `Node` vacío al árbol y después se le asigna el script: las rutas `/root/...` funcionan y no arranca nada más (IA-3c).
 ---
 
 ## Convenciones de ficheros

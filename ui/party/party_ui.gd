@@ -97,7 +97,7 @@ class ColumnView:
 @onready var companion_tabs: HFlowContainer = %CompanionTabs
 @onready var companion_header: HBoxContainer = %CompanionHeader
 @onready var companion_name_label: Label = %CompanionNameLabel
-@onready var strategy_option: OptionButton = %StrategyOption
+@onready var order_option: OptionButton = %OrderOption
 @onready var companion_slots_label: Label = %CompanionSlotsLabel
 @onready var companion_health_bar: UIResourceBar = %CompanionHealthBar
 @onready var companion_stamina_bar: UIResourceBar = %CompanionStaminaBar
@@ -114,7 +114,7 @@ var _companion_view: ColumnView = null
 
 var _tab_buttons: Array[UIButton] = []
 var _tabs_signature: String = ""
-var _strategy_signature: String = ""
+var _order_signature: String = ""
 
 
 # ============================================
@@ -154,7 +154,7 @@ func _ready() -> void:
 		column_view.detail.unequip_pressed.connect(_on_detail_unequip.bind(column_view))
 
 	close_button.pressed.connect(close)
-	strategy_option.item_selected.connect(_on_strategy_selected)
+	order_option.item_selected.connect(_on_order_selected)
 	player_bag_scroll.resized.connect(_update_grid_columns)
 	companion_bag_scroll.resized.connect(_update_grid_columns)
 
@@ -165,7 +165,7 @@ func _ready() -> void:
 	_update_frame_rect()
 
 	_setup_static_text()
-	_style_strategy_option()
+	_style_order_option()
 
 	# Nace oculta: quien la instancia llama a open()
 	visible = false
@@ -189,32 +189,30 @@ func _setup_static_text() -> void:
 	no_companions_label.text = tr("PARTY_NO_COMPANIONS")
 	no_companions_label.add_theme_color_override("font_color", UITokens.COLOR_TEXT_MUTED)
 
-	strategy_option.tooltip_text = tr("PARTY_STRATEGY_TOOLTIP")
-
 
 ## OptionButton con el aspecto de los botones SECONDARY del Design System
-func _style_strategy_option() -> void:
+func _style_order_option() -> void:
 	var normal := UITokens.make_stylebox(UITokens.COLOR_PANEL_ALT, UITokens.COLOR_BORDER_FOCUS,
 		UITokens.BORDER_WIDTH, UITokens.BORDER_RADIUS_MD, UITokens.SPACE_SM)
 	var hover := UITokens.make_stylebox(UITokens.COLOR_PANEL_ALT.lightened(0.08), UITokens.COLOR_BORDER_FOCUS,
 		UITokens.BORDER_WIDTH, UITokens.BORDER_RADIUS_MD, UITokens.SPACE_SM)
 	var disabled := UITokens.make_stylebox(UITokens.COLOR_PANEL_ALT.darkened(0.3), UITokens.COLOR_BORDER_FOCUS,
 		UITokens.BORDER_WIDTH, UITokens.BORDER_RADIUS_MD, UITokens.SPACE_SM)
-	strategy_option.add_theme_stylebox_override("normal", normal)
-	strategy_option.add_theme_stylebox_override("hover", hover)
-	strategy_option.add_theme_stylebox_override("pressed", hover)
-	strategy_option.add_theme_stylebox_override("disabled", disabled)
-	strategy_option.add_theme_stylebox_override("focus", UITokens.make_stylebox_outline(
+	order_option.add_theme_stylebox_override("normal", normal)
+	order_option.add_theme_stylebox_override("hover", hover)
+	order_option.add_theme_stylebox_override("pressed", hover)
+	order_option.add_theme_stylebox_override("disabled", disabled)
+	order_option.add_theme_stylebox_override("focus", UITokens.make_stylebox_outline(
 		UITokens.COLOR_ACCENT, UITokens.BORDER_WIDTH_FOCUS, UITokens.BORDER_RADIUS_MD))
-	strategy_option.add_theme_color_override("font_color", UITokens.COLOR_TEXT)
-	strategy_option.add_theme_color_override("font_hover_color", UITokens.COLOR_TEXT)
-	strategy_option.add_theme_color_override("font_pressed_color", UITokens.COLOR_TEXT)
-	strategy_option.add_theme_color_override("font_focus_color", UITokens.COLOR_TEXT)
-	strategy_option.add_theme_color_override("font_disabled_color", UITokens.COLOR_TEXT_DISABLED)
-	strategy_option.add_theme_font_size_override("font_size", UITokens.FONT_SIZE_MD)
-	strategy_option.custom_minimum_size.y = UITokens.BUTTON_HEIGHT_SM
+	order_option.add_theme_color_override("font_color", UITokens.COLOR_TEXT)
+	order_option.add_theme_color_override("font_hover_color", UITokens.COLOR_TEXT)
+	order_option.add_theme_color_override("font_pressed_color", UITokens.COLOR_TEXT)
+	order_option.add_theme_color_override("font_focus_color", UITokens.COLOR_TEXT)
+	order_option.add_theme_color_override("font_disabled_color", UITokens.COLOR_TEXT_DISABLED)
+	order_option.add_theme_font_size_override("font_size", UITokens.FONT_SIZE_MD)
+	order_option.custom_minimum_size.y = UITokens.BUTTON_HEIGHT_SM
 
-	var popup: PopupMenu = strategy_option.get_popup()
+	var popup: PopupMenu = order_option.get_popup()
 	popup.add_theme_stylebox_override("panel", UITokens.make_stylebox(UITokens.COLOR_PANEL, UITokens.COLOR_BORDER_FOCUS,
 		UITokens.BORDER_WIDTH, UITokens.BORDER_RADIUS_MD, UITokens.SPACE_XS))
 	popup.add_theme_stylebox_override("hover", UITokens.make_stylebox(UITokens.COLOR_PRIMARY, UITokens.COLOR_PRIMARY,
@@ -261,6 +259,8 @@ func _on_vm_changed(reason: String) -> void:
 		"companion_column":
 			_render_column(_companion_view, _vm.companion_column)
 			_update_tab_tooltips()
+		"default_order":
+			_render_default_order()
 		"companion_changed":
 			_render_companion_section()
 		"resources":
@@ -300,7 +300,7 @@ func _render_companion_section() -> void:
 	if not has_companions:
 		return
 
-	_render_strategy()
+	_render_default_order()
 	_render_column(_companion_view, _vm.companion_column)
 	_update_tab_tooltips()
 
@@ -338,22 +338,30 @@ func _update_tab_tooltips() -> void:
 		tab_button.tooltip_text = _vm.companion_column.attributes_text if i == _vm.companion_index else ""
 
 
-func _render_strategy() -> void:
+## IA-3c — Las entradas llevan solo el nombre; el botón muestra «Orden: X». El texto y el
+## tooltip del botón se ponen después de select(), que escribe el texto de la entrada.
+func _render_default_order() -> void:
 	var parts: PackedStringArray = []
-	for option in _vm.strategies:
-		parts.append("%d:%s" % [option.id, option.name])
+	for option in _vm.order_options:
+		parts.append("%s:%s" % [option.id, option.name])
 	var signature: String = "|".join(parts)
 
-	if signature != _strategy_signature:
-		_strategy_signature = signature
-		strategy_option.clear()
-		for option in _vm.strategies:
-			strategy_option.add_item(option.name, option.id)
+	if signature != _order_signature:
+		_order_signature = signature
+		order_option.clear()
+		for i in range(_vm.order_options.size()):
+			var entry: PartyViewModel.OrderOption = _vm.order_options[i]
+			order_option.add_item(entry.name, i)
+			order_option.set_item_metadata(i, entry.id)
+			order_option.set_item_tooltip(i, entry.description)
 
-	var active_id: int = _vm.companion_column.active_strategy
-	var active_index: int = strategy_option.get_item_index(active_id)
-	if active_index >= 0:
-		strategy_option.select(active_index)
+	for i in range(_vm.order_options.size()):
+		var option: PartyViewModel.OrderOption = _vm.order_options[i]
+		if option.id != _vm.companion_column.default_order:
+			continue
+		order_option.select(i)
+		order_option.text = tr("COMBAT_ORDER_LABEL") % option.name
+		order_option.tooltip_text = "%s\n%s" % [tr("PARTY_ORDER_TOOLTIP"), option.description]
 
 
 func _render_column(view: ColumnView, data: PartyViewModel.ColumnData) -> void:
@@ -569,8 +577,8 @@ func _on_tab_pressed(index: int) -> void:
 	_vm.select_companion(index)
 
 
-func _on_strategy_selected(index: int) -> void:
-	_vm.request_set_strategy(strategy_option.get_item_id(index))
+func _on_order_selected(index: int) -> void:
+	_vm.request_set_default_order(order_option.get_item_metadata(index))
 
 
 ## Clic en un slot de la mochila: selecciona (la acción va en los botones del detalle)

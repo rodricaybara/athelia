@@ -171,9 +171,9 @@ unique_name_in_owner = true
 layout_mode = 2
 vertical_alignment = 1
 
-[node name="StrategyOption" type="OptionButton" parent="Frame/Root/Content/CompanionColumn/CompanionHeader" unique_id=1482280514]
+[node name="OrderOption" type="OptionButton" parent="Frame/Root/Content/CompanionColumn/CompanionHeader" unique_id=1482280514]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(210, 0)
 layout_mode = 2
 
 [node name="CompanionBars" type="VBoxContainer" parent="Frame/Root/Content/CompanionColumn/CompanionHeader" unique_id=1242250489]
