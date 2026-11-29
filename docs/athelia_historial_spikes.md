@@ -175,6 +175,9 @@ Segunda subfase de IA-2 (2026-11-27), con cambio jugable: `EnemyAI` elige skill 
 ### IA-3a — Motor de órdenes
 Primera subfase de IA-3 (2026-11-28), con cambio jugable: Mira decide con el mismo evaluador que los enemigos y la orden activa (`free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive`, `conserve`) es una bonificación escalada por `obedience` que nunca quita candidatas. `CombatOrders` (puro, sin RNG) y `AIDecisionRunner` (la parte común de `EnemyAI` y `CompanionAI`) son nuevos; Mira gana el perfil `companion` y el ataque pesado; el cambio de orden entra por `mira_order_requested` y lo valida la escena de combate, con evento `order_changed`; `AI_VERSION` 0.4.0. Sin interfaz: la orden inicial sale de la estrategia de `Party`. La Fase 0 desmintió que `companion_ai` usara ya `TargetPicker`. `ia3a_test` 54 OK, resto de pruebas de IA en verde y dos partidas (con y sin telemetría). `defensive` apenas se nota: ajuste para IA-5. Quedan 3b (selector) y 3c (Party y guardado). Informe: `docs/ia_combate_ia3a_informe.md`.
 
+### IA-3b — Selector de orden en combate
+Segunda subfase de IA-3 (2026-11-29): el jugador ve la orden de Mira bajo su ficha y la cambia en su turno con botón o con T. La escena de combate pasa a ser el «host de órdenes» (grupo y API de lectura), porque la orden inicial no emite señal y la interfaz no debe calcular cuándo se puede cambiar; `CombatOrderViewModel` y `CombatOrderSelector` son nuevos y `AI_VERSION` no sube. La Fase 0 mostró que el menú de acciones no se bloquea por turno y que `player_turn_started` llega antes de la selección. `ia3b_test` e `ia3a_test` 54 OK y validada en combates reales. El análisis del combate de la guarida destapó que `kill_possible` usa los PV reales del objetivo (pendiente). Informe: `docs/ia_combate_ia3b_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

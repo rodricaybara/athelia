@@ -33,6 +33,14 @@ const REASON_NO_CANDIDATES: String = "no_matching_candidates"
 
 static var _warnings: Dictionary = {}
 
+## IA-3b — Grupo de la escena de combate que informa de la orden a la interfaz.
+const HOST_GROUP: StringName = &"combat_order_host"
+## IA-3b — Motivos por los que no se puede cambiar la orden (LOCK_NONE = se puede).
+const LOCK_NONE: StringName = &""
+const LOCK_NOT_YOUR_TURN: StringName = &"not_your_turn"
+const LOCK_PLAYER_DOWN: StringName = &"player_down"
+const LOCK_COMPANION_DOWN: StringName = &"companion_down"
+
 
 static func is_valid(order_id: StringName) -> bool:
 	return ORDER_IDS.has(order_id)

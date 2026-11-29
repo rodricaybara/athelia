@@ -161,9 +161,9 @@ signal combat_action_executed(actor_id: String, skill_id: String, target_id: Str
 ## llegue cualquier oyente posterior.
 signal combat_action_started(action_data: Dictionary)
 ## IA-1c — Decisión de una IA (EnemyAI/CompanionAI), emitida justo antes de pedir la acción.
-## Solo la escucha el registrador de telemetría (sin telemetría, nadie).
+## La escuchan el registrador de telemetría y CombatOrderViewModel (IA-3b).
 signal ai_decision_made(decision: Dictionary)
-## IA-3a — Intención de cambiar la orden de un companion (la emitirá la UI en IA-3b). La
+## IA-3a — Intención de cambiar la orden de un companion (la emite CombatOrderViewModel). La
 ## valida la escena de combate: id conocido, companion presente y fase de selección del jugador.
 signal mira_order_requested(companion_id: String, order_id: StringName)
 ## IA-3a — La orden activa ha cambiado (la emite la escena de combate).

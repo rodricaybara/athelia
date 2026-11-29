@@ -74,6 +74,7 @@ func _ready() -> void:
 	EventBus.combat_ended.connect(_on_combat_ended)
 	EventBus.round_started.connect(_on_round_started)
 	EventBus.mira_order_requested.connect(_on_mira_order_requested)
+	add_to_group(CombatOrders.HOST_GROUP)   # IA-3b
 
 	# IA-1b — el último paso: ya está registrado todo el roster inicial.
 	_open_telemetry()
@@ -215,6 +216,29 @@ func _is_order_phase() -> bool:
 	return GameLoop.is_in_combat() and GameLoop.get_current_phase() == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT
 
 
+## IA-3b — API de solo lectura para la interfaz (grupo CombatOrders.HOST_GROUP).
+func get_order_companion_id() -> String:
+	return companion_ids[0] if not companion_ids.is_empty() else ""
+
+
+func get_active_order(companion_id: String) -> StringName:
+	if _ai_context == null or not _ai_context.has_state(companion_id):
+		return &""
+	return _ai_context.get_state(companion_id).active_order
+
+
+## CombatOrders.LOCK_*: por qué no se puede cambiar ahora, o LOCK_NONE.
+func get_order_lock(companion_id: String) -> StringName:
+	if not companion_ids.has(companion_id):
+		return CombatOrders.LOCK_NOT_YOUR_TURN
+	if Party.is_incapacitated(companion_id):
+		return CombatOrders.LOCK_COMPANION_DOWN
+	if Resources.has_entity("player") and Resources.get_resource_amount("player", "health") <= 0.0:
+		return CombatOrders.LOCK_PLAYER_DOWN
+	if not _is_order_phase():
+		return CombatOrders.LOCK_NOT_YOUR_TURN
+	return CombatOrders.LOCK_NONE
+
 ## IA-3a — Único punto que cambia una orden en combate. Los rechazos solo se anotan en el Output.
 func _on_mira_order_requested(companion_id: String, order_id: StringName) -> void:
 	if _ai_context == null or not companion_ids.has(companion_id) or not _ai_context.has_state(companion_id):
@@ -222,6 +246,9 @@ func _on_mira_order_requested(companion_id: String, order_id: StringName) -> voi
 		return
 	if not _is_order_phase():
 		print("[CombatProductionScene] IA-3a orden rechazada: solo se cambia en la selección del jugador")
+		return
+	if Party.is_incapacitated(companion_id):   # IA-3b
+		print("[CombatProductionScene] IA-3b orden rechazada: '%s' está incapacitado" % companion_id)
 		return
 	var previous: StringName = _ai_context.get_state(companion_id).active_order
 	var applied: StringName = CombatOrders.normalize(order_id)
@@ -307,6 +334,8 @@ func _on_reinforcement_spawned(enemy_id: String, definition_id: String) -> void:
 func _on_combat_ended(result: String) -> void:
 	# IA-1b/1c — el payload final del log se construye ya (necesita el contexto de IA); el
 	# fichero se cierra en diferido. Después se libera todo.
+	if is_in_group(CombatOrders.HOST_GROUP):   # IA-3b: un combate nuevo no debe encontrar esta escena
+		remove_from_group(CombatOrders.HOST_GROUP)
 	_close_telemetry_deferred(result)
 	_release_ai_context()
 	print("[CombatProductionScene] Baja de %d enemigos al acabar el combate" % _enemy_ids.size())

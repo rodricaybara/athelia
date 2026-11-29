@@ -1,6 +1,6 @@
 # Athelia — Estado actual (hito de rediseño de interfaces cerrado)
 
-*Actualizado: 2026-11-28, tras cerrar y validar IA-3a (Mira decide con el evaluador y obedece órdenes). Siguiente: IA-3b (selector de orden en combate).*
+*Actualizado: 2026-11-29, tras cerrar y validar IA-3b (selector de orden en combate). Siguiente: IA-3c (orden por defecto en Party, guardado y retirada de `CompanionStrategy`).*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -26,7 +26,7 @@ Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_archit
 
 ## IA de combate
 
-Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.md` (informe `docs/ia_combate_ia3a_informe.md`). IA-2: `docs/ia_combate_ia2_spec.md` (informes `docs/ia_combate_ia2a_informe.md`, `ia2b`). IA-1: `docs/ia_combate_ia1_spec.md` (subfases: `docs/ia_combate_ia1b_spec.md`, `docs/ia_combate_ia1c_spec.md`; informes `docs/ia_combate_ia1a_informe.md`, `ia1b`, `ia1c`). Prerrequisitos de motor: `ia_combate_ia0_plan.md`. Fase 0: `docs/ia_combate_fase0.md`. Versión de la IA: `0.4.0` (`docs/ai_changelog.md`).
+Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.md` (informes `docs/ia_combate_ia3a_informe.md`, `ia3b`; spec `docs/ia_combate_ia3b_spec.md`). IA-2: `docs/ia_combate_ia2_spec.md` (informes `docs/ia_combate_ia2a_informe.md`, `ia2b`). IA-1: `docs/ia_combate_ia1_spec.md` (subfases: `docs/ia_combate_ia1b_spec.md`, `docs/ia_combate_ia1c_spec.md`; informes `docs/ia_combate_ia1a_informe.md`, `ia1b`, `ia1c`). Prerrequisitos de motor: `ia_combate_ia0_plan.md`. Fase 0: `docs/ia_combate_fase0.md`. Versión de la IA: `0.4.0` (`docs/ai_changelog.md`).
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -35,13 +35,13 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.
 | IA-1 (a–c) | Contratos, telemetría, `TargetPicker` y gestión de fallos | **cerrada** (2026-11-19 a 25) |
 | IA-2 (a–b) | Evaluador `CombatAI`; los enemigos eligen skill y objetivo | **cerrada** (2026-11-26 y 27) |
 | IA-3a | Motor de órdenes: `CombatOrders`, `AIDecisionRunner`, Mira con el evaluador y perfil `companion`, señales y telemetría | **cerrada** (2026-11-28), `ia3a_test` 54 OK, resto de pruebas de IA en verde y dos partidas (seis enemigos con Mira, con y sin telemetría): `docs/ia_combate_ia3a_informe.md` |
-| IA-3b | Selector de orden en combate (maqueta, botón y atajo) | **el siguiente paso** |
-| IA-3c | `default_order` en `Party`, pantalla Party, migración del guardado, retirada de `CompanionStrategy` | pendiente (cierra IA-3) |
+| IA-3b | Selector de orden en combate (botón y atajo T) | **cerrada** (2026-11-29), `ia3b_test` e `ia3a_test` 54 OK y combates reales: `docs/ia_combate_ia3b_informe.md` |
+| IA-3c | `default_order` en `Party`, pantalla Party, migración del guardado, retirada de `CompanionStrategy` | **el siguiente paso** (cierra IA-3) |
 | IA-4 y IA-5 | Moral y huida (incluye `_evaluate_outcome()` y `combat_result_ready`), ajuste | pendiente |
 
 ## Alcance de lo pendiente
 
-**IA-3b.** Selector en el panel de Mira sobre `CombatArenaViewModel`, con la intención `EventBus.mira_order_requested`. A resolver: cómo conoce la interfaz la orden inicial (no emite `mira_order_changed`), cómo sabe si se puede cambiar (los rechazos solo se imprimen) y cómo muestra una orden sin efecto.
+**IA-3c.** `default_order` por companion en `Party` y en el guardado, selector en la pantalla Party, migración con `CombatOrders.from_legacy_strategy()` y retirada de `CompanionStrategy`. Ver `docs/ia_combate_ia3_spec.md` §5.
 
 **21c — Árbol visual (propuesto, fuera del hito).** Nodos y líneas de prerrequisitos con un selector «Lista/Árbol» en la cabecera, sobre el `SkillTreeViewModel` del 21 (ya entrega niveles, requisitos y estado). Decidir en la Fase 0 la disposición (por nivel/subcategoría) y qué hace el scroll/zoom.
 
@@ -57,7 +57,9 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.
 - IA de combate (IA-1a): `Combat.get_combatant_ids()` duplica la lógica de bandos de `_get_opponents()` (unificarlas); valores de los perfiles y `threat_hint` provisionales (IA-5), `coward` sin asignar; `estimate_threat()` ignora el bando del observador; la línea de log `estado de IA` repite el id del perfil (cosmético).
 - IA de combate (IA-1b): `combat_end.statuses` no distingue «muerto» (`Combat.get_hp_state()` no tiene ese valor y los enemigos caídos salen como `badly_hurt`): valorar un campo `hp` o un estado de combatiente con el contrato §10 (IA-4); el primer combate de cada ejecución paga ~0,3 s de git (solo depuración; opcional precalentar `get_git_info()` desde el menú); sin `build_info.json` para exportaciones (git no disponible fuera del editor); `profile_id` y `used_fallback` del jugador van a `null` (sin IA del protagonista); `combat_rng_seed` es `null` (el RNG de combate es el global y `SkillRoller` no expone la semilla).
 - IA de combate (IA-1c): en el log, el OK de un reintento recuperado tiene `event_seq` menor que el STALE que lo causó (la IA reacciona dentro de la misma emisión); se correlaciona por `decision_seq`/`request_id`; arreglo opcional: crear el registrador antes que las IA en `combat_production_scene.gd`; el test no cubre la integración con `GameLoop` (la cubren las partidas reales).
-- IA de combate (para IA-5): el guerrero sano nunca defiende y el bandido sano elige entre las cinco candidatas; `beast` (5) queda por debajo de `bandit` (10) en flexibilidad; jugador y Mira tienen la misma amenaza y el preferido se sortea cada turno; un `recover` parcial compite y recibe `survival_bonus`; el bloque F de `ia2a_test` fija flexibilidad 15. De IA-3a: la orden `defensive` (+6) apenas cambia decisiones; Mira se estanca en 22,5 de estamina y deja de poder usar el ataque pesado; con tres niveles de `hp_state` y `threat` las órdenes empatan a menudo.
+- IA de combate (para IA-5): el guerrero sano nunca defiende y el bandido sano elige entre las cinco candidatas; `beast` (5) queda por debajo de `bandit` (10) en flexibilidad; jugador y Mira tienen la misma amenaza y el preferido se sortea cada turno; basta el mejor grado posible para `kill_possible` (+5) y el daño de Mira (19–26) satura la referencia 10, así que ligero y pesado puntúan igual en daño; la magnitud de las órdenes (+6) supera la flexibilidad de Mira (5); un `recover` parcial compite y recibe `survival_bonus`; el bloque F de `ia2a_test` fija flexibilidad 15. De IA-3a: la orden `defensive` (+6) apenas cambia decisiones; Mira se estanca en 22,5 de estamina y deja de poder usar el ataque pesado; con tres niveles de `hp_state` y `threat` las órdenes empatan a menudo.
+- IA de combate (IA-3b): `CombatSystem.estimate_damage()` calcula `kill_possible` con los PV reales del objetivo, contra la spec §6 (D1, solo información observable): **decidido** (2026-11-29) corregirlo antes o durante IA-5, siempre antes de ajustar los pesos, para no ajustarlos dos veces. El aviso de «sin efecto» (naranja, pequeño) se lee poco sobre el mapa; el selector solo cubre un companion.
+- UI de combate (para su rediseño): Tab no cambia de objetivo tras pulsar un botón de acción, que se queda con el foco (arreglo: `focus_mode = FOCUS_NONE`); el registro muestra `character_telmori_wolf_name` y `character_telmori_warrior_name` sin traducir; el texto de las acciones desactivadas no se lee.
 - Avisos del Depurador anteriores a la IA: `name` sombrea `Node` en `combat_arena_viewmodel.gd:434`; `Skill value -5 clamped to 0` (`skill_roller.gd:109`) en una tirada narrativa; `REDUNDANT_AWAIT` en `ia0d_test.gd:54`. Los enemigos muertos siguen registrados en `Skills` hasta acabar el combate y el log anuncia sus cooldowns.
 - Progresión de habilidades (observado en una partida de validación de IA-2a, sin investigar): el log dice `effective_value: 60 + 5 (attrs) = 65` y a continuación `threshold 68` (y 84 frente a 88; en IA-3a, 82 frente a 86).
 - Equilibrio de combate (IA-5): `armor_rating = 12` del jugador y de Mira reduce todo daño enemigo (4,7–6,6) al mínimo de 1,0; los combates duran 11–22 rondas y los enemigos no amenazan. Condiciona cualquier estimación de amenaza. Con IA-0b además: valor de `combat_regen_per_round` (10 por defecto) y conversión de cooldown (`int()`); el umbral de huida crece con los enemigos vivos (60 contra 6, 40 contra 3, con ≈ 46 de estamina máxima), así que huir de un grupo grande es casi inalcanzable.
@@ -126,6 +128,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-3: `docs/ia_combate_ia3_spec.
 
 - **IA-0b:** Mira sin estamina pasando el turno sigue sin ejercitarse en partida. Un enemigo ya no puede quedarse sin acción: `basic_attack` no cuesta estamina. El camino de pasar turno se ejercitó en IA-2b con un fallo forzado.
 - **IA-0c:** `defend` y `recover` de Mira por el camino real (en las partidas de IA-3a fueron candidatas y no salieron elegidas); los de enemigos quedaron validados en IA-2b. La reserva de IA-1c (defensa o recuperar tras un fallo) solo se ejercitó con simulación en `ia1c_test`.
+- **IA-3b:** combate sin companion (sin selector) y texto de «protagonista caído» en pantalla (ambos cubiertos por `ia3b_test`).
 - **IA-3a:** rechazo de un cambio de orden fuera de la selección del jugador en partida (cubierto por `ia3a_test`); que con la telemetría desactivada no se cree ningún fichero (solo se comprobó el Output).
 - Spike 16 (parte B): puntos 4-7 del plan de validación, tooltips `NO_BUDGET`/`NO_SLOTS`, tienda vacía, camino `LOAN_ITEM`.
 - Spike 17/18: mochila con más de 20 ítems con redimensionado en caliente.

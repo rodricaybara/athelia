@@ -1,7 +1,7 @@
 # Athelia — IA-3: Mira con órdenes (especificación)
 
 **Fecha:** 2026-11-28 · **Base:** `docs/ia_combate_spec_v1_7_1.md` (§4.2, §8, §11.3, §15 IA-3, §16)
-**Estado:** **IA-3a cerrada y validada** (2026-11-28, `AI_VERSION` 0.4.0, `docs/ia_combate_ia3a_informe.md`). Siguiente: IA-3b. La spec detallada de 3b y 3c se escribe al cerrar la anterior.
+**Estado:** **IA-3a cerrada y validada** (2026-11-28, `AI_VERSION` 0.4.0, `docs/ia_combate_ia3a_informe.md`). **IA-3b cerrada y validada** (2026-11-29, `docs/ia_combate_ia3b_informe.md`). Siguiente: IA-3c. La spec detallada de 3b y 3c se escribe al cerrar la anterior.
 
 IA-3 hace que **Mira decida con el mismo evaluador que los enemigos** y que el jugador la dirija con **órdenes generales** (`free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive`, `conserve`) que actúan como bonificaciones, nunca como restricciones. Las órdenes **sustituyen a las estrategias de `Party`** (`CompanionStrategy`).
 
@@ -10,7 +10,7 @@ IA-3 hace que **Mira decida con el mismo evaluador que los enemigos** y que el j
 | Subfase | Contenido | Estado |
 |---|---|---|
 | **IA-3a** — Motor de órdenes | `CombatOrders`, `order_bonus`, `AIDecisionRunner`, Mira con el evaluador, señales, telemetría | **cerrada** |
-| **IA-3b** — Selector en combate | Selector discreto en el panel de Mira (botón y atajo) en `CombatArenaViewModel`; intención por `EventBus`; estado visible y bloqueado fuera de la fase del jugador; claves `tr()`; maqueta de 2-3 layouts | pendiente |
+| **IA-3b** — Selector en combate | Selector discreto en el panel de Mira (botón y atajo) en `CombatArenaViewModel`; intención por `EventBus`; estado visible y bloqueado fuera de la fase del jugador; claves `tr()`; maqueta de 2-3 layouts | **cerrada** |
 | **IA-3c** — Party y migración | `Party.default_order` por companion, pantalla Party con selector de orden por defecto, migración de partidas guardadas, retirada de `CompanionStrategy` | pendiente |
 
 **IA-3 se da por cerrada con IA-3c.** 3b y 3c son independientes entre sí.
@@ -35,7 +35,7 @@ IA-3 hace que **Mira decida con el mismo evaluador que los enemigos** y que el j
 - **Estado:** `CombatAIState.active_order`; se descarta al acabar el combate.
 - **Telemetría:** `combat_start.mira_order`; `order_changed` (`companion_id`, `order_id`, `previous_order_id`).
 
-## 4. IA-3b: puntos a resolver antes de escribir su spec
+## 4. IA-3b: puntos que había que resolver (cerrados en `docs/ia_combate_ia3b_spec.md`)
 
 - La orden inicial **no emite** `mira_order_changed`: la interfaz necesita cómo conocerla.
 - Los rechazos solo se imprimen: decidir si el selector calcula por sí mismo cuándo está bloqueado o si hace falta una señal. `turn_phase_changed` no es fiable al caer el protagonista; `GameLoop.get_current_phase()` es público.

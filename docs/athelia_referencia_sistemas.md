@@ -237,6 +237,9 @@ Los nombres de acción del InputMap de combate (`_unhandled_input`, no `_input`,
 | `combat_defense` | E | `skill.combat.defend` |
 | `combat_scape` | R | `skill.combat.flee` (el nombre real es `scape`, no `escape`) |
 | `cycle_target` | Tab | — |
+| `combat_cycle_order` | T | — (orden siguiente de Mira; la atiende `CombatOrderSelector`) |
+
+Limitación: tras pulsar un botón de la barra de acciones, este conserva el foco y Tab navega entre botones en vez de cambiar de objetivo.
 
 - `PlayerCombatController` (grupo `"player_combat_controller"`) es el **único dueño del targeting** (auto-target en `_on_combat_started()`, ciclado con Tab; la lista excluye a los `FLED` con `Combat.is_fled()` y se reasigna al morir o huir el objetivo actual, por `character_died` y `enemy_fled`) y del despacho de `combat_action_requested` (`request_skill()`), tras comprobar `Skills.has_skill` y `Skills.can_use` (una skill no registrada se frena sin cambiar de fase). El HUD (`combat_hud.gd`) emite la señal directamente.
 - El menú del jugador son **8 slots** (3 ataque + esquiva + defensa + huida + 2 consumibles); el `LoadoutState` del jugador debe asignarse desde la pantalla de Loadout (esquiva y defensa se asignan allí; **huida es fija** y no se asigna), o los botones salen sin nombre. Con el loadout actual el HUD muestra vacíos los slots de defensa y huida: `skill.combat.defend`/`flee` no tienen `.tres` y el controlador resuelve `combat_defense`/`combat_scape` por id hardcodeado (pendiente de replantear con el combate).
@@ -315,13 +318,15 @@ Puro; lo usan `EnemyAI` desde IA-2b y `CompanionAI` desde IA-3a. Informes en `do
 
 ## Órdenes de companion (IA-3a)
 
-Informe en `docs/ia_combate_ia3a_informe.md`; contrato en `ia_combate_spec_v1_7_1.md` §8. **Todavía sin interfaz** (selector: IA-3b; Party y guardado: IA-3c).
+Informe en `docs/ia_combate_ia3a_informe.md`; contrato en `ia_combate_spec_v1_7_1.md` §8. Selector en combate: IA-3b (`docs/ia_combate_ia3b_informe.md`); Party y guardado: IA-3c (pendiente).
 
 - **`CombatOrders`** (`core/ai/combat_orders.gd`, estático, puro, sin RNG): `ORDER_IDS` (`free`, `protect`, `attack_weakest`, `attack_dangerous`, `defensive`, `conserve`), `is_valid()`, `normalize()` (vacío → `free`; desconocido → `free` con un aviso), `from_legacy_strategy()` (única tabla de migración), `get_scale()`, `resolve(order_id, snapshot, candidates)` y `matches()`. Una orden marca candidatas, nunca las añade ni las quita; en empates de «más débil»/«más peligroso» se marcan todos. Sin nada que marcar queda `applicable = false` con `reason` (`free`, `no_attacker`, `attacker_not_valid`, `no_targets`, `no_matching_candidates`).
 - **Magnitudes** (`ai_scales.json`, `orders`; provisionales): `protect` 8, `attack_weakest` 6, `attack_dangerous` 6, `defensive` 6, `conserve` −5.
 - **Orden inicial:** `CombatProductionScene` la fija al crear la IA del companion a partir de `Party.get_strategy()`; **no emite `mira_order_changed`**. No persiste al acabar el combate.
-- **Cambio:** `EventBus.mira_order_requested(companion_id, order_id)`. La escena exige companion del combate y fase `PLAYER_ACTION_SELECT`; si cambia, `set_order()`, evento `order_changed` y `EventBus.mira_order_changed(companion_id, order_id)`. Los rechazos y las repeticiones solo se imprimen. Con el protagonista caído se mantiene la última orden.
-- **Prueba:** `test/ia3a_test.tscn` (54 comprobaciones; dos advertencias provocadas).
+- **Cambio:** `EventBus.mira_order_requested(companion_id, order_id)`. La escena exige companion del combate, no incapacitado, y fase `PLAYER_ACTION_SELECT`; si cambia, `set_order()`, evento `order_changed` y `EventBus.mira_order_changed(companion_id, order_id)`. Los rechazos y las repeticiones solo se imprimen. Con el protagonista caído se mantiene la última orden.
+- **Host de órdenes (IA-3b):** la escena de combate entra en el grupo `CombatOrders.HOST_GROUP` y ofrece `get_order_companion_id()`, `get_active_order(id)` y `get_order_lock(id)` (`""`, `LOCK_NOT_YOUR_TURN`, `LOCK_PLAYER_DOWN`, `LOCK_COMPANION_DOWN`). La interfaz no deduce el bloqueo por su cuenta.
+- **Selector (IA-3b):** bajo la ficha del companion; botón con la orden activa, lista lateral y tecla T (`combat_cycle_order`). Avisa «sin efecto» a partir de `ai_decision_made` (`free` no avisa). Sin companion no hay selector; con varios, solo uno.
+- **Pruebas:** `test/ia3a_test.tscn` (54 comprobaciones; dos advertencias provocadas) y `test/ia3b_test.tscn` (54).
 
 ---
 

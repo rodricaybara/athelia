@@ -161,6 +161,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una consideración normalizada contra una referencia muy distinta de la escala real queda inerte** (daño ≈0,5 frente a una referencia de 10, mientras la defensa estimada satura a 1): antes de fijar pesos se vuelcan las candidatas reales con una sonda (IA-2a).
 - **Reutilizar una función que consume RNG para algo que el llamador no usa cambia las decisiones siguientes:** se añade un parámetro para saltarlo, con el valor por defecto que conserva el comportamiento anterior, y la prueba compara el estado del RNG (IA-2a).
 - **Lo que no tiene sentido hacer se filtra antes de puntuar, en la capa de decisión:** una candidata sin efecto que sigue en la lista compite en el sorteo y hasta recibe bonus; el filtro va en `decide()` y `evaluate()` sigue puro (IA-2b).
+- **Una señal de «empieza el turno» puede llegar antes de que se pueda actuar:** `player_turn_started` precede a `PLAYER_ACTION_SELECT`, y que un menú exista y responda no prueba que esté bloqueado por turno. Quien necesita saber si se puede actuar escucha el cambio de fase y pregunta a la autoridad (IA-3b).
+- **Un estado inicial que no emite señal necesita una API de lectura** en su dueño, y la interfaz debe saber en qué orden entran ambos en el árbol (IA-3b).
 ---
 
 ## UI y Design System (solo lo no cubierto en ui_architecture)
@@ -274,6 +276,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un valor de la spec que no discrimina el caso no sirve como prueba:** `0.0012345` frente a `0.0012346` no distinguía `full_precision`; `0.1 + 0.2` frente a `0.3` sí (IA-1b).
 - **En una prueba, una línea `[SKIP]` no es un fallo de código:** significa que no se pudo preparar el escenario (por ejemplo, no hay protagonista); se informa y se pregunta, no se da por buena (IA-1a).
 - **Un fallo de IA se fuerza con un parche marcado en el productor de la petición** (una skill inexistente o un objetivo inválido en la primera petición de un enemigo): ejercita la recuperación real de punta a punta, que una prueba con combate simulado no cubre; la validación es el log con los ids correlacionados (IA-1c).
+- **Al retirar un bloque temporal se comprueba la línea contigua:** junto con el parche se borró el comentario que servía de ancla (IA-3b).
 - **Al cambiar un contrato se vuelven a pasar las pruebas de las fases anteriores que lo tocan:** IA-1c quitó un cierre de `Combat` y `ia0c_test` quedó rota sin que se notara hasta IA-2a (IA-2a).
 - **Una prueba que comprueba un «valor por defecto» leyendo un `.tres` real se rompe cuando alguien lo rellena:** el defecto se lee en un recurso nuevo (`CharacterDefinition.new()`). Estuvo rota desde IA-1a sin que se viera (IA-2b).
 - **Una acción que depende del sorteo no se valida esperando a que salga:** se fuerza una vez con un parche marcado y se comprueba por log (`recover` no salió en una partida de 13 rondas) (IA-2b).

@@ -229,7 +229,7 @@ athelia/
 │   ├── narrative_scenes.csv
 │   ├── narrative_scenes_telmori.csv
 │   ├── characters_telmori.csv
-│   ├── combat.csv                   # log de combate
+│   ├── combat.csv                   # log de combate y selector de orden (COMBAT_ORDER_*)
 │   └── (cada .csv genera .en.translation y .es.translation; alta manual en Project Settings → Localization)
 │
 ├── scenes/
@@ -269,6 +269,7 @@ athelia/
 │   ├── ia2a_test.gd / .tscn         # IA-2a: consideraciones, puntuación, selección, determinismo y contratos (63 comprobaciones)
 │   ├── ia2b_test.gd / .tscn         # IA-2b: descarte, preferido conservado, pesos de los .tres, consola, evento decision y contratos (32 comprobaciones)
 │   ├── ia3a_test.gd / .tscn         # IA-3a: órdenes, perfil companion, runner, cambio de orden y telemetría (54 comprobaciones)
+│   ├── ia3b_test.gd / .tscn         # IA-3b: textos, ViewModel y View del selector, API de la escena y contratos (54 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
@@ -279,6 +280,8 @@ athelia/
     │   ├── combat_arena_viewmodel.gd    # compone a combat_hub_viewmodel como action_menu
     │   ├── combat_arena_panel.gd / .tscn  # pantalla de producción (OVERLAY_COMBAT_HUD)
     │   ├── combat_hub_viewmodel.gd      # menú de 8 acciones
+    │   ├── combat_order_viewmodel.gd    # CombatOrderViewModel: estado del selector de orden (IA-3b)
+    │   ├── combat_order_selector.gd     # CombatOrderSelector: botón y lista de órdenes (IA-3b)
     │   ├── combat_token_data.gd, log_entry_data.gd
     │   ├── combat_hud.gd / .tscn        # solo para combat_test
     │   └── damage_number.tscn

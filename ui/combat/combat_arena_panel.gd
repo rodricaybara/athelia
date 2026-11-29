@@ -33,6 +33,7 @@ const TOKEN_MIN_SCALE: float = 0.6
 @onready var background_scrim: ColorRect = %Background         # Grupo 4 — fondo sólido sin imagen, velo con imagen
 
 var _vm: CombatArenaViewModel = null
+var _order_selector: CombatOrderSelector = null   # IA-3b
 
 ## entity_id → UICombatToken instanciado. Nunca se borra una entrada
 ## (fichas muertas se quedan a 0 PV, decisión ya tomada) — solo crece.
@@ -63,6 +64,13 @@ func _ready() -> void:
 	# independiente de _vm.changed — sin esto, "slots"/"resources"
 	# nunca llegan y los botones se quedan vacíos.
 	_vm.action_menu.changed.connect(_on_vm_changed)
+
+	# IA-3b — selector de orden: nace en la columna aliada y se recoloca bajo su ficha.
+	_order_selector = CombatOrderSelector.new()
+	_order_selector.name = "OrderSelector"
+	party_column.add_child(_order_selector)
+	_order_selector.setup(_vm.order)
+	_vm.order.changed.connect(_on_vm_changed)
 
 	# ActionGrid debe tener exactamente 8 UIButton, en el .tscn, en el
 	# mismo orden que SLOT_ORDER — se emparejan por posición, no por
@@ -102,10 +110,13 @@ func _on_vm_changed(reason: String) -> void:
 	match reason:
 		"tokens":
 			_render_tokens()
+			_render_order_selector()
 		"log_entry":
 			_render_new_log_entry()
 		"background":
 			_render_background()
+		"order":
+			_render_order_selector()
 		"combat_ended":
 			_render_combat_ended()
 		"slots", "opened":
@@ -185,6 +196,17 @@ func _rescale_enemy_tokens() -> void:
 		slot.custom_minimum_size = target_size
 		slot.custom_maximum_size = target_size
 		token.scale = Vector2(scale_factor, scale_factor)
+
+
+## IA-3b — Coloca el selector justo debajo de la ficha de su companion y lo repinta.
+func _render_order_selector() -> void:
+	var token: UICombatToken = _tokens.get(_vm.order.companion_id)
+	if token != null:
+		var index: int = token.get_index()
+		if _order_selector.get_index() > index:
+			index += 1
+		party_column.move_child(_order_selector, index)
+	_order_selector.render()
 
 
 func _instantiate_token(data: CombatTokenData) -> UICombatToken:

@@ -12,3 +12,24 @@ LOG_FLEE_SUCCEEDED,%s breaks away from the fight!,¡%s consigue escapar del comb
 LOG_FLEE_FAILED,%s can't find an opening to escape (%d/%d stamina).,%s no encuentra hueco para escapar (%d/%d de estamina).
 LOG_STAGGERED,%s is reeling and loses their turn.,%s está tambaleándose y pierde el turno.
 LOG_DISARMED,%s can't act — their weapon is useless right now.,%s no puede actuar — su arma no sirve ahora mismo.
+COMBAT_ORDER_LABEL,Order: %s,Orden: %s
+COMBAT_ORDER_FREE,Free,Libre
+COMBAT_ORDER_PROTECT,Protect,Proteger
+COMBAT_ORDER_ATTACK_WEAKEST,Hit the weakest,Al más débil
+COMBAT_ORDER_ATTACK_DANGEROUS,Hit the deadliest,Al más peligroso
+COMBAT_ORDER_DEFENSIVE,Defensive,Defensiva
+COMBAT_ORDER_CONSERVE,Conserve,Conservar
+COMBAT_ORDER_FREE_DESC,No instructions: acts on their own judgement.,Sin instrucciones: actúa según su criterio.
+COMBAT_ORDER_PROTECT_DESC,Favours whoever last attacked you.,Prioriza a quien te atacó por última vez.
+COMBAT_ORDER_ATTACK_WEAKEST_DESC,Favours the most wounded enemy.,Prioriza al enemigo más herido.
+COMBAT_ORDER_ATTACK_DANGEROUS_DESC,Favours the most threatening enemy.,Prioriza al enemigo más amenazador.
+COMBAT_ORDER_DEFENSIVE_DESC,Favours defending and recovering.,Prioriza defenderse y recuperarse.
+COMBAT_ORDER_CONSERVE_DESC,Avoids costly actions.,Evita las acciones costosas.
+COMBAT_ORDER_SHORTCUT,Shortcut: %s,Atajo: %s
+COMBAT_ORDER_LOCKED,You can only change the order on your turn.,Solo puedes cambiar la orden en tu turno.
+COMBAT_ORDER_KEPT,You are down: the order stands.,Estás caído: se mantiene la orden.
+COMBAT_ORDER_COMPANION_DOWN,Out of action.,Fuera de combate.
+COMBAT_ORDER_NO_EFFECT_NO_ATTACKER,No effect: nobody has attacked you.,Sin efecto: nadie te ha atacado.
+COMBAT_ORDER_NO_EFFECT_ATTACKER_NOT_VALID,No effect: your attacker is not a target.,Sin efecto: tu atacante no es objetivo.
+COMBAT_ORDER_NO_EFFECT_NO_TARGETS,No effect: no valid targets.,Sin efecto: no hay objetivos.
+COMBAT_ORDER_NO_EFFECT_NO_MATCHING_CANDIDATES,No effect: no suitable action.,Sin efecto: ninguna acción encaja.

@@ -34,6 +34,9 @@ var log_entries: Array[LogEntryData] = []
 ## Menú de 8 acciones del jugador — sin cambios respecto a la pantalla actual.
 var action_menu: CombatHudViewModel = null
 
+## IA-3b — Selector de orden del companion (señal changed propia, como action_menu).
+var order: CombatOrderViewModel = null
+
 ## Grupo 4 — fondo ilustrado del encuentro activo, o null si el encuentro no
 ## define background_path (o no hay encuentro). La View decide qué hacer con
 ## null (fondo sólido); el ViewModel solo resuelve el dato.
@@ -47,6 +50,10 @@ func _ready() -> void:
 	action_menu = CombatHudViewModel.new()
 	action_menu.name = "ActionMenu"
 	add_child(action_menu)
+
+	order = CombatOrderViewModel.new()
+	order.name = "Order"
+	add_child(order)
 
 	EventBus.combat_started.connect(_on_combat_started)
 	EventBus.combat_ended.connect(_on_combat_ended)
