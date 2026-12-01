@@ -76,7 +76,7 @@ func _redecide() -> Dictionary:
 ## Devuelve {"skill_id", "target"} ("" en las skills SELF) o {} si no hay nada que pedir.
 func _decide(seq: int, attempt: int) -> Dictionary:
 	var snapshot: Dictionary = CombatSnapshot.build(actor_id)
-	var decision: Dictionary = CombatAI.decide(snapshot, _profile(), context(), _preferred_id, _active_order())
+	var decision: Dictionary = CombatAI.decide(snapshot, _profile(), context(), _preferred_id, _active_order(), _morale_state())
 	_preferred_id = String(decision["preferred_id"])
 
 	var skill_id: String = ""
@@ -94,7 +94,7 @@ func _decide(seq: int, attempt: int) -> Dictionary:
 	var event: Dictionary = decision.duplicate()
 	event.merge({
 		"decision_seq": seq,
-		"kind": "evaluator",
+		"kind": String(decision.get("kind", "evaluator")),
 		"attempt": attempt,
 		"profile": decision["profile_id"],
 		"chosen_id": target,
@@ -131,6 +131,14 @@ func _profile() -> BehaviorProfile:
 	if state == null:
 		return null
 	return state.profile
+
+
+## IA-4a — &"" = actor sin moral (companions y perfiles sin bloque `morale`).
+func _morale_state() -> StringName:
+	var state: CombatAIState = _state()
+	if state == null or state.profile.morale.is_empty():
+		return &""
+	return state.morale_state
 
 
 ## &"" = sin orden (enemigos).

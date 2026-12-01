@@ -6,6 +6,17 @@
 
 ## 0. Cambios
 
+### Correcciones posteriores a v1.7.1 (IA-4a, cerrada y validada; `docs/ia_combate_ia4a_informe.md`)
+
+- **§9 evaluación:** la hace `EnemyAI` una vez por turno; `MoraleTracker` solo anota. `outnumbered` = menos enemigos en pie (él incluido) que oponentes en pie.
+- **§9 `big_hit_taken`:** cuenta cada golpe grande, también el de un tick.
+- **§9 `SHAKEN`:** multiplica las contribuciones (y `survival_bonus`); sin `shaken_modifiers` en el perfil no modifica nada (no hay valores comunes).
+- **§9 huida:** `flee` solo ocurre por moral: la decisión `morale_flee` va fuera del sorteo y en cualquier otro caso la candidata se descarta antes de puntuar.
+- **§9 líder:** `is_leader` está en `CharacterDefinition`, no en el encuentro.
+- **§10 señales:** `enemy_morale_changed(enemy_id, state, details)`.
+- **§11.3:** `decision` añade `kind` y `morale_modifiers`; `morale_state` es `null` sin moral; `flee.cause` es `morale` o `player`.
+- **Moral de grupo:** eliminada.
+
 ### Correcciones posteriores a v1.7.1 (IA-3b e IA-3c, cerradas y validadas; `docs/ia_combate_ia3b_informe.md`, `ia3c`)
 
 - **§8:** la orden inicial es `Party.get_default_order()`, declarada en `CharacterDefinition.default_order` al unirse (sustituye a la nota de IA-3a sobre la estrategia). La escena de combate ofrece a la interfaz la orden activa y el motivo de bloqueo.

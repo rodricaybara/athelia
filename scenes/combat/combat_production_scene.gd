@@ -35,6 +35,9 @@ var _enemy_ids: Array[String] = []
 ## (enemigos, refuerzos y companions; el protagonista no es de IA). Se crea antes de
 ## instanciar ninguna IA y se suelta en combat_ended. En 1a solo se registra y se loguea.
 var _ai_context: CombatAIContext = null
+## IA-4a — Anota en los estados enemigos las muertes y golpes que bajan la moral. Vive lo que
+## el contexto de IA y se desconecta antes de soltarlo.
+var _morale_tracker: MoraleTracker = null
 
 ## IA-1b — Registro del combate en disco. Solo observa: null si la telemetría está desactivada,
 ## no pudo abrirse o ya se cerró. Se crea al final de _ready() (antes de combat_started, que
@@ -59,6 +62,8 @@ var order_phase_check: Callable = Callable()
 func _ready() -> void:
 	_ai_context = CombatAIContext.new()
 	print("[CombatProductionScene] IA-1a contexto de IA creado (seed=%s)" % _ai_context.rng_seed_string())
+	_morale_tracker = MoraleTracker.new()
+	_morale_tracker.setup(_ai_context)
 
 	_spawn_player_combat_controller()
 
@@ -83,6 +88,7 @@ func _ready() -> void:
 ## Seguridad: si la escena sale del árbol sin pasar por combat_ended (otra ruta de fin),
 ## el fichero se cierra igualmente. Tras un cierre normal no hace nada.
 func _exit_tree() -> void:
+	_detach_morale_tracker()
 	_close_telemetry("aborted")
 	if _recorder != null:   # tras un cierre normal ya lo desconectó el cierre diferido
 		_recorder.detach()
@@ -172,7 +178,14 @@ func _register_ai_state(entity_id: String) -> void:
 		_telemetry.log_error("profile_fallback", CombatTelemetryHeader.profile_fallback_details(state))
 
 
+func _detach_morale_tracker() -> void:
+	if _morale_tracker != null:
+		_morale_tracker.detach()
+		_morale_tracker = null
+
+
 func _release_ai_context() -> void:
+	_detach_morale_tracker()
 	if _ai_context == null:
 		return
 	print("[CombatProductionScene] IA-1a contexto de IA liberado (%d estados)" % _ai_context.size())

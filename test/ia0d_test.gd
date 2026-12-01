@@ -29,6 +29,7 @@ const SKILL_BASIC: String = "skill.enemy.basic_attack"
 const SKILL_HEAVY: String = "skill.enemy.heavy_attack"
 const SKILL_DEFEND: String = "skill.enemy.defend"
 const SKILL_RECOVER: String = "skill.enemy.recover"
+const SKILL_FLEE: String = "skill.enemy.flee"   # IA-4a
 const SKILL_COMP_DEFEND: String = "skill.companion.defend"
 const SKILL_COMP_RECOVER: String = "skill.companion.recover"
 const SKILL_LIGHT: String = "skill.attack.light"
@@ -38,9 +39,9 @@ const SKILL_FIREBALL: String = "skill.magic.fireball"
 
 ## Los cinco enemigos reales: vida y estamina máximas y kit esperados.
 const ENEMIES: Array[Dictionary] = [
-	{"def": "enemy_base", "hp": 40.0, "st": 28.0, "kit": [SKILL_BASIC, SKILL_DEFEND, SKILL_RECOVER]},
-	{"def": "telmori_warrior_base", "hp": 60.0, "st": 45.0, "kit": [SKILL_BASIC, SKILL_HEAVY, SKILL_DEFEND]},
-	{"def": "telmori_warrior_weak", "hp": 60.0, "st": 40.5, "kit": [SKILL_BASIC, SKILL_HEAVY, SKILL_DEFEND]},
+	{"def": "enemy_base", "hp": 40.0, "st": 28.0, "kit": [SKILL_BASIC, SKILL_DEFEND, SKILL_RECOVER, SKILL_FLEE]},
+	{"def": "telmori_warrior_base", "hp": 60.0, "st": 45.0, "kit": [SKILL_BASIC, SKILL_HEAVY, SKILL_DEFEND, SKILL_FLEE]},
+	{"def": "telmori_warrior_weak", "hp": 60.0, "st": 40.5, "kit": [SKILL_BASIC, SKILL_HEAVY, SKILL_DEFEND, SKILL_FLEE]},
 	{"def": "telmori_wolf_base", "hp": 50.0, "st": 35.0, "kit": [SKILL_BASIC, SKILL_HEAVY, SKILL_RECOVER]},
 	{"def": "telmori_wolf_weak", "hp": 45.0, "st": 31.5, "kit": [SKILL_BASIC, SKILL_HEAVY, SKILL_RECOVER]},
 ]

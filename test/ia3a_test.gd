@@ -398,7 +398,7 @@ func _clean_tmp() -> void:
 
 func _test_h_contracts() -> void:
 	print("-- H: contratos")
-	_check(CombatTelemetry.AI_VERSION == "0.4.0", "AI_VERSION es 0.4.0")
+	_check(CombatTelemetry.AI_VERSION == "0.5.0", "AI_VERSION es 0.5.0")
 	var companion: String = FileAccess.get_file_as_string("res://core/companions/companion_ai.gd")
 	_check(companion.contains("_runner.decide_and_act()") and not companion.contains("legacy_selector") and not companion.contains("get_strategy") and not companion.contains("attack_skill_id"), "CompanionAI usa el evaluador, sin selectores heredados")
 	var orders: String = FileAccess.get_file_as_string("res://core/ai/combat_orders.gd")

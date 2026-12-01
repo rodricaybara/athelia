@@ -5,10 +5,10 @@ extends Node
 ##
 ## Hueco genérico para que cualquier sistema que haya dado a un enemigo de
 ## combate una representación en la capa de exploración/world objects pueda
-## limpiarla cuando ese enemigo huye del grupo (EventBus.enemy_group_fled).
+## limpiarla cuando ese enemigo huye (EventBus.enemy_fled, un id por señal).
 ##
-## GameLoopSystem no sabe que esto existe — emite enemy_group_fled con los
-## IDs de quien huye y nada más. Este bridge tampoco sabe qué es "una
+## Combat no sabe que esto existe — emite enemy_fled con el
+## ID de quien huye y nada más. Este bridge tampoco sabe qué es "una
 ## representación de mundo": guarda un Callable por entity_id y lo invoca
 ## sin necesidad de conocer WorldObjectSystem, un nodo concreto, ni nada más.
 ## Si nadie registró nada para un entity_id, no pasa nada (no-op).
@@ -24,7 +24,6 @@ var _cleanup_by_entity: Dictionary = {}
 
 func _ready() -> void:
 	if EventBus:
-		EventBus.enemy_group_fled.connect(_on_enemy_group_fled)
 		EventBus.enemy_fled.connect(_on_enemy_fled)
 	else:
 		push_error("[EnemyWorldLink] EventBus autoload not found!")
@@ -45,15 +44,8 @@ func unregister(entity_id: String) -> void:
 	_cleanup_by_entity.erase(entity_id)
 
 
-## IA-0c — huida individual (efecto FLEE): mismo cleanup que la huida de grupo.
+## IA-0c — huida individual (efecto FLEE).
 func _on_enemy_fled(entity_id: String) -> void:
 	if _cleanup_by_entity.has(entity_id):
 		_cleanup_by_entity[entity_id].call()
 		_cleanup_by_entity.erase(entity_id)
-
-
-func _on_enemy_group_fled(fled_enemy_ids: Array[String]) -> void:
-	for entity_id in fled_enemy_ids:
-		if _cleanup_by_entity.has(entity_id):
-			_cleanup_by_entity[entity_id].call()
-			_cleanup_by_entity.erase(entity_id)

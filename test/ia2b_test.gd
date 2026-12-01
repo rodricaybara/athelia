@@ -135,8 +135,8 @@ func _test_a_discard() -> void:
 		_cand(FLEE, [], [CombatTags.TAG_FLEE]),
 		_cand(BASIC, ["player"], [CombatTags.TAG_ATTACK]),
 	]), _beast(), _ctx())
-	_check(_ids(mixed["discarded"]) == _ids([{"action_id": DEFEND}]), "defender sin efecto se descarta")
-	_check(_ids(mixed["candidates"]).has(FLEE) and _ids(mixed["candidates"]).has(BASIC), "huir (efecto 0) y un ataque sin daño no se descartan")
+	_check(_ids(mixed["discarded"]) == _ids([{"action_id": DEFEND}, {"action_id": FLEE}]) and mixed["discarded"][0]["reason"] == "no_effect", "defender sin efecto se descarta")
+	_check(not _ids(mixed["candidates"]).has(FLEE) and mixed["discarded"][1]["reason"] == "flee_not_broken" and _ids(mixed["candidates"]).has(BASIC), "IA-4a: huir no se puntúa sin moral rota; un ataque sin daño no se descarta")
 	var nothing: Dictionary = CombatAI.decide(_snap([_cand(RECOVER, [], [CombatTags.TAG_RECOVER])]), _beast(), _ctx())
 	_check((nothing["chosen"] as Dictionary).is_empty() and nothing["discarded"].size() == 1, "solo acciones inútiles: chosen vacío")
 
@@ -263,7 +263,7 @@ func _test_e_telemetry() -> void:
 
 func _test_f_contracts() -> void:
 	print("-- F: contratos")
-	_check(CombatTelemetry.AI_VERSION == "0.4.0", "AI_VERSION es 0.4.0")
+	_check(CombatTelemetry.AI_VERSION == "0.5.0", "AI_VERSION es 0.5.0")
 	var enemy: String = FileAccess.get_file_as_string("res://core/combat/enemy_ai.gd")
 	var runner: String = FileAccess.get_file_as_string("res://core/ai/ai_decision_runner.gd")
 	_check(runner.contains("CombatAI.decide(") and enemy.contains("_runner.decide_and_act()") and not enemy.contains("TargetPicker.pick(") and not enemy.contains("attack_skill_id"), "EnemyAI decide con CombatAI (vía AIDecisionRunner), sin skill fija")

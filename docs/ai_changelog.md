@@ -4,6 +4,17 @@
 
 El evaluador existe desde `0.3.0`: se etiqueta en git como `ai-v0.3.0` al cerrar IA-2b.
 
+## 0.5.0 — 2026-11-29 (IA-4a)
+
+Moral individual y huida de los enemigos. Cambia el comportamiento de `EnemyAI`.
+
+- Los enemigos con bloque `morale` (`bandit`, `soldier`, `coward`) la evalúan al empezar su turno (`MoraleModel`, sucesos anotados por `MoraleTracker`): `STEADY`, `SHAKEN` y `BROKEN`, con histéresis.
+- `SHAKEN` multiplica `expected_damage` y `target_vulnerability` (ofensivos) y `self_risk` y `survival_bonus` (defensivos) y suma flexibilidad.
+- `BROKEN` con `can_flee` ejecuta `flee` fuera del sorteo (`kind: "morale_flee"`). Sin moral rota, `flee` no se puntúa (`discarded`, `flee_not_broken`).
+- `skill.enemy.flee` en `enemy_base`, `telmori_warrior_base` y `telmori_warrior_weak`; `CharacterDefinition.is_leader`.
+- Desaparece la moral de grupo por PV (`morale_threshold_pct`, `enemy_group_fled`).
+- Telemetría: eventos `morale_change` y `flee`; `decision` añade `morale_modifiers` y rellena `morale_state`.
+
 ## 0.4.0 — 2026-11-28 (IA-3a)
 
 Mira usa el evaluador y obedece órdenes. Cambia el comportamiento de `CompanionAI`.

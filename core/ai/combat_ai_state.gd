@@ -4,7 +4,8 @@ extends RefCounted
 ## CombatAIState — Estado de IA de UN combatiente durante UN combate (IA-1a).
 ##
 ## Vive lo que dura el combate y no entra en el guardado. Usa el perfil y la orden activa
-## (IA-3a); la moral (IA-4) está reservada para no cambiar el contrato después. El último atacante NO vive aquí: lo registra Combat.
+## (IA-3a) y la moral (IA-4a, solo enemigos con bloque `morale`).
+## El último atacante NO vive aquí: lo registra Combat.
 
 const MORALE_STEADY: StringName = &"STEADY"
 const MORALE_SHAKEN: StringName = &"SHAKEN"
@@ -19,10 +20,11 @@ var used_fallback: bool = false
 
 ## IA-3a: orden activa de un companion (CombatOrders). &"" = sin orden (enemigos).
 var active_order: StringName = &""
-## Reservado para IA-4: "<tipo>:<id_origen>" -> true.
+## IA-4a — Sucesos anotados por MoraleTracker: "<tipo>:<id_origen>" -> true.
 var processed_morale_events: Dictionary = {}
-## Reservado para IA-4.
+## IA-4a — Estado y último valor calculado (sin bloque `morale` no se usan).
 var morale_state: StringName = MORALE_STEADY
+var morale_value: float = 0.0
 
 
 static func create(p_entity_id: String, p_profile_id: StringName, warn_missing: bool = true) -> CombatAIState:
@@ -31,6 +33,8 @@ static func create(p_entity_id: String, p_profile_id: StringName, warn_missing: 
 	state.requested_profile_id = p_profile_id
 	state.profile = BehaviorProfileRegistry.get_profile(p_profile_id, warn_missing)
 	state.used_fallback = state.profile.id != p_profile_id
+	if not state.profile.morale.is_empty():
+		state.morale_value = float(state.profile.morale.get("base", 100.0))
 	return state
 
 

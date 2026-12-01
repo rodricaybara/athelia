@@ -21,7 +21,7 @@ starting_resources = {
 "focus": 0,
 "gold": 0
 }
-skills = Array[String](["skill.enemy.basic_attack", "skill.enemy.heavy_attack", "skill.enemy.defend"])
+skills = Array[String](["skill.enemy.basic_attack", "skill.enemy.heavy_attack", "skill.enemy.defend", "skill.enemy.flee"])
 starting_skill_values = {
 "skill.enemy.basic_attack": 55,
 "skill.enemy.heavy_attack": 55

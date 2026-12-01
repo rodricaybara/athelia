@@ -297,7 +297,7 @@ func _test_h_contracts() -> void:
 	_check(not files.is_empty() and offenders.is_empty(), "sin restos de CompanionStrategy en %d ficheros %s" % [files.size(), str(offenders)])
 
 	_check(SaveData.SAVE_VERSION == 7, "SAVE_VERSION es 7")
-	_check(CombatTelemetry.AI_VERSION == "0.4.0", "AI_VERSION sigue en 0.4.0")
+	_check(CombatTelemetry.AI_VERSION == "0.5.0", "AI_VERSION es 0.5.0")
 	var definition: CharacterDefinition = Characters.get_definition(MIRA)
 	_check(definition.default_order == CombatOrders.ATTACK_WEAKEST, "Mira declara default_order")
 

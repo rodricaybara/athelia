@@ -8,8 +8,8 @@ extends Node
 ## - Iniciar/terminar combate de prueba
 ## - Actualizar UI con estado actual
 ##
-## Spike 2, punto 6: escucha reinforcement_spawned/enemy_group_fled para
-## reflejar visualmente moral de grupo y refuerzos cronometrados. Reutiliza
+## Spike 2, punto 6: escucha reinforcement_spawned para reflejar
+## visualmente los refuerzos cronometrados. Reutiliza
 ## el mismo camino de spawn de _initialize_enemies_from_gameloop() para un
 ## refuerzo individual, en vez de duplicarlo.
 
@@ -108,9 +108,8 @@ func _ready():
 	EventBus.target_changed.connect(_on_target_changed)
 	EventBus.combat_action_completed.connect(_on_combat_action_completed)
 
-	# Spike 2, punto 6 — moral de grupo y refuerzos cronometrados
+	# Spike 2, punto 6 — refuerzos cronometrados
 	EventBus.reinforcement_spawned.connect(_on_reinforcement_spawned)
-	EventBus.enemy_group_fled.connect(_on_enemy_group_fled)
 	
 	# No llamar start_combat() aquí — cuando se llega desde exploración,
 	# GameLoop.start_combat() ya fue llamado por ExplorationController.
@@ -120,13 +119,8 @@ func _ready():
 		_start_combat()
 	else:
 		print("[CombatTest] Combat already started by GameLoop — skipping _start_combat()")
-		# Spike 2, punto 6 — TEST TEMPORAL: cuando el combate lo arranca
-		# ExplorationController (no _start_combat() de este fichero), no hay
-		# forma de pasarle un CombatEncounterDefinition en start_combat() sin
-		# tocar exploration_controller.gd. configure_active_encounter() lo
-		# adjunta a posteriori, sobre el combate que ya está en marcha.
-		# Quitar esta llamada (o comentarla) cuando termine la validación.
-		#_inject_test_encounter()
+		# TEST TEMPORAL: cuando el combate lo arranca ExplorationController,
+		# configure_active_encounter() adjunta el encounter a posteriori.
 		_inject_surprise_test_encounter()
 	
 	print("\n[CombatTest] Scene ready - Press F5 to start combat")
@@ -518,29 +512,10 @@ func _on_combat_action_completed(result: Dictionary):
 		print("[CombatTest] Action result: %s" % msg)
 
 # ============================================
-# SPIKE 2, PUNTO 6 — MORAL DE GRUPO Y REFUERZOS
+# SPIKE 2, PUNTO 6 — REFUERZOS
 # ============================================
 
-## TEST TEMPORAL — ver comentario en _ready(). "enemy_6" se elige para no
-## chocar con los enemy_1..N que ya haya traído ExplorationController desde
-## el world object de turno (esta partida usó hasta enemy_5).
-func _inject_test_encounter() -> void:
-	if Characters and not Characters.has_entity("enemy_6"):
-		Characters.register_entity("enemy_6", "enemy_base")
-	if Resources:
-		Resources.register_entity("enemy_6")
-		Resources.set_resource("enemy_6", "health", 50.0)
-
-	var encounter := CombatEncounterDefinition.new()
-	encounter.morale_threshold_pct = 40.0
-	encounter.reinforcement_delay_rounds = 2
-	encounter.reinforcement_enemy_ids = ["enemy_6"]
-	encounter.reinforcement_definition_id = "enemy_base"
-
-	game_loop.configure_active_encounter(encounter)
-
-## Spike 3, Grupo B — TEST TEMPORAL de sorpresa (sustituye al de moral/
-## refuerzos de Spike 2, ya validado y cerrado). Ruta CON companion: se
+## Spike 3, Grupo B — TEST TEMPORAL de sorpresa. Ruta CON companion: se
 ## llega aquí ya con combate arrancado por ExplorationController (ver
 ## _ready()), así que el encounter se adjunta a posteriori con
 ## configure_active_encounter() en vez de pasarlo a start_combat().
@@ -574,18 +549,6 @@ func _on_reinforcement_spawned(enemy_id: String, definition_id: String) -> void:
 	$EnemyContainer.add_child(enemy_node)
 	_initialize_enemy(enemy_id, enemy_node, definition_id)
 
-
-## Reacciona a una huida de grupo: NO es una muerte (GameLoopSystem ya sacó
-## a estas entidades de participants/turn_order) — atenuación distinta al
-## gris de _on_enemy_defeated() para que en las pruebas se distinga huida
-## de derrota a simple vista. No se destruye el nodo (fuera de alcance de
-## este spike; queda visible pero claramente "fuera de combate").
-func _on_enemy_group_fled(fled_enemy_ids: Array) -> void:
-	print("[CombatTest] 🏃 Enemies fled: %s" % str(fled_enemy_ids))
-	for enemy_id in fled_enemy_ids:
-		var enemy_node = get_tree().get_first_node_in_group(enemy_id)
-		if enemy_node:
-			enemy_node.modulate = Color(1.0, 1.0, 1.0, 0.35)
 
 # ============================================
 # EVENTOS DE COMBATE

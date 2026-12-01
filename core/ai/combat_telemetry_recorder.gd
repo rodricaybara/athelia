@@ -13,6 +13,9 @@ extends RefCounted
 ##                               al empezar a ejecutar, con orden garantizado)
 ##   combat_action_failed      → `action_result` STALE / ERROR (+ `error` si es ERROR)
 ##   combat_action_completed   → `action_result` OK, o SKIPPED si la acción se saltó
+##   enemy_morale_changed      → `morale_change` (IA-4a, solo transiciones)
+##   enemy_fled                → `flee` con causa `morale` (un enemigo solo huye por moral)
+##   escape_succeeded          → `flee` con causa `player`
 ##
 ## `combat_action_requested` NO sirve: GameLoop ejecuta la acción de forma síncrona dentro de esa
 ## señal, antes de que llegue este oyente. `combat_action_executed` tampoco hace falta: lleva
@@ -34,6 +37,9 @@ func setup(telemetry: CombatTelemetry) -> void:
 	EventBus.combat_action_started.connect(_on_started)
 	EventBus.combat_action_failed.connect(_on_failed)
 	EventBus.combat_action_completed.connect(_on_completed)
+	EventBus.enemy_morale_changed.connect(_on_morale_changed)
+	EventBus.enemy_fled.connect(_on_enemy_fled)
+	EventBus.escape_succeeded.connect(_on_player_escaped)
 	_connected = true
 
 
@@ -49,6 +55,12 @@ func detach() -> void:
 		EventBus.combat_action_failed.disconnect(_on_failed)
 	if EventBus.combat_action_completed.is_connected(_on_completed):
 		EventBus.combat_action_completed.disconnect(_on_completed)
+	if EventBus.enemy_morale_changed.is_connected(_on_morale_changed):
+		EventBus.enemy_morale_changed.disconnect(_on_morale_changed)
+	if EventBus.enemy_fled.is_connected(_on_enemy_fled):
+		EventBus.enemy_fled.disconnect(_on_enemy_fled)
+	if EventBus.escape_succeeded.is_connected(_on_player_escaped):
+		EventBus.escape_succeeded.disconnect(_on_player_escaped)
 	_connected = false
 
 
@@ -143,6 +155,27 @@ func _on_completed(result: Dictionary) -> void:
 	payload["buffs_applied"] = buff_types
 	payload["after"] = _resources_of(actor, String(request.get("target", "")))
 	_telemetry.log_event("action_result", payload)
+
+
+func _on_morale_changed(enemy_id: String, _state: StringName, details: Dictionary) -> void:
+	if _telemetry == null:
+		return
+	var payload: Dictionary = details.duplicate(true)
+	payload["enemy_id"] = enemy_id
+	_telemetry.log_event("morale_change", payload)
+
+
+func _on_enemy_fled(enemy_id: String) -> void:
+	_log_flee(enemy_id, "morale")
+
+
+func _on_player_escaped(entity_id: String) -> void:
+	_log_flee(entity_id, "player")
+
+
+func _log_flee(actor_id: String, cause: String) -> void:
+	if _telemetry != null:
+		_telemetry.log_event("flee", {"actor_id": actor_id, "cause": cause})
 
 
 # ---------------------------------------------------------------- ayudas

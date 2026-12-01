@@ -93,6 +93,9 @@ extends Resource
 ## Combat.estimate_threat() ya la lee con definition.get("threat_hint").
 @export var threat_hint: String = ""
 
+## IA-4a — Líder de su bando: su muerte cuenta como `leader_died` en la moral de los demás.
+@export var is_leader: bool = false
+
 ## IA-3c - Orden con la que un companion se une al grupo (id de CombatOrders). Vacio = free.
 @export var default_order: StringName = &""
 
@@ -196,6 +199,7 @@ func duplicate_definition() -> CharacterDefinition:
 	copy.loot_table_id = loot_table_id
 	copy.behavior_profile_id = behavior_profile_id
 	copy.threat_hint = threat_hint
+	copy.is_leader = is_leader
 	copy.default_order = default_order
 	copy.equipment_slots = equipment_slots.duplicate()
 	return copy

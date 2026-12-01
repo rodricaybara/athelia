@@ -25,7 +25,7 @@ athelia/
 │   │   ├── combat_system.gd         # [Autoload: Combat]
 │   │   ├── combat_loot_spawner.gd   # [Autoload: CombatLootSpawner]
 │   │   ├── enemy_world_link.gd      # [Autoload: EnemyWorldLink] sin casos de uso reales
-│   │   ├── combat_encounter_definition.gd  # moral, refuerzos, sorpresa, background_path
+│   │   ├── combat_encounter_definition.gd  # refuerzos, sorpresa, background_path
 │   │   ├── defense_module.gd        # DefenseModule (class_name activo desde IA-0d; el respaldo _bak se borró)
 │   │   ├── escape_module.gd
 │   │   ├── skill_roller.gd          # tiradas D100 de 5 grados; RNG estático inyectable y probabilidades por grado (IA-0c)
@@ -36,7 +36,7 @@ athelia/
 │   │   ├── ai_scales.gd             # AIScales: lee data/ai/ai_scales.json (IA-0c)
 │   │   ├── behavior_profile.gd      # BehaviorProfile (Resource): perfil de comportamiento + validate() (IA-1a)
 │   │   ├── behavior_profile_registry.gd  # BehaviorProfileRegistry: carga recursiva, caché y perfil seguro (IA-1a)
-│   │   ├── combat_ai_state.gd       # CombatAIState: perfil y campos reservados por combatiente (IA-1a)
+│   │   ├── combat_ai_state.gd       # CombatAIState: perfil, orden y moral por combatiente (IA-1a/3a/4a)
 │   │   ├── combat_ai_context.gd     # CombatAIContext: RNG de IA, estados de un combate y decision_seq (IA-1a/1c)
 │   │   ├── combat_snapshot.gd       # CombatSnapshot: instantánea congelada en profundidad (IA-1a)
 │   │   ├── combat_telemetry.gd      # CombatTelemetry: escritura .jsonl, sanitize(), eventos (IA-1b; decision/action_result en IA-1c)
@@ -45,6 +45,8 @@ athelia/
 │   │   ├── target_picker.gd         # TargetPicker: elección pura de objetivo por target_preference; RNG de IA solo en empates reales (IA-1c)
 │   │   ├── combat_ai.gd             # CombatAI: evaluador puro de candidatas y selección ponderada, con order_bonus (IA-2/3a; lo usan enemigos y companions)
 │   │   ├── combat_orders.gd         # CombatOrders: ids de orden, migración de la estrategia de partidas v6 y qué candidatas bonifica; puro, sin RNG (IA-3a)
+│   │   ├── morale_model.gd          # MoraleModel: moral de un enemigo; estático y puro (IA-4a)
+│   │   ├── morale_tracker.gd        # MoraleTracker: anota en cada estado los sucesos que bajan la moral (IA-4a)
 │   │   ├── ai_decision_runner.gd    # AIDecisionRunner: snapshot, decisión, evento decision y petición; común a EnemyAI y CompanionAI (IA-3a)
 │   │   └── ai_action_requester.gd   # AIActionRequester: único gestor de fallos de acciones de IA (reintentos STALE, cierre del turno) (IA-1c)
 │   │
@@ -259,7 +261,7 @@ athelia/
 │
 ├── test/                            # [test] unitarios e integración
 │   ├── test_character_creation_viewmodel.gd, test_narrative_scene_viewmodel.gd,
-│   │   test_group_morale.gd, test_character_persistence.gd, test_spike6_investigacion.gd,
+│   │   test_character_persistence.gd, test_spike6_investigacion.gd,
 │   │   test_tokens_alias.gd,
 │   ├── ia0c_test.gd / .tscn         # IA-0c: estimaciones, candidatas, SELF/FLEE
 │   ├── ia0d_test.gd / .tscn         # IA-0d: máximos, kits, campos, skills nuevas, dodge, multi-objetivo por bando, DefenseModule
@@ -271,6 +273,7 @@ athelia/
 │   ├── ia3a_test.gd / .tscn         # IA-3a: órdenes, perfil companion, runner, cambio de orden y telemetría (54 comprobaciones)
 │   ├── ia3b_test.gd / .tscn         # IA-3b: textos, ViewModel y View del selector, API de la escena y contratos (54 comprobaciones)
 │   ├── ia3c_test.gd / .tscn         # IA-3c: orden por defecto, migración v6 → v7, combate, Party y contratos (51 comprobaciones)
+│   ├── ia4a_test.gd / .tscn         # IA-4a: modelo de moral, estados, SHAKEN, huida, tracker, telemetría y contratos (69 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
@@ -340,7 +343,7 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: plan, specs, informes por subfase) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.4.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: plan, specs, informes por subfase) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.5.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

@@ -181,6 +181,9 @@ Segunda subfase de IA-3 (2026-11-29): el jugador ve la orden de Mira bajo su fic
 ### IA-3c — Orden por defecto, guardado y retirada de `CompanionStrategy`
 Tercera y última subfase de IA-3 (2026-11-29): Party elige la orden por defecto de cada companion, se guarda (`SAVE_VERSION` 7) y cada combate empieza con ella; las partidas v6 migran desde la estrategia en `SaveData` y el enum desaparece. La orden inicial de Mira pasa a declararse en su `CharacterDefinition`; `AI_VERSION` no sube. `ia3c_test` 51 OK y validada en partida. Con ella se cierra IA-3. Informe: `docs/ia_combate_ia3c_informe.md`.
 
+### IA-4a — Moral individual y huida (motor)
+Primera subfase de IA-4 (2026-11-29 y 30), con cambio jugable: bandidos y soldados evalúan su moral al empezar el turno (`STEADY`, `SHAKEN`, `BROKEN`), dudan y huyen; la moral de grupo por PV desaparece. `MoraleModel` (puro) y `MoraleTracker` (solo anota) son nuevos; `AI_VERSION` 0.5.0. La Fase 0 mostró que `flee` ya competía como candidata y que la moral de grupo sobrevivía en una escena de prueba. `ia4a_test` 69 OK, resto de pruebas de IA en verde y partidas con umbrales temporales, incluida la victoria por la huida del último enemigo. Quedan 4b (arena y registro) y 4c (contrato de resultados). Informe: `docs/ia_combate_ia4a_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

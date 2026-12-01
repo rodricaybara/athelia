@@ -7,7 +7,7 @@ extends Node
 ## v2: Añadida fase COMPANION_ACTION_RESOLVE para turno de companions.
 ## Los companions actúan después del jugador, antes de los enemigos.
 ## v3: Añadido estado CHARACTER_CREATION para flujo de nueva partida.
-## Spike 2, punto 6: moral de grupo y refuerzos cronometrados, vía el
+## Spike 2, punto 6: refuerzos cronometrados (la moral es individual desde IA-4a), vía el
 ## parámetro opcional CombatEncounterDefinition en start_combat(). Sin él,
 ## un combate se comporta exactamente igual que antes de Spike 2.
 
@@ -109,27 +109,16 @@ var _pending_fled: Array[String] = []
 ## El jugador ya se anunció como caído en este combate (guarda de _incapacitate_player).
 var _player_downed_announced: bool = false
 
-## Spike 2, punto 6 — moral de grupo y refuerzos cronometrados. Todo nulo/en
+## Spike 2, punto 6 — refuerzos cronometrados. Todo nulo/en
 ## reposo si start_combat() no recibió un CombatEncounterDefinition — cero
 ## comportamiento nuevo para combates que no lo usan.
 var _current_encounter: CombatEncounterDefinition = null
-
-## Spike 3, Grupo A — deja de ser "inicial": se recalcula cada vez que llega
-## un refuerzo (ver _group_morale_base_dirty). Renombrada desde
-## _group_initial_max_hp porque ese nombre ya no describía el campo.
-var _group_morale_base_hp: float = 0.0
 
 ## Spike 13 — escena narrativa a abrir tras ganar el combate en curso.
 ## Vive aquí y no en CombatEncounterDefinition porque ese recurso puede
 ## ser null y el dato se perdería en silencio.
 var _pending_victory_scene_id: String = ""
 
-## Spike 3, Grupo A — true tras _spawn_reinforcements(), hasta que
-## _check_group_morale() recalcula _group_morale_base_hp en su siguiente
-## evaluación (que solo ocurre cuando muere alguien — ver _check_combat_conditions()).
-var _group_morale_base_dirty: bool = false
-
-var _morale_broken: bool = false
 var _reinforcement_countdown_active: bool = false
 var _reinforcement_rounds_elapsed: int = 0
 var _reinforcement_spawned: bool = false
@@ -239,7 +228,7 @@ func get_state_name() -> String:
 # API PÚBLICA — GESTIÓN DE COMBATE
 # ============================================
 
-## encounter: opcional (Spike 2, punto 6) — moral de grupo y refuerzos
+## encounter: opcional (Spike 2, punto 6) — refuerzos
 ## cronometrados. Sin él, comportamiento idéntico a antes de Spike 2.
 # PATCH — game_loop_system.gd
 #El único cambio real es el bloque nuevo "Spike 3, Grupo B — sorpresa" dentro del
@@ -278,30 +267,17 @@ func start_combat(enemy_ids: Array[String], encounter: CombatEncounterDefinition
 	current_turn_index = 0
 	_companion_turn_index = 0
  
-	# Spike 2, punto 6 — reset de estado de moral/refuerzos por combate
+	# Spike 2, punto 6 — reset de estado de refuerzos por combate
 	_current_encounter = encounter
-	_group_morale_base_hp = 0.0
-	_group_morale_base_dirty = false
-	_morale_broken = false
 	_reinforcement_rounds_elapsed = 0
 	_reinforcement_spawned = false
 	_reinforcement_countdown_active = false
-	_current_encounter = encounter
 	_pending_victory_scene_id = victory_scene_id
 	_pending_fled.clear()
 	_pending_request_id = -1
 	_player_downed_announced = false
  
 	if _current_encounter:
-		if _current_encounter.morale_threshold_pct > 0.0:
-			for enemy_id in enemy_ids:
-				var state = Resources.get_resource_state(enemy_id, "health")
-				if state:
-					_group_morale_base_hp += state.max_effective
-			print("[GameLoopSystem] 🏳️ Moral de grupo activa: umbral %.0f%%, HP inicial del grupo %.1f" % [
-				_current_encounter.morale_threshold_pct, _group_morale_base_hp
-			])
- 
 		if not _current_encounter.reinforcement_enemy_ids.is_empty():
 			if _current_encounter.reinforcement_trigger.is_empty():
 				_reinforcement_countdown_active = true
@@ -340,13 +316,10 @@ func end_combat(result: String) -> void:
 	round_number = 0
 	current_phase = TurnPhase.ROUND_START
 
-	# Spike 2, punto 6 — limpiar estado de moral/refuerzos, no debe fugarse
+	# Spike 2, punto 6 — limpiar estado de refuerzos, no debe fugarse
 	# a un combate siguiente
 	_current_encounter = null
 	_pending_fled.clear()
-	_group_morale_base_hp = 0.0
-	_group_morale_base_dirty = false
-	_morale_broken = false
 	_reinforcement_countdown_active = false
 	_reinforcement_rounds_elapsed = 0
 	_reinforcement_spawned = false
@@ -385,7 +358,7 @@ func get_active_enemies() -> Array[String]:
 
 ## Grupo 4 — expone el encuentro activo (o null) para que la arena de
 ## combate lea background_path. Solo lectura: nadie fuera de GameLoopSystem
-## debe modificar el recurso devuelto — moral y refuerzos lo consultan
+## debe modificar el recurso devuelto — los refuerzos lo consultan
 ## durante todo el combate.
 func get_current_encounter() -> CombatEncounterDefinition:
 	return _current_encounter
@@ -434,17 +407,13 @@ func trigger_combat_event(event_name: String) -> void:
 ## Spike 2, punto 6 — adjunta (o sustituye) el CombatEncounterDefinition de
 ## un combate YA EN MARCHA. Pensado para caminos que arrancan combate sin
 ## pasar por el parámetro de start_combat() — hoy, ExplorationController —
-## y para pruebas, sin tener que tocar ese fichero. Recalcula el HP base de
-## moral sobre los enemigos activos EN ESTE MOMENTO, no sobre los que había
-## al llamar a start_combat().
+## y para pruebas, sin tener que tocar ese fichero.
 func configure_active_encounter(encounter: CombatEncounterDefinition) -> void:
 	if not is_in_combat():
 		push_warning("[GameLoopSystem] configure_active_encounter ignorado: no hay combate activo")
 		return
  
 	_current_encounter = encounter
-	_morale_broken = false
-	_group_morale_base_dirty = false
 	_reinforcement_rounds_elapsed = 0
 	_reinforcement_spawned = false
 	_reinforcement_countdown_active = (
@@ -452,18 +421,9 @@ func configure_active_encounter(encounter: CombatEncounterDefinition) -> void:
 		and not encounter.reinforcement_enemy_ids.is_empty()
 	)
  
-	_group_morale_base_hp = 0.0
-	if encounter.morale_threshold_pct > 0.0:
-		for enemy_id in get_active_enemies():
-			var state = Resources.get_resource_state(enemy_id, "health")
-			if state:
-				_group_morale_base_hp += state.max_effective
- 
-	print("[GameLoopSystem] 🧪 Encounter configurado sobre combate en marcha: moral %.0f%%, HP base %.1f, refuerzos %s" % [
-		encounter.morale_threshold_pct,
-		_group_morale_base_hp,
+	print("[GameLoopSystem] 🧪 Encounter configurado sobre combate en marcha: refuerzos %s" % (
 		"contador inmediato" if _reinforcement_countdown_active else "esperando trigger o sin refuerzos"
-	])
+	))
  
 	# Spike 3, Grupo B — sorpresa. Ver nota en start_combat(): esta es la
 	# ruta que ejercita tu prueba con companion (encounter adjuntado tras
@@ -613,65 +573,7 @@ func _spawn_reinforcements() -> void:
 		turn_order.append(enemy_id)
 		EventBus.reinforcement_spawned.emit(enemy_id, _current_encounter.reinforcement_definition_id)
 
-	# Spike 3, Grupo A — moral con base dinámica: no recalculamos aquí mismo
-	# (el refuerzo puede no estar registrado todavía en ResourceSystem — su
-	# registro lo hace la escena en respuesta a reinforcement_spawned, fuera
-	# de nuestro control). Marcamos la base como pendiente; se recalcula en
-	# la siguiente llamada a _check_group_morale(), que solo ocurre cuando
-	# muere alguien — tiempo de sobra para que el refuerzo ya esté registrado.
-	if _current_encounter.morale_threshold_pct > 0.0:
-		_group_morale_base_dirty = true
-
 	print("[GameLoopSystem] 🆘 Reinforcements arrived: %s" % str(_current_encounter.reinforcement_enemy_ids))
-
-
-## Spike 2, punto 6 — si hay moral de grupo activa y el HP total restante
-## de los enemigos vivos cae al umbral o menos, los saca a todos de
-## participants/turn_order de golpe (mismo mecanismo que una muerte, pero
-## sin loot ni animación de muerte) y emite enemy_group_fled. Se llama al
-## principio de _check_combat_conditions(), así que si huyen todos, el
-## chequeo de victoria que sigue justo después lo detecta gratis.
-func _check_group_morale() -> void:
-	if not _current_encounter or _current_encounter.morale_threshold_pct <= 0.0:
-		return
-	if _morale_broken:
-		return
-	if _group_morale_base_hp <= 0.0 and not _group_morale_base_dirty:
-		return  # no se pudo calcular al iniciar combate — no evaluamos
-
-	var active_enemies: Array[String] = get_active_enemies()
-	if active_enemies.is_empty():
-		return
-
-	var current_total_hp: float = 0.0
-	for enemy_id in active_enemies:
-		current_total_hp += maxf(0.0, Resources.get_resource_amount(enemy_id, "health"))
-
-	# Spike 3, Grupo A — base dinámica: si ha llegado un refuerzo desde la
-	# última evaluación, la base pasa a ser el HP actual total DE ESTE
-	# MOMENTO (supervivientes + refuerzo recién llegado). Un refuerzo recién
-	# spawneado tiene HP actual == HP máximo, así que esto es exactamente
-	# "HP actual de supervivientes + HP máximo del refuerzo" sin tener que
-	# resolverlo por separado — reutiliza el mismo current_total_hp de abajo.
-	if _group_morale_base_dirty:
-		_group_morale_base_hp = current_total_hp
-		_group_morale_base_dirty = false
-		print("[GameLoopSystem] 🏳️ Base de moral recalculada tras refuerzo: %.1f" % _group_morale_base_hp)
-
-	var current_pct: float = (current_total_hp / _group_morale_base_hp) * 100.0
-
-	if current_pct <= _current_encounter.morale_threshold_pct:
-		_morale_broken = true
-		var fled: Array[String] = active_enemies.duplicate()
-
-		for enemy_id in fled:
-			participants.erase(enemy_id)
-			turn_order.erase(enemy_id)
-
-		print("[GameLoopSystem] 🏃 Group morale broken (%.1f%% HP left, threshold %.0f%%) — fleeing: %s" % [
-			current_pct, _current_encounter.morale_threshold_pct, str(fled)
-		])
-		EventBus.enemy_group_fled.emit(fled)
 
 
 func _start_player_turn() -> void:
@@ -990,11 +892,6 @@ func _on_character_died(character_id: String) -> void:
 ## El resto del archivo no cambia.
 
 func _check_combat_conditions() -> bool:
-	# Spike 2, punto 6 — moral de grupo: puede vaciar active_enemies antes
-	# de que se evalúe la victoria, de forma que una huida masiva del
-	# último grupo de enemigos se detecta como victoria sin lógica extra.
-	_check_group_morale()
-
 	# ── Victoria: todos los enemigos muertos ──────────────────────────────────
 	var active_enemies: Array[String] = get_active_enemies()
 	if active_enemies.is_empty():

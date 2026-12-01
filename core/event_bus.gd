@@ -172,18 +172,15 @@ signal enemy_defeated(enemy_id: String)
 signal combat_loot_bag_spawned(enemy_id: String, instance_id: String, position: Vector2)
 signal combat_loot_collected(entity_id: String, instance_id: String)
 
-## Spike 2, punto 6 — moral de grupo: emitido cuando los enemigos vivos
-## restantes huyen todos a la vez al caer el HP total del grupo por debajo
-## de CombatEncounterDefinition.morale_threshold_pct. NO es una muerte —
-## no dispara loot ni animación de muerte, solo retirada del combate
-## (GameLoopSystem ya los ha sacado de participants/turn_order cuando esto
-## se emite; la escena solo necesita reaccionar visualmente).
-signal enemy_group_fled(fled_enemy_ids: Array[String])
-
 ## IA-0c — un enemigo ha huido del combate por su cuenta (efecto FLEE de una skill SELF).
 ## Lo emite Combat al marcarlo FLED; GameLoop lo retira de participants/turn_order al
 ## cerrar la acción en curso y reevalúa la victoria. Un id por señal.
 signal enemy_fled(enemy_id: String)
+
+## IA-4a — La moral de un enemigo ha cambiado de estado (STEADY / SHAKEN / BROKEN). Solo en
+## transiciones. La emite EnemyAI al evaluar al inicio de su turno. `details`: value_before,
+## value_after, state_before, state_after, penalties, events, conditions y hp_ratio.
+signal enemy_morale_changed(enemy_id: String, state: StringName, details: Dictionary)
 
 ## Spike 2, punto 6 — refuerzos cronometrados: emitido cuando se cumple
 ## CombatEncounterDefinition.reinforcement_delay_rounds y GameLoopSystem

@@ -14,6 +14,9 @@ extends RefCounted
 ## IA-3a: `order_bonus` = magnitud de la orden (ai_scales `orders`) × `obedience`, solo en las
 ## candidatas que marca CombatOrders. La orden nunca elimina candidatas. Los enemigos no tienen
 ## orden (0). `ally_in_danger` sigue inactiva (no entra en el desglose).
+## IA-4a: `flee` solo ocurre por moral. BROKEN con `can_flee` huye fuera del sorteo
+## (`kind: "morale_flee"`); en cualquier otro caso las candidatas `flee` no se puntúan. SHAKEN
+## (y BROKEN que no huye) multiplica términos ofensivos y defensivos y suma flexibilidad.
 
 ## Consideraciones activas, en el orden en que se suman y se registran.
 const CONSIDERATIONS: Array[StringName] = [
@@ -24,6 +27,14 @@ const CONSIDERATIONS: Array[StringName] = [
 const SURVIVAL_TAGS: Array[StringName] = [
 	CombatTags.TAG_DEFENSE, CombatTags.TAG_RECOVER, CombatTags.TAG_FLEE,
 ]
+## IA-4a — Qué contribuciones toca cada multiplicador de SHAKEN.
+const OFFENSIVE_TERMS: Array[StringName] = [&"expected_damage", &"target_vulnerability"]
+const DEFENSIVE_TERMS: Array[StringName] = [&"self_risk"]
+const KIND_EVALUATOR: String = "evaluator"
+const KIND_MORALE_FLEE: String = "morale_flee"
+const DISCARD_NO_EFFECT: String = "no_effect"
+const DISCARD_FLEE_NOT_BROKEN: String = "flee_not_broken"
+const DISCARD_CANNOT_FLEE: String = "cannot_flee"
 ## Tolerancia para empates con decimales (spec 5.5).
 const TOLERANCE: float = 0.000001
 
@@ -42,9 +53,15 @@ static var _warnings: Dictionary = {}   # clave -> mensaje (cada aviso sale una 
 ## puntúan y salen en `discarded`.
 ## IA-3a: `order_id` (&"" = sin orden) se resuelve DESPUÉS del descarte; el resultado lleva
 ## `order_id`, `order_applicable`, `order_reason` y `order_value` (lo que suma a cada marcada).
-static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: CombatAIContext, previous_preferred_id: String = "", order_id: StringName = &"") -> Dictionary:
+## IA-4a: `morale_state` (&"" = sin moral) y `kind`; las `flee` no usadas salen en `discarded`.
+static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: CombatAIContext, previous_preferred_id: String = "", order_id: StringName = &"", morale_state: StringName = &"") -> Dictionary:
 	var used: BehaviorProfile = profile if profile != null else BehaviorProfile.make_safe_default()
 	var state_before: String = context.rng_state_string() if context != null else ""
+	var broken: bool = morale_state == CombatAIState.MORALE_BROKEN
+	if broken and used.can_flee:
+		var flee: Dictionary = _flee_candidate(snapshot)
+		if not flee.is_empty():
+			return _flee_decision(snapshot, used, flee, state_before, context)
 	var valid: Array[String] = TargetPicker.valid_targets(snapshot)
 	var preference: String = String(used.target_preference)
 	var preferred_id: String = previous_preferred_id
@@ -59,21 +76,28 @@ static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: Comb
 	var kept_candidates: Array = []
 	var discarded: Array = []
 	for candidate in snapshot.get("candidates", []):
-		if _has_no_effect(candidate):
-			discarded.append({
-				"action_id": String(candidate.get("action_id", "")),
-				"target_ids": (candidate.get("target_ids", []) as Array).duplicate(),
-				"effect_estimate": candidate.get("effect_estimate", 0.0),
-				"reason": "no_effect",
-			})
-		else:
+		var reason: String = ""
+		if (candidate.get("tags", []) as Array).has(CombatTags.TAG_FLEE):
+			reason = DISCARD_CANNOT_FLEE if broken and not used.can_flee else DISCARD_FLEE_NOT_BROKEN
+		elif _has_no_effect(candidate):
+			reason = DISCARD_NO_EFFECT
+		if reason.is_empty():
 			kept_candidates.append(candidate)
+			continue
+		discarded.append({
+			"action_id": String(candidate.get("action_id", "")),
+			"target_ids": (candidate.get("target_ids", []) as Array).duplicate(),
+			"effect_estimate": candidate.get("effect_estimate", 0.0),
+			"reason": reason,
+		})
 	var working: Dictionary = snapshot.duplicate()   # superficial: el original no se toca
 	working["candidates"] = kept_candidates
 
 	var order: Dictionary = _resolve_order(order_id, used, working, kept_candidates)
-	var scored: Array = evaluate(working, used, preferred_id, order)
-	var outcome: Dictionary = pick(scored, used.decision_flexibility, context)
+	var modifiers: Dictionary = resolve_morale_modifiers(used, morale_state)
+	var scored: Array = evaluate(working, used, preferred_id, order, modifiers)
+	var flexibility: float = used.decision_flexibility + float(modifiers.get("flexibility_add", 0.0))
+	var outcome: Dictionary = pick(scored, flexibility, context)
 
 	var chosen: Dictionary = {}
 	var entry: Dictionary = outcome["chosen"]
@@ -87,7 +111,9 @@ static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: Comb
 	return {
 		"actor_id": String(snapshot.get("actor_id", "")),
 		"profile_id": String(used.id),
-		"morale_state": null,   # IA-4
+		"kind": KIND_EVALUATOR,
+		"morale_state": _morale_text(morale_state),
+		"morale_modifiers": modifiers,
 		"rng_state_before": state_before,
 		"rng_state_after": context.rng_state_string() if context != null else "",
 		"snapshot_summary": _summary(snapshot),
@@ -113,7 +139,7 @@ static func decide(snapshot: Dictionary, profile: BehaviorProfile, context: Comb
 
 ## Candidatas puntuadas con su desglose, en orden canónico (action_id, target_ids[0]).
 ## `order` es una orden ya resuelta (CombatOrders.resolve() más `bonus`); {} = sin orden.
-static func evaluate(snapshot: Dictionary, profile: BehaviorProfile, preferred_id: String, order: Dictionary = {}) -> Array:
+static func evaluate(snapshot: Dictionary, profile: BehaviorProfile, preferred_id: String, order: Dictionary = {}, modifiers: Dictionary = {}) -> Array:
 	var used: BehaviorProfile = profile if profile != null else BehaviorProfile.make_safe_default()
 	var candidates: Array = []
 	candidates.append_array(snapshot.get("candidates", []))   # copia: el original está congelado
@@ -122,8 +148,23 @@ static func evaluate(snapshot: Dictionary, profile: BehaviorProfile, preferred_i
 	var ref_value: float = resolve_reference_damage(used)
 	var scored: Array = []
 	for candidate in candidates:
-		scored.append(_score(snapshot, candidate, used, preferred_id, ref_value, order))
+		scored.append(_score(snapshot, candidate, used, preferred_id, ref_value, order, modifiers))
 	return scored
+
+
+## IA-4a — Modificadores que tocan a este estado de moral: {} en STEADY y sin moral. Salen de
+## `morale.shaken_modifiers`; lo que el perfil no declare no modifica nada.
+static func resolve_morale_modifiers(profile: BehaviorProfile, morale_state: StringName) -> Dictionary:
+	if morale_state != CombatAIState.MORALE_SHAKEN and morale_state != CombatAIState.MORALE_BROKEN:
+		return {}
+	var declared: Dictionary = profile.morale.get("shaken_modifiers", {})
+	if declared.is_empty():
+		return {}
+	return {
+		"offensive_mult": float(declared.get("offensive_mult", 1.0)),
+		"defensive_mult": float(declared.get("defensive_mult", 1.0)),
+		"flexibility_add": float(declared.get("flexibility_add", 0.0)),
+	}
 
 
 ## Selección ponderada (spec 5.5). `scored` llega en orden canónico, que es el desempate.
@@ -214,6 +255,12 @@ static func format_decision(decision: Dictionary, header: String) -> String:
 		header, decision.get("profile_id", ""), _short_id(String(decision.get("preferred_id", ""))),
 		" (conservado)" if bool(decision.get("preferred_kept", false)) else "",
 	])
+	var morale: Variant = decision.get("morale_state", null)
+	if morale != null and String(morale) != String(CombatAIState.MORALE_STEADY):
+		lines[0] += " moral=%s" % String(morale)
+	if String(decision.get("kind", "")) == KIND_MORALE_FLEE:
+		lines.append("  Huida por moral (sin puntuar ni sortear): %s" % _label(decision.get("chosen", {})))
+		return "\n".join(lines)
 	var order_text: String = String(decision.get("order_id", ""))
 	if not order_text.is_empty():
 		if bool(decision.get("order_applicable", false)):
@@ -226,7 +273,7 @@ static func format_decision(decision: Dictionary, header: String) -> String:
 		scores.append("%s=%.2f" % [_label(entry), float(entry["score"])])
 	lines.append("  Candidatas: %s" % ("  ".join(scores) if not scores.is_empty() else "ninguna"))
 	for entry in decision.get("discarded", []):
-		lines.append("  Descartada (sin efecto): %s" % _label(entry))
+		lines.append("  Descartada (%s): %s" % [_discard_text(String(entry.get("reason", ""))), _label(entry)])
 
 	var chosen: Dictionary = decision.get("chosen", {})
 	if chosen.is_empty():
@@ -274,6 +321,66 @@ static func reset_warnings() -> void:
 
 
 # ================================================================ internos
+
+static func _discard_text(reason: String) -> String:
+	match reason:
+		DISCARD_FLEE_NOT_BROKEN:
+			return "sin moral rota"
+		DISCARD_CANNOT_FLEE:
+			return "no puede huir"
+	return "sin efecto"
+
+
+## null para los actores sin moral (Variant: sin ternario tipado).
+static func _morale_text(morale_state: StringName) -> Variant:
+	var text: Variant = null
+	if morale_state != &"":
+		text = String(morale_state)
+	return text
+
+
+## Primera candidata SELF de huida en orden canónico; {} si el actor no puede usar ninguna.
+static func _flee_candidate(snapshot: Dictionary) -> Dictionary:
+	var found: Array = []
+	for candidate in snapshot.get("candidates", []):
+		if (candidate.get("tags", []) as Array).has(CombatTags.TAG_FLEE) and (candidate.get("target_ids", []) as Array).is_empty():
+			found.append(candidate)
+	if found.is_empty():
+		return {}
+	found.sort_custom(_canonical_before)
+	return found[0]
+
+
+## Decisión de huida: mismas claves que una evaluada, sin puntuar ni consumir RNG.
+static func _flee_decision(snapshot: Dictionary, profile: BehaviorProfile, flee: Dictionary, state_before: String, context: CombatAIContext) -> Dictionary:
+	return {
+		"actor_id": String(snapshot.get("actor_id", "")),
+		"profile_id": String(profile.id),
+		"kind": KIND_MORALE_FLEE,
+		"morale_state": String(CombatAIState.MORALE_BROKEN),
+		"morale_modifiers": {},
+		"rng_state_before": state_before,
+		"rng_state_after": context.rng_state_string() if context != null else "",
+		"snapshot_summary": _summary(snapshot),
+		"preference": String(profile.target_preference),
+		"preferred_id": "",
+		"preferred_tie": false,
+		"preferred_kept": false,
+		"valid_targets": TargetPicker.valid_targets(snapshot),
+		"discarded": [],
+		"reference_damage": resolve_reference_damage(profile),
+		"order_id": "",
+		"order_applicable": false,
+		"order_reason": String(CombatOrders.REASON_NO_ORDER),
+		"order_value": 0.0,
+		"candidates": [],
+		"flexibility": 0.0,
+		"eligibles": [],
+		"drew": false,
+		"roll": null,
+		"chosen": {"action_id": String(flee.get("action_id", "")), "target_ids": [], "score": null},
+	}
+
 
 ## IA-2b — Recuperar o defender que no aporta nada (p. ej. recuperar con la estamina llena).
 ## `flee` queda fuera: su effect_estimate es 0 por diseño. Un ataque nunca se descarta.
@@ -324,7 +431,7 @@ static func _resolve_order(order_id: StringName, profile: BehaviorProfile, snaps
 	return order
 
 
-static func _score(snapshot: Dictionary, candidate: Dictionary, profile: BehaviorProfile, preferred_id: String, ref_value: float, order: Dictionary) -> Dictionary:
+static func _score(snapshot: Dictionary, candidate: Dictionary, profile: BehaviorProfile, preferred_id: String, ref_value: float, order: Dictionary, modifiers: Dictionary = {}) -> Dictionary:
 	var action_id: String = String(candidate.get("action_id", ""))
 	var targets: Array = candidate.get("target_ids", [])
 	var tags: Array = candidate.get("tags", [])
@@ -347,13 +454,23 @@ static func _score(snapshot: Dictionary, candidate: Dictionary, profile: Behavio
 		var part: Dictionary = parts[id]
 		var weight: float = _weight(profile, id)
 		var contribution: float = weight * float(part["normalized"])
-		terms[String(id)] = {
+		var term: Dictionary = {
 			"raw": part["raw"],
 			"ref": part["ref"],
 			"normalized": part["normalized"],
 			"weight": weight,
-			"contribution": contribution,
 		}
+		# IA-4a — el término se registra ya multiplicado y dice por cuánto.
+		var mult_key: String = ""
+		if OFFENSIVE_TERMS.has(id):
+			mult_key = "offensive_mult"
+		elif DEFENSIVE_TERMS.has(id):
+			mult_key = "defensive_mult"
+		if not mult_key.is_empty() and modifiers.has(mult_key):
+			term["morale_mult"] = float(modifiers[mult_key])
+			contribution *= float(modifiers[mult_key])
+		term["contribution"] = contribution
+		terms[String(id)] = term
 		score += contribution
 
 	# Una sola vez por candidata, tenga los objetivos que tenga.
@@ -365,7 +482,7 @@ static func _score(snapshot: Dictionary, candidate: Dictionary, profile: Behavio
 		order_bonus = float(order.get("bonus", 0.0))
 	var survival_bonus: float = 0.0
 	if _hp_ratio(self_data) < profile.survival_threshold and _has_any(tags, SURVIVAL_TAGS):
-		survival_bonus = profile.survival_bonus
+		survival_bonus = profile.survival_bonus * float(modifiers.get("defensive_mult", 1.0))
 	score += target_bonus
 	score += order_bonus
 	score += survival_bonus

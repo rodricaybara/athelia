@@ -144,6 +144,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una cadena multi-escena cortada antes de tiempo se delata por el `scene_id` de `narrative_scene_closed` en el log** (G3D).
 - **Dos sistemas narrativos distintos son fáciles de confundir:** `narrative_event_id` dispara `NarrativeSystem.apply_event()`, no `enter_narrative_scene()` (G3B).
 - **Un modificador multiplicativo de combate y un mini-acertijo de objeto sobre objeto se descartaron explícitamente** por falta de un segundo caso real (G3C, G3D).
+- **`CharacterState` guarda la referencia a la definición, no una copia:** modificar `Characters.get_character_definition(id)` cambia el `.tres` cargado para todas las entidades que lo usan. Un dato por entidad no puede vivir ahí, y una prueba que lo necesite asigna antes una `duplicate_definition()` al estado (IA-4a).
+- **Lo que cambia al evaluarse (moral) se calcula una vez por turno, fuera de la función que repiten los reintentos,** y se guarda en el estado del combatiente (IA-4a).
 - **Un combatiente que sale sin morir (`FLED`) sale de todas las listas de objetivos con el mismo criterio:** `PlayerCombatController` seguía apuntando al lobo huido, `Combat` respondía `INVALID_TARGET` y el jugador repetía la misma petición. Se filtra con `Combat.is_fled()` y se escucha `enemy_fled`; releer la lista de `GameLoop` no basta, porque la retirada ocurre después de la señal (IA-0c).
 - **Retirar a alguien de `turn_order` mientras se recorre se aplaza hasta cerrar la acción en curso y corrige el índice:** si no, el enemigo siguiente se salta (IA-0c).
 - **Una rama genérica que reacciona a la señal de uso de cualquier skill comprueba que la acción en curso es esa skill** (`_pending_skill_context`); hasta IA-0c una skill `SELF` distinta de `dodge` colgaba el turno porque nadie la cerraba (IA-0c).
@@ -283,6 +285,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una prueba que comprueba un «valor por defecto» leyendo un `.tres` real se rompe cuando alguien lo rellena:** el defecto se lee en un recurso nuevo (`CharacterDefinition.new()`). Estuvo rota desde IA-1a sin que se viera (IA-2b).
 - **Una acción que depende del sorteo no se valida esperando a que salga:** se fuerza una vez con un parche marcado y se comprueba por log (`recover` no salió en una partida de 13 rondas) (IA-2b).
 - **Un modificador de la puntuación se valida en el desglose, no en lo que la IA acaba eligiendo:** el sorteo puede escoger otra candidata y la orden puede quedar sin efecto porque la candidata marcada no es pagable; se comprueban `order_applicable`, `order_reason` y `order_bonus` por candidata en el `.jsonl` (IA-3a).
+- **Un umbral que casi nunca se alcanza se valida subiéndolo en la copia del perfil de ese combate** (`state.profile` es un duplicado), con un parche marcado: ejercita el camino real sin tocar los `.tres` (IA-4a).
+- **Una entrega de muchos ficheros se aplica con un script que comprueba el SHA-256 de todos antes de copiar ninguno** (se puede repetir sin riesgo); la carpeta del paquete lleva `.gdignore` y se borra después, o duplica las búsquedas (IA-4a).
+- **`user://` de este proyecto en Windows es `%APPDATA%\Godot\app_userdata\Athelia_Desa`:** `use_custom_user_dir` en `project.godot` no lo cambia; no se deduce la ruta, se comprueba (IA-4a).
 - **Para probar un método de una escena sin ejecutar su `_ready()`,** se añade un `Node` vacío al árbol y después se le asigna el script: las rutas `/root/...` funcionan y no arranca nada más (IA-3c).
 ---
 

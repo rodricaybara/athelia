@@ -6,36 +6,21 @@ extends Resource
 ## Mejoras post-Spike 3, Grupo 4: campo background_path añadido (fondo de
 ## la arena de combate — ver más abajo).
 ##
-## Datos opcionales de un combate concreto — moral de grupo y refuerzos
+## Datos opcionales de un combate concreto — refuerzos
 ## cronometrados. Genérico, no específico de ninguna aventura: los números
 ## y los enemy_ids concretos los pone quien arma el encuentro (hoy, a mano
 ## en código; en Spike 3, probablemente desde datos de la aventura).
 ##
 ## Se pasa como parámetro OPCIONAL a GameLoopSystem.start_combat(). Sin él
 ## (o con los valores por defecto), un combate se comporta exactamente
-## igual que antes de Spike 2 — el grupo nunca huye, nunca llegan refuerzos,
+## igual que antes de Spike 2 — nunca llegan refuerzos
 ## y desde Spike 3 tampoco hay sorpresa.
 ##
 ## Ninguno de los mecanismos vive hardcodeado en EnemyAI ni en
-## CombatResolver — moral de grupo se resuelve entera en GameLoopSystem
-## (saca entidades de participants/turn_order igual que una muerte, pero
-## sin loot ni animación de muerte), refuerzos reutiliza el mismo camino
+## CombatResolver — refuerzos reutiliza el mismo camino
 ## de spawn que ya usa CombatTestScene para los enemigos iniciales, y
 ## sorpresa reutiliza el sistema de buffs ya existente en CombatSystem.
 ##
-## NOTA (actualizada Spike 3, Grupo A): la base de moral YA NO es fija.
-## Se recalcula cada vez que llega un refuerzo, sumando su HP máximo al HP
-## actual de los supervivientes en ese momento — el umbral (%) configurado
-## aquí se sigue aplicando siempre sobre la base vigente, que solo cambia
-## al llegar un refuerzo, nunca golpe a golpe. Ver GameLoopSystem
-## ._group_morale_base_hp / ._check_group_morale().
-
-## 0 = el grupo nunca huye (comportamiento por defecto, igual que antes de
-## Spike 2). >0 = cuando el HP total restante de los enemigos vivos cae a
-## este % o menos del HP total inicial del grupo, todos los enemigos
-## supervivientes huyen a la vez.
-var morale_threshold_pct: float = 0.0
-
 ## Vacío (default) = el contador de refuerzos empieza a correr desde el
 ## inicio del combate. Con un nombre, no arranca hasta que algo llame a
 ## GameLoop.trigger_combat_event(ese nombre) — cualquier sistema puede
@@ -99,7 +84,6 @@ var background_path: String = ""
 ## el mismo patrón que NarrativeSceneOption.from_dict().
 static func from_dict(data: Dictionary) -> CombatEncounterDefinition:
 	var def := new()
-	def.morale_threshold_pct = data.get("morale_threshold_pct", 0.0)
 	def.reinforcement_trigger = data.get("reinforcement_trigger", "")
 	def.reinforcement_delay_rounds = data.get("reinforcement_delay_rounds", 0)
 	var ids: Array = data.get("reinforcement_enemy_ids", [])
