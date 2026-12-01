@@ -286,13 +286,17 @@ func _on_player_turn_started() -> void:
 	_defense_module.on_player_turn_start()
 
 	# 4. Resolver escape pendiente
+	# IA-4c — un protagonista caído (p. ej. por el tick de arriba) no puede huir
+	if _escape_module.is_pending() and Resources.get_resource_amount(PLAYER_ID, "health") <= 0.0:
+		_escape_module.reset()
+		print("[CombatSystem] Huida cancelada: el protagonista está caído")
 	if _escape_module.is_pending():
 		var threshold = _escape_module.get_current_threshold()
 		var success = _escape_module.resolve_escape(PLAYER_ID)
 		if success:
 			Resources.add_resource(PLAYER_ID, "stamina", -threshold)
 			print("[CombatSystem] 🏃 Escape succeeded — consumed %d stamina" % threshold)
-			GameLoop.end_combat("escaped")
+			GameLoop.register_player_escape()   # IA-4c: misma evaluación que victoria y derrota
 
 ## Callback: Jugador solicita defender
 func _on_defend_requested(entity_id: String) -> void:

@@ -148,6 +148,9 @@ signal round_ended(round_number: int)
 # ==============================================
 
 signal combat_started(participants: Array)
+## IA-4c — Resultado completo (ver CombatResult), emitido por GameLoop justo antes de
+## combat_ended, con los participantes y estados aún sin limpiar por los oyentes.
+signal combat_result_ready(result: Dictionary)
 signal combat_ended(result: String)
 signal combat_action_requested(action_data: Dictionary)
 signal execute_combat_action(action_data: Dictionary)

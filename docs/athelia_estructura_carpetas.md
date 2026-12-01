@@ -26,6 +26,7 @@ athelia/
 │   │   ├── combat_loot_spawner.gd   # [Autoload: CombatLootSpawner]
 │   │   ├── enemy_world_link.gd      # [Autoload: EnemyWorldLink] sin casos de uso reales
 │   │   ├── combat_encounter_definition.gd  # refuerzos, sorpresa, background_path
+│   │   ├── combat_result.gd         # CombatResult: CombatantStatus, desenlace y resultado del combate; estático y puro (IA-4c)
 │   │   ├── defense_module.gd        # DefenseModule (class_name activo desde IA-0d; el respaldo _bak se borró)
 │   │   ├── escape_module.gd
 │   │   ├── skill_roller.gd          # tiradas D100 de 5 grados; RNG estático inyectable y probabilidades por grado (IA-0c)
@@ -275,6 +276,7 @@ athelia/
 │   ├── ia3c_test.gd / .tscn         # IA-3c: orden por defecto, migración v6 → v7, combate, Party y contratos (51 comprobaciones)
 │   ├── ia4a_test.gd / .tscn         # IA-4a: modelo de moral, estados, SHAKEN, huida, tracker, telemetría y contratos (69 comprobaciones)
 │   ├── ia4b_test.gd / .tscn         # IA-4b: huida y moral en la arena, líneas de defender y recuperar, localización y contratos (33 comprobaciones)
+│   ├── ia4c_test.gd / .tscn         # IA-4c: desenlace, estados, roster, cierre, telemetría, muerte por tick y contratos (57 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/

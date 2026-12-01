@@ -187,6 +187,9 @@ Primera subfase de IA-4 (2026-11-29 y 30), con cambio jugable: bandidos y soldad
 ### IA-4b — Arena y registro de la huida
 Segunda subfase de IA-4 (2026-11-30 y 12-01), solo presentación: la ficha del enemigo huido desaparece y conserva su hueco, y el registro cuenta huidas, cambios de moral, guardias y recuperaciones (enemigos y Mira); `Combat` añade `defended` al resultado de las skills `SELF` y se registran las traducciones de `characters_telmori`. `AI_VERSION` sigue en 0.5.0. `ia4b_test` 33 OK, resto de pruebas de IA en verde y dos combates reales con huidas con los umbrales normales. Al validar se vio que con 8 enemigos a 1152×648 la fila superior queda casi fuera de pantalla: se deja para el rediseño del combate. Informe: `docs/ia_combate_ia4b_informe.md`.
 
+### IA-4c — Contrato de resultados
+Tercera y última subfase de IA-4 (2026-12-01), sin cambio visible: `CombatResult` define el estado de cada combatiente y `GameLoop` emite `combat_result_ready` justo antes de `combat_ended`, con el desenlace decidido en un solo sitio y el rescate aplicado antes. La Fase 0 mostró que la telemetría nunca registraba `fled` porque `Combat` lo borraba antes de leerlo, y dos fallos de turnos por tick que se arreglan. `AI_VERSION` sigue en 0.5.0. `ia4c_test` 57 OK, resto de pruebas de IA en verde y cinco partidas. IA-4 queda cerrada. Informe: `docs/ia_combate_ia4c_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

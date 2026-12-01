@@ -10,6 +10,8 @@ extends Node
 ## Spike 2, punto 6: refuerzos cronometrados (la moral es individual desde IA-4a), vía el
 ## parámetro opcional CombatEncounterDefinition en start_combat(). Sin él,
 ## un combate se comporta exactamente igual que antes de Spike 2.
+## IA-4c: el desenlace se decide en _evaluate_outcome() (reglas en CombatResult) y end_combat()
+## publica EventBus.combat_result_ready justo antes de combat_ended.
 
 # ============================================
 # ESTADOS Y FASES
@@ -122,6 +124,14 @@ var _pending_victory_scene_id: String = ""
 var _reinforcement_countdown_active: bool = false
 var _reinforcement_rounds_elapsed: int = 0
 var _reinforcement_spawned: bool = false
+
+## IA-4c — Todos los que han entrado en el combate en curso, [{id, side}]. Hace falta porque
+## muertos y huidos salen de participants/turn_order antes del final.
+var _roster: Array[Dictionary] = []
+## IA-4c — La huida del protagonista ha tenido éxito (la registra Combat).
+var _player_escaped: bool = false
+## IA-4c — El protagonista caído se ha levantado con 1 PV al ganar.
+var _player_rescued: bool = false
 
 # ============================================
 # REFERENCIAS
@@ -261,6 +271,16 @@ func start_combat(enemy_ids: Array[String], encounter: CombatEncounterDefinition
  
 	participants.append_array(enemy_ids)
  
+	_player_escaped = false
+	_player_rescued = false
+	_roster.clear()
+	_add_to_roster(PLAYER_ID, CombatResult.SIDE_PLAYER)
+	if party:
+		for companion_id in party.get_party_members():
+			_add_to_roster(companion_id, CombatResult.SIDE_PLAYER)
+	for enemy_id in enemy_ids:
+		_add_to_roster(enemy_id, CombatResult.SIDE_ENEMY)
+ 
 	_calculate_initiative()
  
 	round_number = 0
@@ -298,6 +318,10 @@ func end_combat(result: String) -> void:
 
 	print("[GameLoopSystem] Combat ended: %s" % result)
 
+	# IA-4c — antes de vaciar nada y antes de que los oyentes de combat_ended borren huidos y
+	# buffs (Combat) o revivan companions (Party).
+	var combat_result: Dictionary = _build_combat_result(result)
+
 	match result:
 		"victory":
 			_transition_game_state(GameState.VICTORY)
@@ -326,9 +350,23 @@ func end_combat(result: String) -> void:
 
 	_pending_request_id = -1
 	_player_downed_announced = false
+	_roster.clear()
+	_player_escaped = false
+	_player_rescued = false
 
+	EventBus.combat_result_ready.emit(combat_result)
 	EventBus.emit_signal("combat_ended", result)
 	_pending_victory_scene_id = ""
+
+
+## IA-4c — La huida del protagonista ha tenido éxito. El desenlace pasa por la misma
+## evaluación que victoria y derrota. false si no hay combate o el protagonista está caído.
+func register_player_escape() -> bool:
+	if current_game_state != GameState.COMBAT_ACTIVE or _is_player_incapacitated():
+		return false
+	_player_escaped = true
+	_check_combat_conditions()
+	return true
 
 
 ## IA-0b — Segundos de espera de presentación ya escalados. Todas las esperas del
@@ -571,6 +609,7 @@ func _spawn_reinforcements() -> void:
 	for enemy_id in _current_encounter.reinforcement_enemy_ids:
 		participants.append(enemy_id)
 		turn_order.append(enemy_id)
+		_add_to_roster(enemy_id, CombatResult.SIDE_ENEMY)
 		EventBus.reinforcement_spawned.emit(enemy_id, _current_encounter.reinforcement_definition_id)
 
 	print("[GameLoopSystem] 🆘 Reinforcements arrived: %s" % str(_current_encounter.reinforcement_enemy_ids))
@@ -581,14 +620,7 @@ func _start_player_turn() -> void:
 	await get_tree().process_frame
 
 	if _is_player_incapacitated():
-		print("[GameLoopSystem] Player incapacitated — skipping to PLAYER_INCAPACITATED")
-		_transition_to_phase(TurnPhase.PLAYER_INCAPACITATED)
-		if not _check_combat_conditions():
-			var party: Node = get_node_or_null("/root/Party")
-			if party and party.has_companions():
-				_start_companion_turns()
-			else:
-				_start_enemy_turns()
+		_skip_downed_player_turn()
 		return
 
 	EventBus.emit_signal("player_turn_started")
@@ -596,8 +628,25 @@ func _start_player_turn() -> void:
 	# del turno): no seguir con el turno ni transicionar de fase.
 	if current_game_state != GameState.COMBAT_ACTIVE:
 		return
+	# IA-4c — un tick dentro de la señal puede haber derribado al protagonista.
+	if _is_player_incapacitated():
+		_skip_downed_player_turn()
+		return
 	print("[GameLoopSystem] 👤 Player turn started")
 	_transition_to_phase(TurnPhase.PLAYER_ACTION_SELECT)
+
+
+## Last stand: el protagonista no actúa y el turno pasa a companions o enemigos.
+func _skip_downed_player_turn() -> void:
+	print("[GameLoopSystem] Player incapacitated — skipping to PLAYER_INCAPACITATED")
+	_transition_to_phase(TurnPhase.PLAYER_INCAPACITATED)
+	if _check_combat_conditions():
+		return
+	var party: Node = get_node_or_null("/root/Party")
+	if party and party.has_companions():
+		_start_companion_turns()
+	else:
+		_start_enemy_turns()
 
 func _end_player_turn() -> void:
 	print("[GameLoopSystem] Player turn ended")
@@ -863,7 +912,13 @@ func _on_character_died(character_id: String) -> void:
 
 	# Companion incapacitado
 	if party and party.is_in_party(character_id):
+		# IA-4c — set_incapacitated lo saca de get_active_members(), la lista que recorre
+		# _companion_turn_index: sin corregirlo, el `+= 1` posterior se salta al siguiente.
+		var active_position: int = party.get_active_members().find(character_id)
 		party.set_incapacitated(character_id)
+		if current_phase == TurnPhase.COMPANION_ACTION_RESOLVE \
+				and active_position != -1 and active_position <= _companion_turn_index:
+			_companion_turn_index -= 1
 		_check_combat_conditions()
 		return
 
@@ -878,54 +933,87 @@ func _on_character_died(character_id: String) -> void:
 		return
 
 	# Enemigo muerto
+	# IA-4c — misma corrección que en _retire_fled(): si muere durante los turnos enemigos
+	# (p. ej. por un tick al empezar el suyo), el siguiente ocupa su sitio.
+	var position: int = get_active_enemies().find(character_id)
 	participants.erase(character_id)
 	turn_order.erase(character_id)
+	if current_phase == TurnPhase.ENEMY_ACTION_RESOLVE \
+			and position != -1 and position <= current_turn_index:
+		current_turn_index -= 1
 	_check_combat_conditions()
 
 # ============================================
 # DETECCIÓN DE CONDICIONES DE COMBATE
 # ============================================
 
-## PATCH game_loop_system.gd — Last Stand
-##
-## Reemplaza SOLO la función _check_combat_conditions().
-## El resto del archivo no cambia.
-
+## Anuncia la caída del protagonista, evalúa el desenlace y, si lo hay, termina el combate.
+## true = no hay que seguir con el turno (combate terminado o no activo).
 func _check_combat_conditions() -> bool:
-	# ── Victoria: todos los enemigos muertos ──────────────────────────────────
-	var active_enemies: Array[String] = get_active_enemies()
-	if active_enemies.is_empty():
-		if current_game_state == GameState.COMBAT_ACTIVE:
-			print("[GameLoopSystem] All enemies defeated!")
-			_resolve_last_stand_victory()
+	if current_game_state != GameState.COMBAT_ACTIVE:
 		return true
 
-	# ── Jugador a 0 HP ────────────────────────────────────────────────────────
-	var player_hp: float = Resources.get_resource_amount(PLAYER_ID, "health")
-	if player_hp <= 0 and not _player_downed_announced:
+	var announced_now: bool = false
+	if not get_active_enemies().is_empty() and _is_player_incapacitated() and not _player_downed_announced:
 		_incapacitate_player()
-		# Si hay companions activos → last stand, el combate continúa
-		var party: Node = get_node_or_null("/root/Party")
-		if party and not party.all_incapacitated() and party.has_companions():
-			print("[GameLoopSystem] ⚔️ LAST STAND — companions fight on!")
-			return false  # combate continúa
-		# Sin companions activos → derrota
-		if current_game_state == GameState.COMBAT_ACTIVE:
-			print("[GameLoopSystem] Player defeated with no active companions!")
-			end_combat("defeat")
-		return true
+		announced_now = true
 
-	# ── Todos los aliados caídos (jugador + companions) ───────────────────────
-	var all_party: Node = get_node_or_null("/root/Party")
-	if _is_player_incapacitated():
-		var all_companions_down: bool = not all_party or not all_party.has_companions() or all_party.all_incapacitated()
-		if all_companions_down:
-			if current_game_state == GameState.COMBAT_ACTIVE:
-				print("[GameLoopSystem] All allies defeated — permanent defeat!")
-				end_combat("defeat")
-			return true
+	match _evaluate_outcome():
+		CombatResult.OUTCOME_ESCAPED:
+			end_combat(CombatResult.OUTCOME_ESCAPED)
+		CombatResult.OUTCOME_VICTORY:
+			print("[GameLoopSystem] All enemies defeated!")
+			_rescue_player_if_down()
+			end_combat(CombatResult.OUTCOME_VICTORY)
+		CombatResult.OUTCOME_DEFEAT:
+			print("[GameLoopSystem] All allies defeated — permanent defeat!")
+			end_combat(CombatResult.OUTCOME_DEFEAT)
+		_:
+			if announced_now:
+				print("[GameLoopSystem] ⚔️ LAST STAND — companions fight on!")
+			return false  # el combate continúa
+	return true
 
-	return false
+
+## IA-4c — Único punto donde se decide el desenlace. Un enemigo huido que aún no se ha
+## retirado de turn_order ya cuenta como inactivo.
+func _evaluate_outcome() -> String:
+	var active_enemies: int = 0
+	for enemy_id in get_active_enemies():
+		if not Combat.is_fled(enemy_id):
+			active_enemies += 1
+
+	var party: Node = get_node_or_null("/root/Party")
+	var companion_standing: bool = party != null and party.has_companions() and not party.all_incapacitated()
+
+	return CombatResult.evaluate_outcome(
+		_player_escaped, active_enemies, _is_player_incapacitated(), companion_standing)
+
+
+func _add_to_roster(entity_id: String, side: String) -> void:
+	for entry in _roster:
+		if entry["id"] == entity_id:
+			return
+	_roster.append({"id": entity_id, "side": side})
+
+
+## IA-4c — Foto de todos los que han entrado en el combate, con su estado final.
+func _build_combat_result(outcome: String) -> Dictionary:
+	var party: Node = get_node_or_null("/root/Party")
+	var combatants: Array = []
+	for entry in _roster:
+		var entity_id: String = entry["id"]
+		var side: String = entry["side"]
+		var hp: float = 1.0   # sin recursos registrados no hay motivo para darlo por caído
+		if Resources.has_entity(entity_id) and Resources.has_resource(entity_id, "health"):
+			hp = Resources.get_resource_amount(entity_id, "health")
+		var incapacitated: bool = party != null and party.is_incapacitated(entity_id)
+		combatants.append({
+			"id": entity_id,
+			"side": side,
+			"status": CombatResult.status_of(side, hp, Combat.is_fled(entity_id), incapacitated),
+		})
+	return CombatResult.build(outcome, round_number, _player_rescued, combatants)
 
 
 ## Marca al jugador como incapacitado sin usar PartyManager
@@ -943,24 +1031,18 @@ func _is_player_incapacitated() -> bool:
 	return Resources.get_resource_amount(PLAYER_ID, "health") <= 0.0
 
 
-## Resuelve el final de un last stand victorioso.
-## Si el jugador estaba incapacitado, lo recupera con 1 HP.
-func _resolve_last_stand_victory() -> void:
-	if _is_player_incapacitated():
-		# Recuperar jugador con 1 HP — los companions le salvaron
-		Resources.set_resource(PLAYER_ID, "health", 1.0)
-		# Limpiar flag de incapacitación
-		Narrative.clear_flag("flag.player_downed")
-		print("[GameLoopSystem] ✨ Player rescued by companions — revived with 1 HP")
-		EventBus.emit_signal("player_rescued_by_companions")
-	end_combat("victory")
-
-func _all_enemies_dead() -> bool:
-	return get_active_enemies().is_empty()
-
-func _check_victory_condition() -> void:
-	if _all_enemies_dead():
-		end_combat("victory")
+## Last stand ganado: el protagonista caído se levanta con 1 PV. Va ANTES de end_combat()
+## para que el resultado del combate ya lo vea en pie.
+func _rescue_player_if_down() -> void:
+	if not _is_player_incapacitated():
+		return
+	# Recuperar jugador con 1 HP — los companions le salvaron
+	Resources.set_resource(PLAYER_ID, "health", 1.0)
+	# Limpiar flag de incapacitación
+	Narrative.clear_flag("flag.player_downed")
+	_player_rescued = true
+	print("[GameLoopSystem] ✨ Player rescued by companions — revived with 1 HP")
+	EventBus.emit_signal("player_rescued_by_companions")
 
 
 # ============================================

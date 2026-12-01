@@ -231,7 +231,13 @@ static func build_start_payload(ai_context: CombatAIContext, roster: Dictionary,
 ## Contenido de `combat_end`. `roster_ids` son los combatientes registrados al empezar más los
 ## refuerzos (al terminar, GameLoop ya vació sus listas). `outcome` es el `result` de
 ## `combat_ended` tal cual, o "aborted" (solo telemetría) si la escena se cerró sin él.
-static func build_end_payload(outcome: String, rounds: int, roster_ids: Array, ai_context: CombatAIContext, reinforcements: Array) -> Dictionary:
+## IA-4c: `result` es el de combat_result_ready; de él salen `side`, `status` y `player_rescued`
+## (null si no lo hay). Hay que llamarla DENTRO de esa señal: después, Combat ya ha borrado
+## huidos y buffs.
+static func build_end_payload(outcome: String, rounds: int, roster_ids: Array, ai_context: CombatAIContext, reinforcements: Array, result: Dictionary = {}) -> Dictionary:
+	var by_id: Dictionary = {}
+	for combatant in result.get("combatants", []):
+		by_id[String(combatant["id"])] = combatant
 	var statuses: Array = []
 	for entity_id in roster_ids:
 		var id_text: String = String(entity_id)
@@ -240,13 +246,19 @@ static func build_end_payload(outcome: String, rounds: int, roster_ids: Array, a
 		if Resources.has_entity(id_text) and Resources.has_resource(id_text, "health"):
 			hp_state = String(Combat.get_hp_state(id_text))
 			conditions = Combat.get_visible_conditions(id_text)
-		statuses.append({"id": id_text, "hp_state": hp_state, "conditions": conditions})
+		var side: Variant = null
+		var status: Variant = null
+		if by_id.has(id_text):
+			side = by_id[id_text]["side"]
+			status = CombatResult.status_name(by_id[id_text]["status"])
+		statuses.append({"id": id_text, "side": side, "status": status, "hp_state": hp_state, "conditions": conditions})
 	var ai_rng_state: Variant = null
 	if ai_context != null:
 		ai_rng_state = ai_context.rng_state_string()
 	return {
 		"outcome": outcome,
 		"rounds": rounds,
+		"player_rescued": result.get("player_rescued", null),
 		"ai_rng_state": ai_rng_state,
 		"reinforcements": reinforcements,
 		"statuses": statuses,

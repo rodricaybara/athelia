@@ -1,10 +1,18 @@
 # Athelia — Especificación de IA de combate (MVP) · v1.7.1
 
-**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); fase IA-2 cerrada (IA-2a e IA-2b, hasta 2026-11-27); fase IA-3 cerrada (IA-3a a IA-3c, hasta 2026-11-29) · **Motor:** Godot 4.7.2
+**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); fase IA-2 cerrada (IA-2a e IA-2b, hasta 2026-11-27); fase IA-3 cerrada (IA-3a a IA-3c, hasta 2026-11-29); fase IA-4 cerrada (IA-4a a IA-4c, hasta 2026-12-01) · **Motor:** Godot 4.7.2
 
 > Lo que se dice del código actual está verificado en la Fase 0. Nombres de señales, clases y campos **nuevos** siguen siendo propuestas.
 
 ## 0. Cambios
+
+### Correcciones posteriores a v1.7.1 (IA-4c, cerrada y validada; `docs/ia_combate_ia4c_informe.md`)
+
+- **§10 evaluación:** no es una sola vez tras cada acción cerrada; se evalúa también dentro de `character_died`. La prioridad la garantiza que todo pase por `_evaluate_outcome()`.
+- **§10 oyentes:** `combat_ended` lo escuchan en producción seis autoloads y cuatro nodos de escena.
+- **§10 huida:** `Combat` la comunica con `GameLoop.register_player_escape()`.
+- **§10 resultado:** enum y reglas en `CombatResult`; incluye refuerzos llegados; solo lectura.
+- **§11.3 `combat_end`:** `outcome`, `rounds`, `player_rescued`, `ai_rng_state`, `reinforcements` y `statuses` (`id`, `side`, `status` como texto, `hp_state`, `conditions`).
 
 ### Correcciones posteriores a v1.7.1 (IA-4a, cerrada y validada; `docs/ia_combate_ia4a_informe.md`)
 
@@ -432,7 +440,7 @@ enum CombatantStatus { ALIVE, INCAPACITATED, DEAD, FLED, SURRENDERED }   # SURRE
 }
 ```
 
-- `GameLoop` emite el resultado con una señal nueva (`combat_result_ready(result: Dictionary)`) justo antes de `combat_ended(String)`, que **se mantiene** porque tiene seis oyentes.
+- `GameLoop` emite el resultado con una señal nueva (`combat_result_ready(result: Dictionary)`) justo antes de `combat_ended(String)`, que **se mantiene** porque tiene varios oyentes (seis autoloads y cuatro nodos de escena).
 - Cadenas de `outcome`: las que ya usa el motor (`victory`, `defeat`, `escaped`).
 - **D2 (sustituida) — *last stand*:** cuando el protagonista queda a 0 PV, el combate **continúa** mientras algún companion esté activo. Es `defeat` cuando el protagonista está caído y no queda ningún companion activo (o no hay companions). Si el grupo gana en *last stand*, el protagonista se levanta con 1 PV y `player_rescued = true` (antes de construir el resultado, ver el orden de cierre). El protagonista caído no puede huir ni dar órdenes.
 - **Estados:** protagonista y companions a 0 PV son `INCAPACITATED`; un enemigo a 0 PV es `DEAD`; un enemigo retirado, `FLED`.
@@ -445,7 +453,7 @@ enum CombatantStatus { ALIVE, INCAPACITATED, DEAD, FLED, SURRENDERED }   # SURRE
 | No quedan enemigos activos y el protagonista está caído con algún companion en pie | `victory`, `player_rescued = true` |
 | Protagonista caído y ningún companion activo (o sin companions) con enemigos activos | `defeat` |
 
-- **Prioridad:** se evalúa una sola vez tras cada acción cerrada, en este orden: `escaped` > `victory` > `defeat`. Que varias señales lleguen en otro orden no cambia el resultado.
+- **Prioridad:** `escaped` > `victory` > `defeat`, siempre a través de `GameLoop._evaluate_outcome()`, que se consulta al cerrar acciones y turnos y también dentro de `character_died`. Que varias señales lleguen en otro orden no cambia el resultado.
 - **Orden de cierre:** (1) se cumplen las condiciones; (2) si había rescate, el protagonista pasa a 1 PV; (3) se construye `combatants` con los estados ya finales; (4) `combat_result_ready`; (5) `combat_ended`.
 
 Invariantes:
@@ -540,7 +548,7 @@ Todos los eventos llevan: `event`, `event_seq` (desde 0, **sin huecos**), `elaps
 | `morale_change` | `enemy_id`, moral antes/después, estado antes/después, eventos y condiciones que contribuyen |
 | `flee` | `actor_id`, causa (moral o jugador) |
 | `error` | Cualquier `ERROR` o aviso de datos |
-| `combat_end` | Resultado completo (sección 10) |
+| `combat_end` | Resultado completo (sección 10): `outcome`, `rounds`, `player_rescued` y, por combatiente en `statuses`, `id`, `side`, `status`, `hp_state` y `conditions`. En `aborted`, `side`, `status` y `player_rescued` van a `null` |
 
 Registrar los datos de entrada además de la contribución permite distinguir si el problema son los **pesos** o la **estimación** de `Combat`. `scenario_hash` incluye, por combatiente: tipo e id, perfil, atributos y habilidades, recursos iniciales, equipo, condiciones iniciales y la configuración del encuentro; **no incluye la semilla**.
 
@@ -633,7 +641,7 @@ La Fase 0 está en `docs/ia_combate_fase0.md`. Las decisiones que dejó abiertas
 | **IA-1** | Dividida en tres (ver `docs/ia_combate_ia1_spec.md`). **1a (cerrada):** contratos y datos: `BehaviorProfile` (con validación), `CombatAIState`, snapshot congelado (con las candidatas de `Combat`), contexto de IA por combate, registry (el contrato de resultados queda en IA-4). **1b:** `CombatTelemetry` mínimo (`combat_start`, `combat_end` y `error` en 1b; `decision` llega con 1c). **1c:** primera decisión de objetivo; gestión de fallos de acción de IA | El Output muestra el log y aparece un `.jsonl` con `event_seq` sin huecos; enemigos distintos reparten ataques de forma distinta |
 | **IA-2** | Evaluador, normalizaciones, selección ponderada, RNG propio, desglose en el log; skills de enemigo (ataque fuerte, defender, recuperar) | Misma entrada y RNG = misma decisión; variación sin absurdos |
 | **IA-3** | Mira con órdenes como bonificaciones. **3a (cerrada):** motor, perfil, skills y telemetría. **3b (cerrada):** selector en combate. **3c (cerrada):** pantalla Party y migración de la estrategia a `default_order` (ver `docs/ia_combate_ia3_spec.md`) | La orden cambia sus decisiones; la supervivencia sigue disponible |
-| **IA-4** | Moral individual, transiciones, huida (`FLEE`), `can_flee`, contrato final (`combat_result_ready`); **se elimina la moral de grupo** | Un bandido huye al caer sus compañeros; la narrativa recibe el estado de todos |
+| **IA-4** | **(cerrada: 4a moral y huida, 4b arena y registro, 4c contrato de resultados)** Moral individual, transiciones, huida (`FLEE`), `can_flee`, contrato final (`combat_result_ready`); **se elimina la moral de grupo** | Un bandido huye al caer sus compañeros; la narrativa recibe el estado de todos |
 | **IA-5** | Ajuste con partidas reales, escalas, umbral de huida del jugador, HP y estamina (incluido `combat_regen_per_round`), pruebas automatizadas | Diferencias perceptibles entre los 4 perfiles |
 
 Cada fase se cierra con prueba manual (qué debe verse en Output y en Depurador → Errores) e informe en `docs/`.

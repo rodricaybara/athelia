@@ -43,6 +43,8 @@ var _morale_tracker: MoraleTracker = null
 ## no pudo abrirse o ya se cerró. Se crea al final de _ready() (antes de combat_started, que
 ## emite GameLoop después de que esta escena exista) y se cierra antes del queue_free().
 var _telemetry: CombatTelemetry = null
+## IA-4c — `combat_end` construido en combat_result_ready; se escribe en el cierre diferido.
+var _end_payload: Dictionary = {}
 ## IA-1c — Oyente de la telemetría: escribe `decision` y `action_result` a partir de las señales
 ## de EventBus. Vive lo que el logger; se desconecta en el cierre diferido.
 var _recorder: CombatTelemetryRecorder = null
@@ -76,6 +78,7 @@ func _ready() -> void:
 			_spawn_companion_ai(companion_id)
 
 	EventBus.reinforcement_spawned.connect(_on_reinforcement_spawned)
+	EventBus.combat_result_ready.connect(_on_combat_result_ready)
 	EventBus.combat_ended.connect(_on_combat_ended)
 	EventBus.round_started.connect(_on_round_started)
 	EventBus.mira_order_requested.connect(_on_mira_order_requested)
@@ -140,6 +143,13 @@ func _close_telemetry(outcome: String) -> void:
 	print("[CombatProductionScene] IA-1b telemetría cerrada (%s, %d rondas): %s" % [outcome, _last_round, telemetry.current_path().get_file()])
 
 
+## IA-4c — Llega justo antes de combat_ended, con Combat aún sin limpiar (huidos, buffs) y los
+## companions sin revivir: es el único momento en que `statuses` es fiel.
+func _on_combat_result_ready(result: Dictionary) -> void:
+	if _telemetry != null:
+		_end_payload = _build_end_payload(_telemetry, String(result["outcome"]), result)
+
+
 ## IA-1c — Cierre normal (combat_ended). `combat_ended` puede salir A MITAD de una acción letal
 ## y su `combat_action_completed` se emite después: el payload final se construye ya (el
 ## contexto de IA se libera a continuación) pero el fichero se cierra en diferido, cuando esa
@@ -151,13 +161,16 @@ func _close_telemetry_deferred(outcome: String) -> void:
 	var recorder: CombatTelemetryRecorder = _recorder
 	_telemetry = null   # _exit_tree() ya no lo cerrará como "aborted"
 	_recorder = null
-	CombatTelemetryRecorder.finish.call_deferred(recorder, telemetry, _build_end_payload(telemetry, outcome))
+	var payload: Dictionary = _end_payload
+	if payload.is_empty():
+		payload = _build_end_payload(telemetry, outcome)
+	CombatTelemetryRecorder.finish.call_deferred(recorder, telemetry, payload)
 
 
-func _build_end_payload(telemetry: CombatTelemetry, outcome: String) -> Dictionary:
+func _build_end_payload(telemetry: CombatTelemetry, outcome: String, result: Dictionary = {}) -> Dictionary:
 	if not telemetry.is_active():
 		return {}
-	return CombatTelemetryHeader.build_end_payload(outcome, _last_round, _roster_ids, _ai_context, _reinforcements)
+	return CombatTelemetryHeader.build_end_payload(outcome, _last_round, _roster_ids, _ai_context, _reinforcements, result)
 
 
 func _on_round_started(round_number: int) -> void:
