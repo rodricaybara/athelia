@@ -289,6 +289,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una entrega de muchos ficheros se aplica con un script que comprueba el SHA-256 de todos antes de copiar ninguno** (se puede repetir sin riesgo); la carpeta del paquete lleva `.gdignore` y se borra después, o duplica las búsquedas (IA-4a).
 - **`user://` de este proyecto en Windows es `%APPDATA%\Godot\app_userdata\Athelia_Desa`:** `use_custom_user_dir` en `project.godot` no lo cambia; no se deduce la ruta, se comprueba (IA-4a).
 - **Para probar un método de una escena sin ejecutar su `_ready()`,** se añade un `Node` vacío al árbol y después se le asigna el script: las rutas `/root/...` funcionan y no arranca nada más (IA-3c).
+- **Para retirar un elemento de un `GridContainer` sin mover al resto, se oculta el hijo y no su envoltorio:** el envoltorio visible conserva el hueco (IA-4b).
+- **Un desbordamiento de layout calculado sobre el papel no sustituye a una captura:** se estimaron ~12 px y en pantalla se perdía media ficha o más; la resolución mínima se mira con el máximo de enemigos (IA-4b).
 ---
 
 ## Convenciones de ficheros

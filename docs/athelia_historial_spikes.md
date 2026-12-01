@@ -184,6 +184,9 @@ Tercera y última subfase de IA-3 (2026-11-29): Party elige la orden por defecto
 ### IA-4a — Moral individual y huida (motor)
 Primera subfase de IA-4 (2026-11-29 y 30), con cambio jugable: bandidos y soldados evalúan su moral al empezar el turno (`STEADY`, `SHAKEN`, `BROKEN`), dudan y huyen; la moral de grupo por PV desaparece. `MoraleModel` (puro) y `MoraleTracker` (solo anota) son nuevos; `AI_VERSION` 0.5.0. La Fase 0 mostró que `flee` ya competía como candidata y que la moral de grupo sobrevivía en una escena de prueba. `ia4a_test` 69 OK, resto de pruebas de IA en verde y partidas con umbrales temporales, incluida la victoria por la huida del último enemigo. Quedan 4b (arena y registro) y 4c (contrato de resultados). Informe: `docs/ia_combate_ia4a_informe.md`.
 
+### IA-4b — Arena y registro de la huida
+Segunda subfase de IA-4 (2026-11-30 y 12-01), solo presentación: la ficha del enemigo huido desaparece y conserva su hueco, y el registro cuenta huidas, cambios de moral, guardias y recuperaciones (enemigos y Mira); `Combat` añade `defended` al resultado de las skills `SELF` y se registran las traducciones de `characters_telmori`. `AI_VERSION` sigue en 0.5.0. `ia4b_test` 33 OK, resto de pruebas de IA en verde y dos combates reales con huidas con los umbrales normales. Al validar se vio que con 8 enemigos a 1152×648 la fila superior queda casi fuera de pantalla: se deja para el rediseño del combate. Informe: `docs/ia_combate_ia4b_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

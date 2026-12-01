@@ -241,6 +241,8 @@ func _apply_token_data(token: UICombatToken, data: CombatTokenData) -> void:
 		token.set_stamina(data.stamina_current, data.stamina_max)
 	token.is_current_turn = data.is_current_turn
 	token.is_targeted = data.is_targeted
+	# IA-4b — el huido se oculta; en los enemigos el envoltorio conserva el hueco.
+	token.visible = not data.has_fled
 
 
 # ============================================

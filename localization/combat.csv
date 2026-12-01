@@ -12,6 +12,12 @@ LOG_FLEE_SUCCEEDED,%s breaks away from the fight!,¡%s consigue escapar del comb
 LOG_FLEE_FAILED,%s can't find an opening to escape (%d/%d stamina).,%s no encuentra hueco para escapar (%d/%d de estamina).
 LOG_STAGGERED,%s is reeling and loses their turn.,%s está tambaleándose y pierde el turno.
 LOG_DISARMED,%s can't act — their weapon is useless right now.,%s no puede actuar — su arma no sirve ahora mismo.
+LOG_ENEMY_FLED,%s flees the fight!,¡%s huye del combate!
+LOG_MORALE_SHAKEN,%s begins to waver.,%s empieza a flaquear.
+LOG_MORALE_BROKEN,%s breaks.,%s se derrumba.
+LOG_MORALE_RECOVERED,%s regains their nerve.,%s recobra el ánimo.
+LOG_RECOVER_STAMINA,%s catches their breath (+%d stamina).,%s recupera el aliento (+%d de estamina).
+LOG_RECOVER_HEALTH,%s patches themselves up (+%d health).,%s se recompone (+%d de salud).
 COMBAT_ORDER_LABEL,Order: %s,Orden: %s
 COMBAT_ORDER_FREE,Free,Libre
 COMBAT_ORDER_PROTECT,Protect,Proteger

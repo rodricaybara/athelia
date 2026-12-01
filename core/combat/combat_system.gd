@@ -1035,6 +1035,7 @@ func _resolve_self_skill(entity_id: String, skill_def: SkillDefinition) -> void:
 		"request_id": _current_request_id,
 		"restored": restored,
 		"fled": fled,
+		"defended": defended,
 		"buffs_applied": buffs_applied,
 	}
 	EventBus.emit_signal("combat_action_completed", result)

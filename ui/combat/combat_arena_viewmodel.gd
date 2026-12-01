@@ -28,6 +28,19 @@ const SPECIAL_SKILL_CATEGORY: Dictionary = {
 	"skill.combat.flee":   "FLEE",
 }
 
+## IA-4b — línea del registro según el estado de moral al que se entra.
+const MORALE_LOG_KEYS: Dictionary = {
+	&"SHAKEN": "LOG_MORALE_SHAKEN",
+	&"BROKEN": "LOG_MORALE_BROKEN",
+	&"STEADY": "LOG_MORALE_RECOVERED",
+}
+
+## IA-4b — línea del registro según el recurso recuperado por una skill SELF.
+const RECOVER_LOG_KEYS: Dictionary = {
+	"stamina": "LOG_RECOVER_STAMINA",
+	"health":  "LOG_RECOVER_HEALTH",
+}
+
 var combat_tokens: Array[CombatTokenData] = []
 var log_entries: Array[LogEntryData] = []
 
@@ -77,10 +90,10 @@ func _ready() -> void:
 	# punto (early-return en combat_system.gd antes de emitirla).
 	EventBus.combat_action_executed.connect(_on_combat_action_executed)
 
-	# STAGGERED / DISARMED / DODGE — casos sin roll, solo por aquí.
+	# STAGGERED / DISARMED / DODGE / skills SELF de IA — casos sin roll, solo por aquí.
 	EventBus.combat_action_completed.connect(_on_combat_action_completed)
 
-	# DEFEND — camino propio, nunca pasa por combat_action_*
+	# DEFEND del jugador — camino propio, nunca pasa por combat_action_*
 	EventBus.defense_activated.connect(_on_defense_activated)
 	EventBus.defense_expired.connect(_on_defense_expired)
 
@@ -88,6 +101,10 @@ func _ready() -> void:
 	EventBus.escape_attempted.connect(_on_escape_attempted)
 	EventBus.escape_succeeded.connect(_on_escape_succeeded)
 	EventBus.escape_failed.connect(_on_escape_failed)
+
+	# IA-4b — huida y moral de los enemigos
+	EventBus.enemy_fled.connect(_on_enemy_fled)
+	EventBus.enemy_morale_changed.connect(_on_enemy_morale_changed)
 
 # ============================================
 # CONSTRUCCIÓN DE FICHAS
@@ -279,15 +296,39 @@ func _on_companion_turn_started(companion_id: String) -> void:
 
 func _set_current_turn(entity_id: String) -> void:
 	for token in combat_tokens:
-		token.is_current_turn = (token.entity_id == entity_id)
+		token.is_current_turn = not token.has_fled and token.entity_id == entity_id
 	changed.emit("tokens")
 
 
 func _on_target_changed(target_id: String) -> void:
 	for token in combat_tokens:
 		if not token.is_party:
-			token.is_targeted = (token.entity_id == target_id)
+			token.is_targeted = not token.has_fled and token.entity_id == target_id
 	changed.emit("tokens")
+
+# ============================================
+# HUIDA Y MORAL (IA-4b)
+# ============================================
+
+## La ficha no se borra de combat_tokens: queda marcada y la View la oculta conservando el
+## hueco. enemy_fled sale antes que el combat_action_completed de la misma acción.
+func _on_enemy_fled(enemy_id: String) -> void:
+	var token: CombatTokenData = _find_token(enemy_id)
+	if token == null or token.is_party or token.has_fled:
+		return
+	token.has_fled = true
+	token.is_targeted = false
+	token.is_current_turn = false
+	_append_log("LOG_ENEMY_FLED", [_display_name(enemy_id)], -1)
+	changed.emit("tokens")
+
+
+## Solo llega en transiciones de estado.
+func _on_enemy_morale_changed(enemy_id: String, state: StringName, _details: Dictionary) -> void:
+	var token: CombatTokenData = _find_token(enemy_id)
+	if token == null or token.is_party or not MORALE_LOG_KEYS.has(state):
+		return
+	_append_log(MORALE_LOG_KEYS[state], [_display_name(enemy_id)], -1)
 
 # ============================================
 # RECURSOS Y MUERTE
@@ -374,7 +415,7 @@ func _on_combat_action_executed(entity_id: String, _skill_id: String, target_id:
 	_append_log(text_key, args, grade)
 
 # ============================================
-# LOG — STAGGERED / DISARMED / DODGE (sin roll)
+# LOG — STAGGERED / DISARMED / DODGE / SELF (sin roll)
 # ============================================
 
 func _on_combat_action_completed(result: Dictionary) -> void:
@@ -392,6 +433,27 @@ func _on_combat_action_completed(result: Dictionary) -> void:
 		# solo como red de seguridad si el parche no está aplicado todavía.
 		var actor_id: String = result.get("actor", PLAYER_ID)
 		_append_log("LOG_DODGE_ACTIVATED", [_display_name(actor_id)], -1)
+		return
+
+	if result.get("action", "") == "self":
+		_log_self_skill(result)
+
+
+## IA-4b — Defender y recuperar de enemigos y companions. La huida no se escribe aquí
+## (lo hace _on_enemy_fled). El jugador defiende por defense_activated, no por este camino.
+func _log_self_skill(result: Dictionary) -> void:
+	var actor_id: String = result.get("actor", "")
+	if actor_id.is_empty():
+		return
+	if result.get("defended", false):
+		_append_log("LOG_DEFEND_ACTIVATED", [_display_name(actor_id)], -1)
+
+	var restored: Dictionary = result.get("restored", {})
+	for resource_id in restored:
+		var amount: int = roundi(float(restored[resource_id]))
+		if amount <= 0 or not RECOVER_LOG_KEYS.has(resource_id):
+			continue
+		_append_log(RECOVER_LOG_KEYS[resource_id], [_display_name(actor_id), amount], -1)
 
 # ============================================
 # LOG — DEFEND (activación/expiración, sin roll)
@@ -438,8 +500,8 @@ func _display_name(entity_id: String) -> String:
 	var state: CharacterState = Characters.get_character_state(entity_id)
 	if not state:
 		return entity_id
-	var name: String = _resolve_name(state)
-	return name if not name.is_empty() else entity_id
+	var resolved: String = _resolve_name(state)
+	return resolved if not resolved.is_empty() else entity_id
 
 
 func _grade_key(grade: int) -> String:

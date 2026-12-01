@@ -231,7 +231,7 @@ athelia/
 │   ├── narrative_scenes.csv
 │   ├── narrative_scenes_telmori.csv
 │   ├── characters_telmori.csv
-│   ├── combat.csv                   # log de combate y selector de orden (COMBAT_ORDER_*)
+│   ├── combat.csv                   # log de combate (incl. huida, moral y recuperación) y selector de orden (COMBAT_ORDER_*)
 │   └── (cada .csv genera .en.translation y .es.translation; alta manual en Project Settings → Localization)
 │
 ├── scenes/
@@ -274,6 +274,7 @@ athelia/
 │   ├── ia3b_test.gd / .tscn         # IA-3b: textos, ViewModel y View del selector, API de la escena y contratos (54 comprobaciones)
 │   ├── ia3c_test.gd / .tscn         # IA-3c: orden por defecto, migración v6 → v7, combate, Party y contratos (51 comprobaciones)
 │   ├── ia4a_test.gd / .tscn         # IA-4a: modelo de moral, estados, SHAKEN, huida, tracker, telemetría y contratos (69 comprobaciones)
+│   ├── ia4b_test.gd / .tscn         # IA-4b: huida y moral en la arena, líneas de defender y recuperar, localización y contratos (33 comprobaciones)
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
