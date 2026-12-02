@@ -20,7 +20,7 @@ extends RefCounted
 ## también CombatTelemetryHeader y la prueba `ia1b_test`.
 
 const SCHEMA_VERSION: int = 1
-const AI_VERSION: String = "0.5.0"
+const AI_VERSION: String = "0.5.1"
 const MAX_FILES: int = 50
 const DEFAULT_LOG_DIR: String = "user://logs/combat"
 const FILE_PREFIX: String = "combat_"
@@ -90,7 +90,9 @@ func end(result: Dictionary = {}) -> void:
 	if _active:
 		_write_event("combat_end", result)
 	_close()
-	rotate_logs(log_dir, MAX_FILES)
+	var keep: int = CombatRunOverrides.max_files   # IA-5a: 0 = la normal, negativo = sin rotación
+	if keep >= 0:
+		rotate_logs(log_dir, keep if keep > 0 else MAX_FILES)
 
 
 ## Evento `error`. Sin efecto si el logger no está activo.

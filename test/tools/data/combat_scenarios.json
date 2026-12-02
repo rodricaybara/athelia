@@ -1,0 +1,46 @@
+{
+  "_comment": "Escenarios del banco de pruebas de combate (IA-5a). Solo pruebas. Los escenarios 'real' leen el encuentro de la escena narrativa (sin copias); los 'synthetic' no son contenido y llevan su propio scenario_hash.",
+  "schema_version": 1,
+  "defaults": {
+    "adventure": "telmori",
+    "mira_order": "attack_weakest",
+    "seed_base": 1000,
+    "round_limit": 60,
+    "frame_limit": 40000,
+    "presentation_time_scale": 0.0
+  },
+  "reference_player": {
+    "attributes": {
+      "strength": 11,
+      "dexterity": 11,
+      "charisma": 10,
+      "constitution": 13,
+      "intelligence": 13,
+      "wisdom": 13
+    }
+  },
+  "scenarios": {
+    "wolves_3": {
+      "kind": "synthetic",
+      "groups": [{"prefix": "sim_wolf", "definition": "telmori_wolf_base", "count": 3}],
+      "encounter": {}
+    },
+    "weak_warriors_3": {
+      "kind": "synthetic",
+      "groups": [{"prefix": "sim_weak", "definition": "telmori_warrior_weak", "count": 3}],
+      "encounter": {}
+    },
+    "forest_ambush": {
+      "kind": "real",
+      "source": {"scene": "telmori_day2_approach", "option": 0, "outcome": "outcome_failure"}
+    },
+    "lair_alerted": {
+      "kind": "real",
+      "source": {"scene": "telmori_lair_alerted", "option": 0, "outcome": "outcome_default"}
+    },
+    "lair_stealth": {
+      "kind": "real",
+      "source": {"scene": "telmori_lair_stealth", "option": 0, "outcome": "outcome_default"}
+    }
+  }
+}

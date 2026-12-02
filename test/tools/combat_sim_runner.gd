@@ -1,0 +1,381 @@
+extends Node
+
+## CombatSimRunner — Ejecutor de series de combates sin intervención (IA-5a). SOLO PRUEBAS.
+##
+## Juega combates REALES (el motor de siempre: GameLoop, Combat, CombatProductionScene, IA y
+## telemetría) sin interfaz, con el protagonista llevado por SimPlayer. No hay simulador
+## paralelo de reglas. Cada combate parte de un SessionReset y de un reparto reproducible:
+## misma semilla ⇒ mismo desenlace (se siembran el RNG de combate, el de IA y el global).
+##
+## Lanzar (PowerShell, desde la raíz del proyecto; $godot = ruta del ejecutable):
+##   & $godot --headless --path (Get-Location) res://test/tools/combat_sim_runner.tscn -- --scenario=lair_alerted --n=300 --label=base
+## Argumentos (tras `--`):
+##   --scenario=<id|all>   escenario de data/combat_scenarios.json (por defecto: all)
+##   --n=<combates>        combates por escenario (por defecto 10)
+##   --label=<texto>       etiqueta de la serie → version.run_label y carpeta de logs
+##   --order=<orden>       orden de Mira (por defecto la del fichero)
+##   --seed-base=<int>     primera semilla (por defecto la del fichero)
+## Salida: user://logs/combat_sim/<label>/ con un .jsonl por combate, runs.jsonl (un registro
+## por combate, con el desenlace real aunque se cortase) y summary.json.
+
+const SCENARIOS_PATH: String = "res://test/tools/data/combat_scenarios.json"
+const OUTPUT_ROOT: String = "user://logs/combat_sim"
+const PLAYER_ID: String = "player"
+const SETTLE_FRAMES: int = 10
+
+var _data: Dictionary = {}
+var _label: String = "sim"
+var _combat_scene: Node = null
+var _combat_done: bool = false
+var _outcome: String = ""
+var _rounds_seen: int = 0
+var _round_limit: int = 60
+var _cut_reason: String = ""
+var _sim_player: SimPlayer = null
+var _runs_file: FileAccess = null
+var _out_dir: String = ""
+
+
+func _ready() -> void:
+	var args: Dictionary = _parse_args(OS.get_cmdline_user_args())
+	_data = _load_json(SCENARIOS_PATH)
+	if _data.is_empty():
+		push_error("[CombatSimRunner] Escenarios ilegibles: %s" % SCENARIOS_PATH)
+		get_tree().quit(2)
+		return
+
+	var defaults: Dictionary = _data.get("defaults", {})
+	_label = String(args.get("label", "sim"))
+	var count: int = int(args.get("n", 10))
+	var seed_base: int = int(args.get("seed-base", defaults.get("seed_base", 1000)))
+	var order: String = String(args.get("order", defaults.get("mira_order", "free")))
+	var wanted: String = String(args.get("scenario", "all"))
+
+	var scenario_ids: Array[String] = []
+	var all_ids: Array = (_data.get("scenarios", {}) as Dictionary).keys()
+	all_ids.sort()
+	for scenario_id in all_ids:
+		if wanted == "all" or wanted == String(scenario_id):
+			scenario_ids.append(String(scenario_id))
+	if scenario_ids.is_empty():
+		push_error("[CombatSimRunner] Escenario desconocido: %s" % wanted)
+		get_tree().quit(2)
+		return
+
+	var summary: Dictionary = await _run_series(scenario_ids, count, seed_base, order)
+	print("=== COMBAT SIM: %s ===" % _label)
+	for scenario_id in scenario_ids:
+		var s: Dictionary = summary["scenarios"][scenario_id]
+		print("%-16s n=%d  victoria=%d derrota=%d huida=%d cortados=%d  rondas medias=%.1f  %.1f s (%.0f ms/combate)" % [
+			scenario_id, s["n"], s["victory"], s["defeat"], s["escaped"], s["cut"], s["rounds_mean"],
+			s["seconds"], s["ms_per_combat"]])
+	print("Total: %.1f s · logs en %s" % [summary["seconds"], ProjectSettings.globalize_path(_out_dir)])
+	get_tree().quit(0)
+
+
+# ================================================================ serie
+
+func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order: String) -> Dictionary:
+	var defaults: Dictionary = _data.get("defaults", {})
+	_round_limit = int(defaults.get("round_limit", 60))
+	var frame_limit: int = int(defaults.get("frame_limit", 40000))
+
+	# Estado que se restaura al terminar
+	var saved_enabled: bool = CombatTelemetry.enabled
+	var saved_log_dir: String = CombatTelemetry.log_dir
+	var saved_scale: float = GameLoop.presentation_time_scale
+	var saved_verbose: bool = CombatAI.verbose
+	var on_state := Callable(SceneOrchestrator, "_on_game_state_changed")
+	var on_ended := Callable(SceneOrchestrator, "_on_combat_ended")
+	var state_was_connected: bool = EventBus.game_state_changed.is_connected(on_state)
+	var ended_was_connected: bool = EventBus.combat_ended.is_connected(on_ended)
+	if state_was_connected:
+		EventBus.game_state_changed.disconnect(on_state)
+	if ended_was_connected:
+		EventBus.combat_ended.disconnect(on_ended)
+
+	_out_dir = "%s/%s" % [OUTPUT_ROOT, _label]
+	DirAccess.make_dir_recursive_absolute(_out_dir)
+	_runs_file = FileAccess.open("%s/runs.jsonl" % _out_dir, FileAccess.WRITE)
+
+	CombatTelemetry.enabled = true
+	CombatTelemetry.log_dir = _out_dir
+	CombatAI.verbose = false
+	GameLoop.presentation_time_scale = float(defaults.get("presentation_time_scale", 0.0))
+	CombatRunOverrides.run_label = _label
+	CombatRunOverrides.max_files = -1   # sin rotación: la serie entera se conserva
+
+	EventBus.game_state_changed.connect(_on_state_changed)
+	EventBus.combat_ended.connect(_on_combat_ended)
+	EventBus.round_started.connect(_on_round_started)
+
+	var series_start: int = Time.get_ticks_msec()
+	var summary: Dictionary = {"label": _label, "n": count, "seed_base": seed_base, "order": order, "scenarios": {}}
+	Engine.print_to_stdout = false
+
+	for scenario_id in scenario_ids:
+		var tally: Dictionary = {"n": 0, "victory": 0, "defeat": 0, "escaped": 0, "cut": 0, "rounds_total": 0}
+		var scenario_start: int = Time.get_ticks_msec()
+		for i in count:
+			var run_seed: int = seed_base + i
+			var record: Dictionary = await _run_one(scenario_id, i, run_seed, order, frame_limit)
+			tally["n"] += 1
+			var key: String = String(record["outcome"])
+			if tally.has(key) and key != "cut":
+				tally[key] += 1
+			if bool(record["cut"]):
+				tally["cut"] += 1
+			tally["rounds_total"] += int(record["rounds"])
+			_runs_file.store_line(JSON.stringify(record))
+			_runs_file.flush()
+		var elapsed: float = (Time.get_ticks_msec() - scenario_start) / 1000.0
+		tally["seconds"] = elapsed
+		tally["rounds_mean"] = float(tally["rounds_total"]) / maxf(1.0, float(tally["n"]))
+		tally["ms_per_combat"] = elapsed * 1000.0 / maxf(1.0, float(tally["n"]))
+		summary["scenarios"][scenario_id] = tally
+
+	Engine.print_to_stdout = true
+	summary["seconds"] = (Time.get_ticks_msec() - series_start) / 1000.0
+
+	# Limpieza
+	EventBus.game_state_changed.disconnect(_on_state_changed)
+	EventBus.combat_ended.disconnect(_on_combat_ended)
+	EventBus.round_started.disconnect(_on_round_started)
+	_runs_file.close()
+	_runs_file = null
+	var summary_file: FileAccess = FileAccess.open("%s/summary.json" % _out_dir, FileAccess.WRITE)
+	summary_file.store_string(JSON.stringify(summary, "\t"))
+	summary_file.close()
+	await _reset_session()
+	SkillRoller.reset_rng()
+	CombatRunOverrides.clear()
+	CombatTelemetry.enabled = saved_enabled
+	CombatTelemetry.log_dir = saved_log_dir
+	CombatAI.verbose = saved_verbose
+	GameLoop.presentation_time_scale = saved_scale
+	if state_was_connected:
+		EventBus.game_state_changed.connect(on_state)
+	if ended_was_connected:
+		EventBus.combat_ended.connect(on_ended)
+	return summary
+
+
+## Un combate completo. Devuelve el registro de runs.jsonl.
+func _run_one(scenario_id: String, index: int, run_seed: int, order: String, frame_limit: int) -> Dictionary:
+	await _reset_session()
+	var scenario: Dictionary = _resolve_scenario(scenario_id)
+	_create_player()
+	_register_enemies(scenario["enemies"])
+	if Party.get_party_members().has("companion_mira"):
+		Party.set_default_order("companion_mira", StringName(order))
+
+	# Los tres RNG, reproducibles por semilla
+	SkillRoller.set_seed(run_seed)
+	seed(run_seed)
+	CombatRunOverrides.combat_seed = run_seed
+	CombatRunOverrides.ai_seed = ("ai:%d" % run_seed).hash()
+
+	_sim_player = SimPlayer.new()
+	add_child(_sim_player)
+	_sim_player.setup(scenario.get("player_policy", {}))
+	_sim_player.stuck.connect(_on_player_stuck)
+
+	var before: Array[String] = _log_files()
+	_combat_done = false
+	_outcome = ""
+	_rounds_seen = 0
+	_cut_reason = ""
+	_combat_scene = null
+
+	var enemy_ids: Array[String] = []
+	for entry in scenario["enemies"]:
+		enemy_ids.append(String(entry["id"]))
+	var encounter: CombatEncounterDefinition = null
+	var encounter_data: Dictionary = scenario["encounter"]
+	if not encounter_data.is_empty():
+		encounter = CombatEncounterDefinition.from_dict(encounter_data)
+	GameLoop.start_combat(enemy_ids, encounter, "")
+
+	var frames: int = 0
+	while not _combat_done and frames < frame_limit:
+		await get_tree().process_frame
+		frames += 1
+	if not _combat_done:
+		_cut_reason = "frame_limit"
+		_cut_combat()
+
+	for i in SETTLE_FRAMES:   # cierre diferido de la telemetría y baja de los enemigos
+		await get_tree().process_frame
+
+	var requests: int = _sim_player.requests.size()
+	var player_stats: Dictionary = {
+		"actions": _sim_player.actions_by_skill.duplicate(),
+		"retries": _sim_player.retries,
+		"fallbacks": _sim_player.fallbacks_used,
+	}
+	_sim_player.detach()
+	_sim_player.queue_free()
+	_sim_player = null
+	if is_instance_valid(_combat_scene):
+		_combat_scene.queue_free()
+	_combat_scene = null
+
+	var outcome: String = _outcome if _cut_reason.is_empty() else "cut"
+	var new_files: Array[String] = []
+	for file_name in _log_files():
+		if not before.has(file_name):
+			new_files.append(file_name)
+	return {
+		"scenario": scenario_id,
+		"index": index,
+		"seed": run_seed,
+		"outcome": outcome,
+		"engine_outcome": _outcome,
+		"cut": not _cut_reason.is_empty(),
+		"cut_reason": _cut_reason,
+		"rounds": _rounds_seen,
+		"player_requests": requests,
+		"player": player_stats,
+		"log_files": new_files,
+	}
+
+
+# ================================================================ señales
+
+func _on_state_changed(new_state: int) -> void:
+	# Lo que haría SceneOrchestrator: la escena de combate existe antes de combat_started.
+	if new_state == GameLoopSystem.GameState.COMBAT_ACTIVE and _combat_scene == null:
+		var packed: PackedScene = load(SceneOrchestrator.SCENE_COMBAT) as PackedScene
+		_combat_scene = packed.instantiate()
+		_combat_scene.name = "CombatScene"
+		get_tree().root.add_child(_combat_scene)
+
+
+func _on_combat_ended(result: String) -> void:
+	_combat_done = true
+	_outcome = result
+
+
+func _on_round_started(round_number: int) -> void:
+	_rounds_seen = round_number
+	if round_number > _round_limit and _cut_reason.is_empty():
+		_cut_reason = "round_limit"
+		_cut_combat.call_deferred()
+
+
+func _on_player_stuck(reason: String) -> void:
+	if _cut_reason.is_empty():
+		_cut_reason = "player_stuck: %s" % reason
+		_cut_combat.call_deferred()
+
+
+## Corta el combate en curso (límite de rondas, atasco). Queda anotado como `cut`.
+func _cut_combat() -> void:
+	if GameLoop.is_in_combat():
+		GameLoop.end_combat("defeat")
+
+
+# ================================================================ preparación
+
+func _reset_session() -> void:
+	SessionReset.apply()
+	GameLoop.current_game_state = GameLoopSystem.GameState.MENU
+	for i in 3:
+		await get_tree().process_frame
+
+
+## Réplica de CharacterCreationViewModel._create_player_entity() con el protagonista de
+## referencia de los datos (atributos fijos en vez de tiradas) y la aventura por defecto.
+func _create_player() -> void:
+	var reference: Dictionary = (_data.get("reference_player", {}) as Dictionary).get("attributes", {})
+	var definition_id: String = CharacterCreationViewModel.PLAYER_DEFINITION_ID
+	Characters.register_entity(PLAYER_ID, definition_id)
+	Resources.register_entity(PLAYER_ID)   # antes de tocar atributos (ver el viewmodel)
+	for attribute_id in reference:
+		Characters.set_base_attribute(PLAYER_ID, String(attribute_id), float(reference[attribute_id]))
+	Resources.restore_resource(PLAYER_ID, "health")
+	Resources.restore_resource(PLAYER_ID, "stamina")
+	var definition: CharacterDefinition = Characters.get_definition(definition_id)
+	Skills.register_entity_skills(PLAYER_ID, definition.skills)
+	Resources.set_resource(PLAYER_ID, "gold", CharacterCreationViewModel.STARTING_GOLD)
+	Equipment.register_entity(PLAYER_ID)
+	Inventory.register_entity(PLAYER_ID)
+	for item_id in CharacterCreationViewModel.STARTING_ITEMS:
+		Inventory.add_item(PLAYER_ID, String(item_id), int(CharacterCreationViewModel.STARTING_ITEMS[item_id]))
+	var adventure: String = String((_data.get("defaults", {}) as Dictionary).get("adventure", "telmori"))
+	AdventureStarter.apply(adventure)
+
+
+## Réplica de NarrativeSceneViewModel._register_combat_enemies().
+func _register_enemies(enemies: Array) -> void:
+	for entry in enemies:
+		var enemy_id: String = String(entry["id"])
+		var definition_id: String = String(entry["definition"])
+		if not Characters.has_definition(definition_id):
+			push_warning("[CombatSimRunner] definición '%s' inexistente para %s: enemy_base" % [definition_id, enemy_id])
+			definition_id = "enemy_base"
+		if not Characters.has_entity(enemy_id):
+			Characters.register_entity(enemy_id, definition_id)
+		Resources.register_entity(enemy_id)
+		Resources.restore_resource(enemy_id, "health")
+
+
+## Escenario del fichero → {enemies: [{id, definition}], encounter: Dictionary}.
+func _resolve_scenario(scenario_id: String) -> Dictionary:
+	var scenario: Dictionary = (_data["scenarios"] as Dictionary)[scenario_id]
+	var enemies: Array = []
+	var encounter: Dictionary = {}
+	if String(scenario.get("kind", "")) == "real":
+		var source: Dictionary = scenario["source"]
+		var scene_data: Dictionary = _load_json("res://data/narrative_scenes/%s.json" % String(source["scene"]))
+		var options: Array = scene_data.get("options", [])
+		var outcome: Dictionary = (options[int(source.get("option", 0))] as Dictionary).get(String(source["outcome"]), {})
+		var definitions: Dictionary = outcome.get("combat_enemy_definitions", {})
+		for enemy_id in outcome.get("combat_enemy_ids", []):
+			enemies.append({"id": String(enemy_id), "definition": String(definitions.get(enemy_id, "enemy_base"))})
+		encounter = outcome.get("combat_encounter", {})
+	else:
+		for group in scenario.get("groups", []):
+			for i in int(group["count"]):
+				enemies.append({"id": "%s_%d" % [String(group["prefix"]), i + 1], "definition": String(group["definition"])})
+		encounter = scenario.get("encounter", {})
+	return {
+		"enemies": enemies,
+		"encounter": encounter,
+		"player_policy": scenario.get("player_policy", {}),
+	}
+
+
+# ================================================================ utilidades
+
+func _log_files() -> Array[String]:
+	var names: Array[String] = []
+	var dir: DirAccess = DirAccess.open(_out_dir)
+	if dir == null:
+		return names
+	for file_name in dir.get_files():
+		if file_name.begins_with(CombatTelemetry.FILE_PREFIX) and file_name.get_extension() == CombatTelemetry.FILE_EXTENSION:
+			names.append(file_name)
+	names.sort()
+	return names
+
+
+static func _load_json(path: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	return parsed
+
+
+static func _parse_args(user_args: PackedStringArray) -> Dictionary:
+	var result: Dictionary = {}
+	for argument in user_args:
+		if not argument.begins_with("--"):
+			continue
+		var body: String = argument.substr(2)
+		var split: int = body.find("=")
+		if split < 0:
+			result[body] = true
+		else:
+			result[body.substr(0, split)] = body.substr(split + 1)
+	return result

@@ -876,7 +876,8 @@ func _get_hit_targets(attacker_id: String, target_id: String, skill_def: SkillDe
 ##   damage_if_hit    daño medio condicionado al acierto (suma de todos los objetivos)
 ##   expected_damage  success_chance × damage_if_hit (ya ponderado; suma de todos)
 ##   targets          objetivos alcanzados (principal primero en MULTI_ENEMY)
-##   max_hit/kill_possible   del objetivo principal (mejor grado posible vs PV actuales)
+##   max_hit          del objetivo principal (mejor grado posible)
+##   kill_possible    max_hit alcanza el tope de PV de su estado APARENTE (D1, IA-5a)
 ##   per_target       { id: { expected_damage, max_hit, kill_possible } }
 ##
 ## NO contempla (limitaciones conocidas, IA-1): evasión y DefenseModule del jugador
@@ -915,16 +916,17 @@ func estimate_damage(attacker_id: String, target_id: String, skill_id: String) -
 		var on_target: Dictionary = _expected_on_target(attacker_id, hit_id, skill_def, probabilities)
 		var expected: float = on_target.expected
 		var max_hit: float = on_target.max_hit
+		var kills: bool = max_hit >= _get_apparent_hp_ceiling(hit_id)
 
 		total_expected += expected
 		estimate.per_target[hit_id] = {
 			"expected_damage": expected,
 			"max_hit": max_hit,
-			"kill_possible": max_hit >= hp,
+			"kill_possible": kills,
 		}
 		if hit_id == target_id:
 			estimate.max_hit = max_hit
-			estimate.kill_possible = max_hit >= hp
+			estimate.kill_possible = kills
 
 	estimate.expected_damage = total_expected
 	if chance > 0.0:
@@ -1200,6 +1202,20 @@ func get_hp_ratio(entity_id: String) -> float:
 	if hp_max <= 0.0:
 		return 1.0
 	return clampf(Resources.get_resource_amount(entity_id, "health") / hp_max, 0.0, 1.0)
+
+
+## PV que como mucho puede tener `entity_id` según lo que se VE (D1): tope superior de su
+## tramo de hp_state por health_max. Si no se puede calcular, INF (nunca se da por rematable).
+func _get_apparent_hp_ceiling(entity_id: String) -> float:
+	var hp_max: float = AttributeResolver.resolve(entity_id, "health_max", {})
+	if hp_max <= 0.0:
+		return INF
+	var state: StringName = get_hp_state(entity_id)
+	if state == CombatTags.HP_BADLY_HURT:
+		return hp_max * float(AIScales.get_value("hp_state_thresholds.badly_hurt", 0.3))
+	if state == CombatTags.HP_HURT:
+		return hp_max * float(AIScales.get_value("hp_state_thresholds.hurt", 0.7))
+	return hp_max
 
 
 ## Estado aparente de salud: healthy / hurt / badly_hurt, con umbrales de ai_scales.

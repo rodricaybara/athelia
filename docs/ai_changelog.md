@@ -4,6 +4,14 @@
 
 El evaluador existe desde `0.3.0`: se etiqueta en git como `ai-v0.3.0` al cerrar IA-2b.
 
+## 0.5.1 — 2026-12-01 (IA-5a)
+
+`kill_possible` usa solo información observable (D1). Cambia lo que la IA ve y, por tanto, lo que decide.
+
+- Antes: mejor golpe posible ≥ PV reales del objetivo.
+- Ahora: mejor golpe posible ≥ tope superior de su tramo aparente (`hp_state`) × `health_max`. Los PV máximos pasan a considerarse observables.
+- La resolución del daño sigue usando los valores reales.
+
 ## 0.5.0 — 2026-11-29 (IA-4a)
 
 Moral individual y huida de los enemigos. Cambia el comportamiento de `EnemyAI`.

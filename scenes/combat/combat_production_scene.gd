@@ -63,6 +63,8 @@ var order_phase_check: Callable = Callable()
 
 func _ready() -> void:
 	_ai_context = CombatAIContext.new()
+	if CombatRunOverrides.ai_seed != null:   # IA-5a — solo el banco de pruebas lo fija
+		_ai_context.set_seed(int(CombatRunOverrides.ai_seed))
 	print("[CombatProductionScene] IA-1a contexto de IA creado (seed=%s)" % _ai_context.rng_seed_string())
 	_morale_tracker = MoraleTracker.new()
 	_morale_tracker.setup(_ai_context)

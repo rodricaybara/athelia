@@ -112,6 +112,7 @@ static func combatant_scenario(entity_id: String) -> Dictionary:
 		"skill_values": Characters.get_all_skill_values(entity_id) if known else {},
 		"max_resources": max_resources,
 		"equipment": Equipment.get_all_equipment(entity_id),
+		"profile_id": String(CombatAIContext.resolve_profile_id(entity_id)),   # IA-5a
 	}
 
 
@@ -209,18 +210,20 @@ static func active_order_of(ai_context: CombatAIContext) -> Variant:
 static func build_start_payload(ai_context: CombatAIContext, roster: Dictionary, run_label: String = "") -> Dictionary:
 	var config: Dictionary = build_config()
 	var scenario: Dictionary = build_scenario(roster)
+	scenario["encounter"] = encounter_summary()   # IA-5a: sorpresa, refuerzos y fondo entran en el hash
+	scenario["mira_order"] = active_order_of(ai_context)
 	var ai_seed: Variant = null
 	var ai_rng_state: Variant = null
 	if ai_context != null:
 		ai_seed = ai_context.rng_seed_string()
 		ai_rng_state = ai_context.rng_state_string()
 	return {
-		"version": build_version(CombatTelemetry.hash_value(config), CombatTelemetry.hash_value(scenario), run_label),
+		"version": build_version(CombatTelemetry.hash_value(config), CombatTelemetry.hash_value(scenario), run_label if not run_label.is_empty() else CombatRunOverrides.run_label),
 		"scene_id": null,
 		"adventure_id": null,
 		"ai_seed": ai_seed,
 		"ai_rng_state": ai_rng_state,
-		"combat_rng_seed": null,
+		"combat_rng_seed": CombatRunOverrides.combat_seed_text(),
 		"sides": build_sides(roster, ai_context),
 		"mira_order": active_order_of(ai_context),
 		"encounter": encounter_summary(),
@@ -251,7 +254,12 @@ static func build_end_payload(outcome: String, rounds: int, roster_ids: Array, a
 		if by_id.has(id_text):
 			side = by_id[id_text]["side"]
 			status = CombatResult.status_name(by_id[id_text]["status"])
-		statuses.append({"id": id_text, "side": side, "status": status, "hp_state": hp_state, "conditions": conditions})
+		var health: Variant = null   # IA-5a: PV finales para las métricas (solo telemetría)
+		var health_max: Variant = null
+		if hp_state != null:
+			health = Resources.get_resource_amount(id_text, "health")
+			health_max = AttributeResolver.resolve(id_text, "health_max", {})
+		statuses.append({"id": id_text, "side": side, "status": status, "hp_state": hp_state, "conditions": conditions, "health": health, "health_max": health_max})
 	var ai_rng_state: Variant = null
 	if ai_context != null:
 		ai_rng_state = ai_context.rng_state_string()

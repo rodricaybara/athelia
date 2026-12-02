@@ -282,7 +282,7 @@ func _test_g_contracts() -> void:
 			ready_args = info["args"]
 	_check(ended_args.size() == 1 and ended_args[0]["type"] == TYPE_STRING, "combat_ended(String) intacta")
 	_check(ready_args.size() == 1 and ready_args[0]["type"] == TYPE_DICTIONARY, "combat_result_ready(Dictionary)")
-	_check(CombatTelemetry.AI_VERSION == "0.5.0", "AI_VERSION sin cambios")
+	_check(CombatTelemetry.AI_VERSION == "0.5.1", "AI_VERSION sin cambios")
 	_check(not _code_of("res://core/combat/combat_system.gd").contains("end_combat("), "Combat ya no llama a end_combat")
 	var temporal: Array[String] = []
 	for path in CONTRACT_FILES:
