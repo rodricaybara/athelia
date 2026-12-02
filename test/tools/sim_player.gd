@@ -48,6 +48,16 @@ func setup(overrides: Dictionary = {}) -> void:
 		_connected = true
 
 
+## ¿Escucha las fases del turno? (para las pruebas)
+func is_attached() -> bool:
+	return _connected
+
+
+## La skill que elegiría ahora mismo ("" si ninguna está disponible), sin pedir nada. Para pruebas.
+func preview_choice(use_fallback: bool = false) -> String:
+	return _choose_skill(use_fallback)
+
+
 func detach() -> void:
 	if _connected and EventBus.turn_phase_changed.is_connected(_on_turn_phase_changed):
 		EventBus.turn_phase_changed.disconnect(_on_turn_phase_changed)

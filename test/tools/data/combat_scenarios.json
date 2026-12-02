@@ -19,6 +19,15 @@
       "wisdom": 13
     }
   },
+  "variants": {
+    "armor_0":  {"armor_rating": 0},
+    "armor_1":  {"armor_rating": 1},
+    "armor_2":  {"armor_rating": 2},
+    "armor_3":  {"armor_rating": 3},
+    "armor_4":  {"armor_rating": 4},
+    "armor_6":  {"armor_rating": 6},
+    "armor_12": {"armor_rating": 12}
+  },
   "scenarios": {
     "wolves_3": {
       "kind": "synthetic",

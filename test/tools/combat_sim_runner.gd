@@ -15,6 +15,10 @@ extends Node
 ##   --label=<texto>       etiqueta de la serie → version.run_label y carpeta de logs
 ##   --order=<orden>       orden de Mira (por defecto la del fichero)
 ##   --seed-base=<int>     primera semilla (por defecto la del fichero)
+##   --no-report           no generar report.md / report.json al terminar (por defecto sí)
+##   --variant=<id>        variante de data/combat_scenarios.json ("variants"): p. ej. armor_0,
+##                         armor_6, armor_12 fijan el armor_rating del grupo aliado. Sin variante,
+##                         el equipo es el del juego. Usa un --label distinto por variante.
 ## Salida: user://logs/combat_sim/<label>/ con un .jsonl por combate, runs.jsonl (un registro
 ## por combate, con el desenlace real aunque se cortase) y summary.json.
 
@@ -22,6 +26,8 @@ const SCENARIOS_PATH: String = "res://test/tools/data/combat_scenarios.json"
 const OUTPUT_ROOT: String = "user://logs/combat_sim"
 const PLAYER_ID: String = "player"
 const SETTLE_FRAMES: int = 10
+# preload y no el class_name: en headless la caché de clases globales no incluye ficheros nuevos
+const ReportScript = preload("res://test/tools/combat_report.gd")
 
 var _data: Dictionary = {}
 var _label: String = "sim"
@@ -34,6 +40,9 @@ var _cut_reason: String = ""
 var _sim_player: SimPlayer = null
 var _runs_file: FileAccess = null
 var _out_dir: String = ""
+var _variant_id: String = ""
+var _write_report: bool = true
+var _armor_override: Variant = null   # null = equipo del juego
 
 
 func _ready() -> void:
@@ -50,6 +59,17 @@ func _ready() -> void:
 	var seed_base: int = int(args.get("seed-base", defaults.get("seed_base", 1000)))
 	var order: String = String(args.get("order", defaults.get("mira_order", "free")))
 	var wanted: String = String(args.get("scenario", "all"))
+	_variant_id = String(args.get("variant", ""))
+	_write_report = not args.has("no-report")
+	if not _variant_id.is_empty():
+		var variants: Dictionary = _data.get("variants", {})
+		if not variants.has(_variant_id):
+			push_error("[CombatSimRunner] Variante desconocida: %s" % _variant_id)
+			get_tree().quit(2)
+			return
+		var variant: Dictionary = variants[_variant_id]
+		if variant.has("armor_rating"):
+			_armor_override = float(variant["armor_rating"])
 
 	var scenario_ids: Array[String] = []
 	var all_ids: Array = (_data.get("scenarios", {}) as Dictionary).keys()
@@ -63,7 +83,7 @@ func _ready() -> void:
 		return
 
 	var summary: Dictionary = await _run_series(scenario_ids, count, seed_base, order)
-	print("=== COMBAT SIM: %s ===" % _label)
+	print("=== COMBAT SIM: %s%s ===" % [_label, (" · variante " + _variant_id) if not _variant_id.is_empty() else ""])
 	for scenario_id in scenario_ids:
 		var s: Dictionary = summary["scenarios"][scenario_id]
 		print("%-16s n=%d  victoria=%d derrota=%d huida=%d cortados=%d  rondas medias=%.1f  %.1f s (%.0f ms/combate)" % [
@@ -110,7 +130,7 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 	EventBus.round_started.connect(_on_round_started)
 
 	var series_start: int = Time.get_ticks_msec()
-	var summary: Dictionary = {"label": _label, "n": count, "seed_base": seed_base, "order": order, "scenarios": {}}
+	var summary: Dictionary = {"label": _label, "variant": _variant_id, "n": count, "seed_base": seed_base, "order": order, "scenarios": {}}
 	Engine.print_to_stdout = false
 
 	for scenario_id in scenario_ids:
@@ -146,6 +166,8 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 	var summary_file: FileAccess = FileAccess.open("%s/summary.json" % _out_dir, FileAccess.WRITE)
 	summary_file.store_string(JSON.stringify(summary, "\t"))
 	summary_file.close()
+	if _write_report:
+		_write_report_files()
 	await _reset_session()
 	SkillRoller.reset_rng()
 	CombatRunOverrides.clear()
@@ -227,6 +249,7 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 			new_files.append(file_name)
 	return {
 		"scenario": scenario_id,
+		"variant": _variant_id,
 		"index": index,
 		"seed": run_seed,
 		"outcome": outcome,
@@ -304,6 +327,44 @@ func _create_player() -> void:
 		Inventory.add_item(PLAYER_ID, String(item_id), int(CharacterCreationViewModel.STARTING_ITEMS[item_id]))
 	var adventure: String = String((_data.get("defaults", {}) as Dictionary).get("adventure", "telmori"))
 	AdventureStarter.apply(adventure)
+	_apply_armor_override()
+
+
+## Informe de la serie (report.md y report.json junto a los logs). Incluye los combates con
+## git_dirty: son de esta misma serie y de una sola copia del árbol de trabajo.
+func _write_report_files() -> void:
+	var report: Dictionary = ReportScript.build_report(_out_dir, true)
+	var title: String = "Informe de combates — %s" % _label
+	if not _variant_id.is_empty():
+		title += " (variante %s)" % _variant_id
+	var text: String = ReportScript.render_markdown(report, title)
+	var md: FileAccess = FileAccess.open("%s/report.md" % _out_dir, FileAccess.WRITE)
+	if md != null:
+		md.store_string(text)
+		md.close()
+	var js: FileAccess = FileAccess.open("%s/report.json" % _out_dir, FileAccess.WRITE)
+	if js != null:
+		js.store_string(JSON.stringify(report, "\t"))
+		js.close()
+
+
+## Variante de armadura (solo pruebas): fija el armor_rating de TODO el grupo aliado con un
+## modificador "override" de equipo, sin tocar objetos ni código de combate. Debe llamarse con el
+## grupo ya formado (Mira se une en AdventureStarter.apply).
+func _apply_armor_override() -> void:
+	if _armor_override == null:
+		return
+	var allies: Array = [PLAYER_ID]
+	for member_id in Party.get_party_members():
+		if not allies.has(String(member_id)):
+			allies.append(String(member_id))
+	for entity_id in allies:
+		var modifier := ModifierDefinition.new()
+		modifier.target = "attribute.armor_rating"
+		modifier.operation = "override"
+		modifier.value = float(_armor_override)
+		modifier.condition = "equipped"
+		Characters.add_equipped_modifier(String(entity_id), modifier)
 
 
 ## Réplica de NarrativeSceneViewModel._register_combat_enemies().

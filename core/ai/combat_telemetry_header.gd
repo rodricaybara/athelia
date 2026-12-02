@@ -113,6 +113,7 @@ static func combatant_scenario(entity_id: String) -> Dictionary:
 		"max_resources": max_resources,
 		"equipment": Equipment.get_all_equipment(entity_id),
 		"profile_id": String(CombatAIContext.resolve_profile_id(entity_id)),   # IA-5a
+		"armor_rating": AttributeResolver.resolve(entity_id, "armor_rating", {}) if known else 0.0,   # IA-5a
 	}
 
 

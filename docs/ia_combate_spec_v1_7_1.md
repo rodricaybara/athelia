@@ -1,10 +1,16 @@
 # Athelia — Especificación de IA de combate (MVP) · v1.7.1
 
-**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); fase IA-2 cerrada (IA-2a e IA-2b, hasta 2026-11-27); fase IA-3 cerrada (IA-3a a IA-3c, hasta 2026-11-29); fase IA-4 cerrada (IA-4a a IA-4c, hasta 2026-12-01) · **Motor:** Godot 4.7.2
+**Estado:** Fase 0 cerrada (`docs/ia_combate_fase0.md`); decisiones de diseño tomadas el 2026-11-11; fase IA-0 cerrada (IA-0a a IA-0d, hasta 2026-11-16); fase IA-1 cerrada (IA-1a a IA-1c, hasta 2026-11-25); fase IA-2 cerrada (IA-2a e IA-2b, hasta 2026-11-27); fase IA-3 cerrada (IA-3a a IA-3c, hasta 2026-11-29); fase IA-4 cerrada (IA-4a a IA-4c, hasta 2026-12-01); IA-5a cerrada (2026-12-02) · **Motor:** Godot 4.7.2
 
 > Lo que se dice del código actual está verificado en la Fase 0. Nombres de señales, clases y campos **nuevos** siguen siendo propuestas.
 
 ## 0. Cambios
+
+### Correcciones posteriores a v1.7.1 (IA-5a, cerrada y validada; `docs/ia_combate_ia5a_informe.md`)
+
+- **§6 D1 `kill_possible`:** se calcula con lo observable: el mejor golpe posible alcanza el tope superior del tramo aparente del objetivo (`hp_state`: 0,3, 0,7, 1,0 de `ai_scales.json`) × `health_max`. Los **PV máximos son observables**; los PV reales no se usan para decidir (la resolución sí). `AI_VERSION` 0.5.1.
+- **§12.1 banco de pruebas:** existe (`test/tools/`): protagonista automático, ejecutor con semillas por combate y variantes, informe de métricas; ver `athelia_referencia_sistemas.md`. El informe separa daño bruto y aplicado.
+- **§11.3 cabecera:** `scenario_hash` incluye `profile_id`, encuentro, `mira_order` y `armor_rating`; los estados traen `health` y `health_max`. Los logs anteriores no son comparables por hash.
 
 ### Correcciones posteriores a v1.7.1 (IA-4c, cerrada y validada; `docs/ia_combate_ia4c_informe.md`)
 
@@ -346,7 +352,7 @@ Combat.next_request_id()              -> int                                    
 - **Quién gestiona el fallo:** la IA. Ante `STALE` pide un snapshot y candidatas nuevas y recalcula, con **máximo 2 reintentos adicionales (3 intentos)**; si se agotan, ejecuta una acción de reserva legal (defender o pasar) y registra el error. `ERROR` no se reintenta y aplica la misma acción de reserva. Si no hay ninguna, emite `combat_action_completed` con `{"skipped": true, "actor": id}` (siempre con `actor` y `request_id`). *Hasta IA-1 esta gestión no existe:* `EnemyAI` y `CompanionAI` solo evitan pedir lo que no pueden pagar (guarda de IA-0b) y pasan el turno.
 - `GameLoop` **no** avanza el turno de un actor de IA ante `combat_action_failed`; avanza con `combat_action_completed`. Para el jugador, `PlayerCombatController` valida antes de pedir (`Skills.can_use`) y, si aun así falla, `GameLoop` devuelve la fase a `PLAYER_ACTION_SELECT`.
 - Etiquetas: conjunto cerrado de constantes en un solo sitio.
-- **Información de las estimaciones (D1):** `Combat` calcula con las reglas existentes, pero del objetivo solo usa información **observable**: equipo, condiciones visibles (lista en datos), estado aparente. Del propio actor puede usar sus valores exactos. La resolución real sigue usando todos los valores reales.
+- **Información de las estimaciones (D1):** `Combat` calcula con las reglas existentes, pero del objetivo solo usa información **observable**: equipo, condiciones visibles (lista en datos), estado aparente y **PV máximos** (`kill_possible` usa el tope del tramo aparente × PV máximos). Del propio actor puede usar sus valores exactos. La resolución real sigue usando todos los valores reales.
 - **Acciones de utilidad como datos** (validado en IA-0c): las skills `SELF` (defender, recuperar, huir) no tiran dado de ataque, igual que hoy `dodge`; sus efectos son `BUFF` (p. ej. `damage_reduction`), un efecto inmediato `RESTORE` de recurso y, para la huida, `FLEE`. La rama actual de `dodge` se generaliza a toda skill `SELF`.
 
 ## 7. Snapshot

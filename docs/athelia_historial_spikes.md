@@ -190,6 +190,9 @@ Segunda subfase de IA-4 (2026-11-30 y 12-01), solo presentación: la ficha del e
 ### IA-4c — Contrato de resultados
 Tercera y última subfase de IA-4 (2026-12-01), sin cambio visible: `CombatResult` define el estado de cada combatiente y `GameLoop` emite `combat_result_ready` justo antes de `combat_ended`, con el desenlace decidido en un solo sitio y el rescate aplicado antes. La Fase 0 mostró que la telemetría nunca registraba `fled` porque `Combat` lo borraba antes de leerlo, y dos fallos de turnos por tick que se arreglan. `AI_VERSION` sigue en 0.5.0. `ia4c_test` 57 OK, resto de pruebas de IA en verde y cinco partidas. IA-4 queda cerrada. Informe: `docs/ia_combate_ia4c_informe.md`.
 
+### IA-5a — `kill_possible` observable y banco de pruebas
+Primera subfase de IA-5 (2026-12-01 y 02), con cambio jugable pequeño: `kill_possible` deja de usar los PV reales del objetivo y compara el mejor golpe con el tope de su tramo aparente de `hp_state` × `health_max` (`AI_VERSION` 0.5.1). El resto es herramienta bajo `test/`: un protagonista automático por la vía pública, un ejecutor de series con semillas por combate y variantes de armadura, y un informe de métricas sobre los `.jsonl`; `scenario_hash` incluye ahora perfil, encuentro, orden y armadura (los logs viejos no son comparables). La línea base midió 10.500 combates: con armadura 12 el 100 % de victorias y el 94–99 % de los golpes enemigos al mínimo de 1; la dificultad real está entre armadura 0 y 3 (31 % → 96 % de victorias en el bosque). Un error mío del análisis: el `damage` del log es la tirada previa a la armadura, y el informe pasó a separar bruto y aplicado. `ia5a_test` 61 OK, resto de pruebas de IA en verde y dos partidas. Quedan 5b (equilibrio del escenario) y 5c (ajuste de la IA). Informe: `docs/ia_combate_ia5a_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

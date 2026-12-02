@@ -292,6 +292,13 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Para retirar un elemento de un `GridContainer` sin mover al resto, se oculta el hijo y no su envoltorio:** el envoltorio visible conserva el hueco (IA-4b).
 - **Un desbordamiento de layout calculado sobre el papel no sustituye a una captura:** se estimaron ~12 px y en pantalla se perdía media ficha o más; la resolución mínima se mira con el máximo de enemigos (IA-4b).
 - **Un parche temporal que sustituye todos los usos de un parámetro provoca `UNUSED_PARAMETER`:** al validar parece un aviso nuevo del cambio; se deja el parámetro en uso o se avisa al entregarlo (IA-4c).
+- **Antes de dar una cifra de un log, comprobar en el código si es previa o posterior a la mitigación:** el `damage` de `action_result` es la tirada antes de armadura; el aplicado sale de `before.target_health − after.target_health`. Una conclusión sacada del bruto fue falsa dos veces (IA-5a).
+- **Una métrica saturada deja de discriminar:** con armadura ≥ 4 las victorias valen todas 100 %; la comodidad (PV finales) sigue moviéndose. Se miden los dos y se afinan los pasos (armadura 1, 2, 4) donde cambia la curva (IA-5a).
+- **Una serie comparable usa la misma semilla por combate** (`seed-base` + índice) y un `scenario_hash` que incluya lo que varía (perfil, encuentro, orden, armadura): dos variantes se comparan combate a combate y no se mezclan por error (IA-5a).
+- **En `--headless` un `class_name` nuevo puede no resolverse** (caché de clases sin regenerar): las herramientas de `test/tools/` se enlazan con `preload` (IA-5a).
+- **Una prueba de «el código de producción no conoce el banco» busca rutas concretas** (`res://test/tools`), no `res://test/`: escenas de prueba antiguas de `scenes/` referencian scripts de `test/` y no tienen que ver (IA-5a).
+- **`skill.combat.defend` y `skill.combat.flee` no tienen `.tres`:** una prueba que exige definición para toda skill de una política los trata como acciones especiales (IA-5a).
+- **Un `Callable` por nombre de método privado de otro sistema se anota como acoplamiento:** el runner desconecta manejadores de `SceneOrchestrator` por nombre de método privado; pendiente de un método público (IA-5a).
 - **`apply_buff` marca `skip_first_tick`:** una prueba que quiera ver el efecto de un tick tiene que contar con el primero, que no hace nada (IA-4c).
 ---
 

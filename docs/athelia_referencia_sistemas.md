@@ -355,6 +355,24 @@ Informe en `docs/ia_combate_ia4c_informe.md`; contrato en `ia_combate_spec_v1_7_
 - **Oyentes de `combat_ended` en producción, en orden:** `Skills`, `Combat` (borra buffs y huidos), `SceneOrchestrator` (cambia de escena dentro de la emisión), `SkillProgression`, `CombatLootSpawner`, `Party` (revive companions), y después `PlayerCombatController`, `CombatProductionScene` y los dos ViewModels de la arena.
 - **Prueba:** `test/ia4c_test.tscn` (57).
 
+## Banco de pruebas de combate (IA-5a)
+
+Informe en `docs/ia_combate_ia5a_informe.md`. Todo vive en `test/` salvo `CombatRunOverrides`; ningún fichero de `core/`, `scenes/` ni `ui/` referencia el banco (lo comprueba `ia5a_test`).
+
+- **`kill_possible`:** `CombatSystem._get_apparent_hp_ceiling()` da el tope del tramo aparente × `health_max`; el golpe máximo posible lo alcanza o no. Los PV máximos son observables (spec §6).
+- **`SimPlayer`** (`test/tools/sim_player.gd`): protagonista automático; escucha `turn_phase_changed`, elige por la política de `test/tools/data/sim_player_policy.json` (pesado, ligero, fallback `skill.combat.defend`; no huye) y pide por `combat_action_requested`. `setup()`/`detach()`; `preview_choice()` para probarlo.
+- **`CombatSimRunner`** (`test/tools/combat_sim_runner.tscn`): replica el arranque (reinicio de sesión, protagonista de referencia, `AdventureStarter`, enemigos como la escena narrativa), pone `presentation_time_scale = 0`, siembra el RNG global y el de IA por combate (`seed-base` + índice) y cierra cada combate por `combat_ended`, con límite de rondas y de fotogramas. Argumentos: `--scenario`, `--n`, `--label`, `--order`, `--seed-base`, `--variant`, `--no-report`.
+- **Datos:** `test/tools/data/combat_scenarios.json` (valores por defecto, atributos del protagonista de referencia, variantes `armor_0/1/2/3/4/6/12` y cinco escenarios: `wolves_3` y `weak_warriors_3` sintéticos; `forest_ambush`, `lair_alerted` y `lair_stealth` reales, que leen la escena narrativa).
+- **`CombatRunOverrides`** (`core/ai/`): estáticos `ai_seed`, `combat_seed`, `run_label`, `max_files` (−1 = sin rotación); por defecto no cambian nada.
+- **`CombatReport`** (`combat_report.gd`, `combat_report_cli.gd`): `parse_combat`, `load_dir`, `aggregate`, `group_by_hash`, `build_report`, `render_markdown`; bruto frente a aplicado (PV que pierde el objetivo), integridad y exclusión de `git_dirty`.
+- **Salida:** `%APPDATA%\Godot\app_userdata\Athelia_Desa\logs\combat_sim\<label>\` con un `.jsonl` por combate, `runs.jsonl`, `summary.json`, `report.md` y `report.json`.
+- **Lanzamiento:**
+  `& $godot --headless --path (Get-Location) res://test/tools/combat_sim_runner.tscn -- --scenario=all --n=300 --label=base_armor_3 --variant=armor_3`
+  `& $godot --headless --path (Get-Location) --script res://test/tools/combat_report_cli.gd -- --dir=<carpeta> --include-dirty`
+  Coste: ≈1 s por combate real; 1.500 combates ≈ 18 min y ≈ 400 MB.
+- **Cabecera:** `scenario_hash` incluye `profile_id`, encuentro, `mira_order` y `armor_rating`; los logs anteriores a 0.5.1 no son comparables por hash.
+- **Pruebas:** `test/ia5a_test.tscn` (61 comprobaciones); `.\test\run_ia_tests.ps1 -Solo ia5a`.
+
 ## Nota de convenciones
 
 Ver `athelia_lecciones_tecnicas.md`. Estructura de carpetas: `athelia_estructura_carpetas.md`. Historial de spikes: `athelia_historial_spikes.md`.

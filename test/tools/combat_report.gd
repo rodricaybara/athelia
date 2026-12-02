@@ -82,7 +82,7 @@ static func parse_combat(lines: PackedStringArray, file_name: String = "") -> Di
 		"event_seq_gaps": 0, "decision_seq_gaps": 0, "events": 0, "bytes": 0,
 		"player_hp_ratio": null, "player_down": false, "mira_down": false, "group_won_player_down": false,
 		"enemies_total": 0, "enemies_fled": 0, "flee_events": 0,
-		"actions": {}, "damage": {}, "stamina": {}, "switches": 0, "switch_chances": 0,
+		"actions": {}, "damage": {}, "hits": {}, "stamina": {}, "switches": 0, "switch_chances": 0,
 		"orders": {}, "mira_order": "",
 	}
 	var events: Array = []
@@ -120,6 +120,10 @@ static func parse_combat(lines: PackedStringArray, file_name: String = "") -> Di
 			"combat_start":
 				_read_start(rec, event, profile_of, side_of)
 			"decision":
+				# Quien no estaba en `sides` (refuerzos) toma el perfil de su primera decisión.
+				var decision_actor: String = String(event.get("actor_id", ""))
+				if not decision_actor.is_empty() and not profile_of.has(decision_actor) and event.get("profile_id", null) != null:
+					profile_of[decision_actor] = String(event["profile_id"])
 				if event.has("decision_seq") and event["decision_seq"] != null:
 					decision_seqs[int(event["decision_seq"])] = true
 				var order_id: String = String(event.get("order_id", ""))
@@ -174,6 +178,11 @@ static func _read_action(rec: Dictionary, event: Dictionary, profile_of: Diction
 	var damage: Variant = event.get("damage", null)
 	if damage is float or damage is int:
 		rec["damage"][profile] = float(rec["damage"].get(profile, 0.0)) + float(damage)
+	if damage is float or damage is int:
+		# Solo ataques: con daño o con la etiqueta "attack" (un fallo trae daño 0).
+		var tags: Array = event.get("skill_tags", []) if event.get("skill_tags", []) is Array else []
+		if float(damage) > 0.0 or tags.has("attack"):
+			_count_hit(rec["hits"], profile, event, float(damage))
 	var cost: Variant = event.get("cost", null)
 	if cost is Dictionary:
 		for resource_id in cost:
@@ -187,6 +196,74 @@ static func _read_action(rec: Dictionary, event: Dictionary, profile_of: Diction
 			if last_target[actor] != target:
 				rec["switches"] += 1
 		last_target[actor] = target
+
+
+## Daño por ataque (IA-5a). OJO: `damage` del log es el daño BRUTO de la tirada (antes de
+## armadura y buffs). Lo que perdió el objetivo (`before.target_health` − `after.target_health`)
+## es el daño APLICADO, y es el que mide el suelo de 1 y el efecto de la armadura. Se cuentan
+## los dos por separado: intentos, fallos, impactos y media bruta; impactos con aplicado
+## medible, su media, los que quedan al mínimo (<= 1) y sus tramos.
+const HIT_BUCKETS: Array = ["1", "1-3", "3-6", "6-12", ">12"]
+
+
+static func _empty_hits() -> Dictionary:
+	return {"attacks": 0, "misses": 0, "hits": 0, "raw_sum": 0.0,
+		"applied_hits": 0, "applied_sum": 0.0, "floor": 0, "buckets": {}}
+
+
+static func _applied_damage(event: Dictionary) -> Variant:
+	var before: Variant = event.get("before", null)
+	var after: Variant = event.get("after", null)
+	if not (before is Dictionary) or not (after is Dictionary):
+		return null
+	var health_before: Variant = (before as Dictionary).get("target_health", null)
+	var health_after: Variant = (after as Dictionary).get("target_health", null)
+	if not (health_before is float or health_before is int) or not (health_after is float or health_after is int):
+		return null
+	var delta: float = float(health_before) - float(health_after)
+	if delta < 0.0:
+		return null
+	return delta
+
+
+static func _count_hit(hits: Dictionary, profile: String, event: Dictionary, damage: float) -> void:
+	var entry: Dictionary = hits.get(profile, _empty_hits())
+	entry["attacks"] += 1
+	if event.get("success", true) == false or damage <= 0.0:
+		entry["misses"] += 1
+	else:
+		entry["hits"] += 1
+		entry["raw_sum"] = float(entry["raw_sum"]) + damage
+		var applied: Variant = _applied_damage(event)
+		if applied != null and float(applied) > 0.0:
+			var value: float = float(applied)
+			entry["applied_hits"] += 1
+			entry["applied_sum"] = float(entry["applied_sum"]) + value
+			var bucket: String = ">12"
+			if value <= 1.0001:
+				entry["floor"] += 1
+				bucket = "1"
+			elif value <= 3.0:
+				bucket = "1-3"
+			elif value <= 6.0:
+				bucket = "3-6"
+			elif value <= 12.0:
+				bucket = "6-12"
+			entry["buckets"][bucket] = int(entry["buckets"].get(bucket, 0)) + 1
+	hits[profile] = entry
+
+
+static func _merge_hits(target: Dictionary, source: Dictionary) -> void:
+	for profile in source:
+		var src: Dictionary = source[profile]
+		var dst: Dictionary = target.get(profile, _empty_hits())
+		for key in ["attacks", "misses", "hits", "applied_hits", "floor"]:
+			dst[key] += int(src[key])
+		for key in ["raw_sum", "applied_sum"]:
+			dst[key] = float(dst[key]) + float(src[key])
+		for bucket in src["buckets"]:
+			dst["buckets"][bucket] = int(dst["buckets"].get(bucket, 0)) + int(src["buckets"][bucket])
+		target[profile] = dst
 
 
 static func _read_end(rec: Dictionary, event: Dictionary) -> void:
@@ -242,6 +319,7 @@ static func aggregate(records: Array) -> Dictionary:
 		"event_seq_gaps": 0, "decision_seq_gaps": 0, "with_problems": 0, "bytes": 0, "events": 0}
 	var actions: Dictionary = {}
 	var damage: Dictionary = {}
+	var hit_stats: Dictionary = {}
 	var resources: Dictionary = {}
 	var orders: Dictionary = {}
 	var error_codes: Dictionary = {}
@@ -267,6 +345,7 @@ static func aggregate(records: Array) -> Dictionary:
 		_merge_nested(actions, r["actions"])
 		for profile in r["damage"]:
 			damage[profile] = float(damage.get(profile, 0.0)) + float(r["damage"][profile])
+		_merge_hits(hit_stats, r["hits"])
 		for key in r["stamina"]:
 			resources[key] = float(resources.get(key, 0.0)) + float(r["stamina"][key])
 		for key in r["orders"]:
@@ -294,6 +373,7 @@ static func aggregate(records: Array) -> Dictionary:
 		"counters": counters,
 		"actions_by_profile": actions,
 		"damage_by_profile": damage,
+		"hit_stats_by_profile": hit_stats,
 		"resources_spent": resources,
 		"orders_used": orders,
 		"error_codes": error_codes,
@@ -407,7 +487,26 @@ static func _render_group(out: PackedStringArray, g: Dictionary) -> void:
 		action_ids.sort()
 		for action_id in action_ids:
 			parts.append("%s %d" % [String(action_id).replace("skill.", ""), per[action_id]])
-		out.append("- `%s` (daño total %.0f): %s" % [profile, float(g["damage_by_profile"].get(profile, 0.0)), ", ".join(parts)])
+		out.append("- `%s` (daño bruto total %.0f): %s" % [profile, float(g["damage_by_profile"].get(profile, 0.0)), ", ".join(parts)])
+	out.append("")
+	out.append("**Daño por ataque** (bruto = tirada antes de armadura; aplicado = PV que perdió el objetivo. Tramos del aplicado: 1 / 1-3 / 3-6 / 6-12 / >12)")
+	out.append("")
+	var hit_profiles: Array = (g["hit_stats_by_profile"] as Dictionary).keys()
+	hit_profiles.sort()
+	for profile in hit_profiles:
+		var h: Dictionary = g["hit_stats_by_profile"][profile]
+		var tramos: PackedStringArray = PackedStringArray()
+		for bucket in HIT_BUCKETS:
+			tramos.append(str(int(h["buckets"].get(bucket, 0))))
+		var mean_raw: String = "—"
+		if int(h["hits"]) > 0:
+			mean_raw = "%.1f" % (float(h["raw_sum"]) / float(h["hits"]))
+		var mean_applied: String = "—"
+		if int(h["applied_hits"]) > 0:
+			mean_applied = "%.1f" % (float(h["applied_sum"]) / float(h["applied_hits"]))
+		out.append("- `%s`: fallos %d de %d (%s) · impactos %d · bruto medio %s · aplicado medio %s · al mínimo %d de %d (%s) · %s" % [
+			profile, h["misses"], h["attacks"], pct(h["misses"], h["attacks"]), h["hits"], mean_raw, mean_applied,
+			h["floor"], h["applied_hits"], pct(h["floor"], h["applied_hits"]), " / ".join(tramos)])
 	out.append("")
 	out.append("**Recursos consumidos** (por combate): " + _per_combat_text(g["resources_spent"], n))
 	out.append("")
