@@ -59,6 +59,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un `Array[String]` tipado comparado con un literal sin tipo da falso:** comparar con `",".join(...)` o elemento a elemento (IA-1a).
 - **Godot pasa por referencia el miembro que se usa como argumento de `emit_signal(...)`/`emit(...)`:** como las señales son síncronas, si un oyente muta ese miembro durante la emisión (un reintento anidado que pide otro `request_id`), los oyentes siguientes leen el valor ya cambiado. Se copia a una variable local antes de emitir (`var failed_request_id := _current_request_id`). El síntoma fue un log que atribuía el resultado a la petición siguiente (IA-1c).
 - **Una variable o parámetro llamado `reference` sombrea `RefCounted.reference()`** y solo avisa en Depurador → Errores al recargar el script, con las pruebas en verde (IA-2b).
+- **Una etiqueta con un `%` literal formateada con el operador `%` da «unsupported format character»:** se escribe `%%` (IA-5c).
 ---
 
 ## Datos, registries y localización
@@ -300,6 +301,22 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **`skill.combat.defend` y `skill.combat.flee` no tienen `.tres`:** una prueba que exige definición para toda skill de una política los trata como acciones especiales (IA-5a).
 - **Un `Callable` por nombre de método privado de otro sistema se anota como acoplamiento:** el runner desconecta manejadores de `SceneOrchestrator` por nombre de método privado; pendiente de un método público (IA-5a).
 - **`apply_buff` marca `skip_first_tick`:** una prueba que quiera ver el efecto de un tick tiene que contar con el primero, que no hace nada (IA-4c).
+- **Las series de combates aislados son un techo optimista:** cada combate empieza con la salud al máximo; con el mismo equipo 96–99 % de victorias aislado frente a 27 % encadenado sin pociones. El equilibrio se mide con cadenas que arrastren la salud (IA-5b).
+- **El banco de pruebas parte del personaje real, no de uno inventado:** los atributos de referencia infravaloraban al protagonista de la partida guardada y desplazaban toda la curva; se copian de la partida (IA-5b).
+- **El `scenario_hash` incluye valores que cambian durante una cadena** (progresión de skills): una cadena fragmenta el informe en muchos hashes (24 en `b2_chain`); las cifras agregadas se sacan de `runs.jsonl` (IA-5b).
+- **Entre dos `start_combat` hay que llamar a `GameLoop.enter_exploration()`:** `end_combat("victory")` deja el estado en VICTORY. `PartyManager` revive a los companions con 1 PV en victoria o escape (IA-5b).
+- **Un parche con anclas de varias líneas o con tabuladores contados a ojo falla:** se reconstruye el fichero entero con un script y se entrega completo, o se usan anclas de una línea solo ASCII y se comprueba su unicidad antes de escribir (IA-5b).
+- **Un informe de cierre solo lleva cifras que salen de una serie citada:** las demás se remiten al `report.md` de la serie (IA-5b).
+- **La huida por moral con sucesos acumulativos que no caducan es un suceso de final de combate:** el valor solo baja por aliados muertos, golpes grandes y salud, así que un enemigo se rompe cuando ya han caído casi todos los demás; mover el umbral cambia la probabilidad de sobrevivir hasta ese punto, no el momento de la primera huida (IA-5c).
+- **Un umbral que coincide con un escalón de penalización no cambia nada con `≤`:** `broken` 25 con 15 por aliado muerto rompía exactamente al quinto muerto; se comprueba `value_after` en `morale_change` del log antes de lanzar la serie (IA-5c).
+- **Tocar el umbral de un perfil mueve la tasa de huida de los demás** (`outnumbered`, aliados activos): cada serie mide todos los perfiles, y la tasa se calcula sobre los enemigos del perfil, no sobre sus acciones (IA-5c).
+- **Una métrica se implementa con la magnitud que dice la decisión:** el reparto de daño se midió como infligido cuando la decisión pedía recibido, y la conclusión quedó coja; el informe lleva las dos y los PV recibidos por combate de cada personaje (IA-5c).
+- **El daño recibido por combate está sesgado por la supervivencia:** quien vive más recibe más golpes; se compara por ronda y junto con la tasa de incapacitados (IA-5c).
+- **Un buff de combate caduca al inicio del siguiente turno de su dueño** (`_expire_turn_buffs`), no del jugador: `duration: 1` en una skill de Mira cubre una fase enemiga completa; su huella en el log es el aumento de impactos al mínimo (1 PV) (IA-5c).
+- **Una prueba de techo (llevar un valor a un extremo, como `protect` de 8 a 20) distingue «magnitud insuficiente» de «diseño que no puede»:** si empeora de forma monótona, el problema es el diseño. Después se restaura el dato y se comprueba con `Select-String` antes de la serie siguiente (IA-5c).
+- **Con N ≈ 300 el error estándar de una tasa de victorias es ≈ 2,5 puntos y el de una diferencia entre series ≈ 3,5:** lo que queda por debajo de unos 7 puntos se apoya en el mecanismo visible en las acciones por perfil, no en la tasa (IA-5c).
+- **La carpeta de una serie es solo una etiqueta:** la orden y la configuración reales van dentro del informe (`orden de Mira: …`); si el nombre es erróneo, se anota en el informe y no se renombra el log (IA-5c).
+
 ---
 
 ## Convenciones de ficheros

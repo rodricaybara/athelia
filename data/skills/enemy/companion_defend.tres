@@ -15,7 +15,7 @@ base_cooldown = 2.0
 target_type = "SELF"
 effects = [{
 "buff_type": "damage_reduction",
-"duration": 1,
+"duration": 2,
 "type": "BUFF",
 "value": 50.0
 }]

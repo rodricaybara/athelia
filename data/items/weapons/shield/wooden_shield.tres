@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="Resource_mod"]
 script = ExtResource("1_mod")
 target = "attribute.armor_rating"
-value = 4.0
+value = 1.0
 condition = "equipped"
 metadata/_custom_type_script = "uid://brpajd07w4urf"
 

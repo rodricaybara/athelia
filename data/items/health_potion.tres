@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="Resource_dvv3t"]
 script = ExtResource("1_dvv3t")
 target = "resource.health"
-value = 10.0
+value = 50.0
 metadata/_custom_type_script = "uid://brpajd07w4urf"
 
 [resource]

@@ -1,7 +1,7 @@
 # Athelia — IA-5: ajuste con evidencia (especificación)
 
 **Fecha:** 2026-12-01 · **Base:** `docs/ia_combate_spec_v1_7_1.md` (§6 D1, §11.1, §11.2, §12.1, §15 IA-5), informes `docs/ia_combate_ia0c`/`ia0d`, `ia1a`, `ia2a`, `ia2b`, `ia3a`, `ia3b`, `ia4a`, `ia4b`, `ia4c` (informes en `docs/`, `ia4b` en la raíz) y `estado_actual.md`
-**Estado:** IA-5a cerrada (2026-12-02, `AI_VERSION` 0.5.1; resultado y línea base en `docs/ia_combate_ia5a_informe.md`). Decisiones 1-7, 10 y 12 cerradas como recomendadas; 8 (rangos), 9 (palanca) y 11 abiertas para 5b. La armadura 12 actual deja a los enemigos sin amenaza (100 % de victorias); el tramo útil es 0-3. `SCHEMA_VERSION` 1.
+**Estado:** IA-5a y IA-5b cerradas (2026-12-02, `AI_VERSION` 0.5.1; `docs/ia_combate_ia5a_informe.md`, `docs/ia_combate_ia5b_informe.md`). 5b: palanca de datos (armadura 1/1/1 y poción de 50 PV), rangos cumplidos con una poción por personaje en la cadena (82,3 % de victorias); 5b-2 sin hacer. Siguiente: 5c (`docs/ia_combate_ia5c_spec.md`). `SCHEMA_VERSION` 1.
 
 IA-0 a IA-4 dejaron la IA **completa y sin ajustar**: todos los pesos, umbrales y costes son provisionales y, con la armadura actual, los enemigos casi no hacen daño (todo golpe cae al mínimo de 1,0), así que casi ninguna decisión de la IA tiene consecuencias visibles. IA-5 tiene un solo objetivo: **ajustar con números, no con impresiones**. Para ello hace falta, antes que nada, poder jugar cientos de combates sin intervenir y medirlos (spec §12.1: «primero se usan las métricas para detectar absurdos, no para equilibrar todo a la vez»).
 

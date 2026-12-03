@@ -1,0 +1,11 @@
+# Prompt de arranque — IA-5c (Fase 0)
+
+Empezamos **IA-5c: ajuste de la IA y cierre de IA-5** de Athelia. IA-5a e IA-5b están cerradas (informes `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5b_informe.md`, `AI_VERSION` 0.5.1). La spec en borrador es `docs/ia_combate_ia5c_spec.md`; la general, `docs/ia_combate_ia5_spec.md`.
+
+**Qué sabemos.** El escenario ya está equilibrado como plataforma de pruebas: armadura inicial 3 (casco, cuero y escudo con valor 1) y poción de 50 PV. En la cadena emboscada → guarida con una poción por personaje el grupo gana el 82,3 % (247 de 300; 53 derrotas: 4 en la emboscada y 49 en la guarida); sin pociones, el 27,3 %. Los combates aislados son optimistas, así que los ajustes se miden con la cadena. Observado: Mira recibe la mayor parte del daño; las huidas enemigas son muy desiguales (bandidos huyen mucho, soldados casi nada; `lair_stealth` ≈ 72 %); Mira se estanca en estamina y casi no defiende ni se recupera; ligero y pesado puntúan igual en daño; la magnitud de las órdenes (+6) supera la flexibilidad (5); `coward` sin asignar.
+
+**Hoy hacemos solo la Fase 0** (sin implementar): comprobar con búsquedas el código real (la documentación ha descrito el código mal más de una vez), contrastar la tabla de la sección 2 de la spec con él, cuantificar con los `runs.jsonl` y `.jsonl` de 5b el reparto de daño entre Mira y el protagonista y las acciones por perfil, y proponer las métricas y rangos de la decisión 1. Después, las decisiones de la spec (sección 3) para que las cierre yo, y la ampliación del jugador automático (golpe de poder y poción en turno) antes de rehacer la línea base.
+
+**Reglas de siempre:** responder en español; parches «buscar → sustituir» con ancla de una sola línea; ficheros nuevos antes que los parches que los usan; PowerShell con `Join-Path (Get-Location)`; sin `Color(`; telemetría solo observa; una variable por serie; indicar cómo validar y pedir `Select-String` del identificador nuevo.
+
+**Te adjunto:** los ficheros y resultados de las búsquedas de la sección 9 de la spec (`core/ai/*.gd`, `enemy_ai.gd`, `companion_ai.gd`, `ai_scales.json`, perfiles y skills de enemigos, `combat_report.gd`, `sim_player.gd` y su política) y las carpetas de series `b2_chain` y `b1_real_pj75` (o sus `report.md` y `runs.jsonl`).

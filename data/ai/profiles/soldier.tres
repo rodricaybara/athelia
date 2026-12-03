@@ -45,7 +45,7 @@ morale = {
 "offensive_mult": 0.7
 },
 "thresholds": {
-"broken": 25,
+"broken": 40,
 "shaken_enter": 55,
 "shaken_exit": 65
 }

@@ -4,6 +4,22 @@
 
 El evaluador existe desde `0.3.0`: se etiqueta en git como `ai-v0.3.0` al cerrar IA-2b.
 
+## 0.6.0 — 2026-12-03 (IA-5c)
+
+Ajuste de datos de la IA con evidencia del banco de pruebas (cadena `chain_forest_lair`, N = 300, misma semilla por combate). No cambia código de decisión: cambian tres valores de datos y, con ellos, la moral de los enemigos y el comportamiento de Mira con la orden `defensive`.
+
+- `data/ai/profiles/bandit.tres`: `thresholds.broken` 35 → 5. Los bandidos aguantan más antes de romperse (huida de los bandidos de la guarida 81,1 % → 62,8 %).
+- `data/ai/profiles/soldier.tres`: `thresholds.broken` 25 → 40. Los soldados huyen más (14,5 % → 39,9 %).
+- `data/skills/enemy/companion_defend.tres`: `duration` 1 → 2. El buff `damage_reduction` del 50 % cubre dos fases enemigas; con `duration` 1 la orden `defensive` bajaba las victorias de la cadena al 69,3 % y con 2 sube al 74,0 %.
+- `ai_scales.json` no cambia (`protect` 8, `attack_weakest` 6, `attack_dangerous` 6, `defensive` 6, `conserve` −5): la prueba con `protect` 20 se revirtió.
+- Efecto en conjunto con `attack_weakest`: victorias de la cadena 81,0 % → 79,0 % (rango 75–90 %), rondas de la guarida 10,9 → 12,2.
+- Banco de pruebas (no cuenta para la versión): el jugador automático bebe poción en turno, `CombatReport` agrupa por paso de cadena y mide huida por perfil, daño recibido y reparto de daño.
+- Detalle y series: `docs/ia_combate_ia5c_informe.md`.
+
+## Sin cambio de versión — 2026-12-02 (IA-5b)
+
+`AI_VERSION` sigue en `0.5.1`: 5b no toca código ni datos de la IA. Cambian solo datos de objetos (casco, cuero y escudo con `value` 1; poción de salud 50 PV), que afectan al `armor_rating` del `scenario_hash` (armadura inicial 3). La versión se decide al cerrar 5c.
+
 ## 0.5.1 — 2026-12-01 (IA-5a)
 
 `kill_possible` usa solo información observable (D1). Cambia lo que la IA ve y, por tanto, lo que decide.

@@ -34,6 +34,8 @@ var _connected: bool = false
 var actions_by_skill: Dictionary = {}
 var retries: int = 0
 var fallbacks_used: int = 0
+## IA-5c: pociones bebidas en turno (acción gratuita: no consume el turno).
+var potions_drunk: int = 0
 ## Todo lo que pidió, en orden: {skill_id, target, available} (para las pruebas).
 var requests: Array = []
 
@@ -108,6 +110,7 @@ func _act() -> void:
 		retries += 1
 	_attempts += 1
 
+	_drink_potion_if_needed()
 	var skill_id: String = _choose_skill(use_fallback)
 	if skill_id.is_empty():
 		stuck.emit("sin acción disponible")
@@ -130,6 +133,22 @@ func _act() -> void:
 	# Si la acción no se acepta, GameLoop vuelve a PLAYER_ACTION_SELECT y reemite la fase:
 	# se reintenta desde allí (con tope: ver _attempts).
 	controller.request_skill(skill_id)
+
+
+## IA-5c: bebe `potion_item` si los PV bajan de `potion_below_hp` (absolutos; 0 = nunca).
+## Con 75 PV máximos y la poción de 50, por debajo de 25 no se desperdicia nada.
+func _drink_potion_if_needed() -> void:
+	var item_id: String = String(_policy.get("potion_item", ""))
+	var below: float = float(_policy.get("potion_below_hp", 0.0))
+	if item_id.is_empty() or below <= 0.0 or not Inventory.has_item(player_id, item_id):
+		return
+	var health: float = Resources.get_resource_amount(player_id, "health")
+	if health <= 0.0 or health >= below:
+		return
+	var before: int = Inventory.get_item_quantity(player_id, item_id)
+	Inventory.request_use_item(player_id, item_id)
+	if Inventory.get_item_quantity(player_id, item_id) < before:
+		potions_drunk += 1
 
 
 func _is_available(skill_id: String) -> bool:

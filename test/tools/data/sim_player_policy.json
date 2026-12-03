@@ -1,6 +1,8 @@
 {
   "_comment": "Política del jugador automático (solo pruebas, IA-5a). Todo lo que decide el jugador sale de aquí.",
   "attack_order": ["skill.attack.heavy", "skill.attack.light"],
+  "potion_item": "health_potion",
+  "potion_below_hp": 25,
   "target": "most_hurt",
   "fallback": ["skill.combat.defend"],
   "max_retries_per_turn": 3,

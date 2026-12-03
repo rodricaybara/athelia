@@ -61,12 +61,26 @@ static func _load_runs(dir_path: String) -> Dictionary:
 		var run: Variant = JSON.parse_string(line)
 		if typeof(run) != TYPE_DICTIONARY:
 			continue
-		for file_name in run.get("log_files", []):
-			result[String(file_name)] = run
+		var log_files: Array = run.get("log_files", [])
+		for step_index in log_files.size():
+			var file_name: String = String(log_files[step_index])
+			run["_step_index"] = step_index
+			result[file_name] = run.duplicate()
 	return result
 
 
 static func _apply_run(record: Dictionary, run: Dictionary) -> void:
+	# IA-5c: una cadena trae un log por paso; cada uno lleva SU escenario y SU desenlace.
+	var steps: Array = run.get("chain_steps", [])
+	var step_index: int = int(run.get("_step_index", 0))
+	if not steps.is_empty() and steps.size() == (run.get("log_files", []) as Array).size():
+		var step: Dictionary = steps[step_index]
+		record["scenario"] = String(step.get("scenario", record["scenario"]))
+		record["chain"] = String(run.get("scenario", ""))
+		record["chain_step"] = step_index
+		record["outcome"] = String(step.get("outcome", record["outcome"]))
+		record["cut"] = bool(run.get("cut", false)) and step_index == steps.size() - 1
+		return
 	record["scenario"] = String(run.get("scenario", record["scenario"]))
 	record["cut"] = bool(run.get("cut", false))
 	record["outcome"] = String(run.get("outcome", record["outcome"]))
@@ -82,6 +96,7 @@ static func parse_combat(lines: PackedStringArray, file_name: String = "") -> Di
 		"event_seq_gaps": 0, "decision_seq_gaps": 0, "events": 0, "bytes": 0,
 		"player_hp_ratio": null, "player_down": false, "mira_down": false, "group_won_player_down": false,
 		"enemies_total": 0, "enemies_fled": 0, "flee_events": 0,
+		"enemies_by_profile": {}, "fled_by_profile": {}, "flee_rounds": [], "kill_cands": {}, "received": {},
 		"actions": {}, "damage": {}, "hits": {}, "stamina": {}, "switches": 0, "switch_chances": 0,
 		"orders": {}, "mira_order": "",
 	}
@@ -126,6 +141,7 @@ static func parse_combat(lines: PackedStringArray, file_name: String = "") -> Di
 					profile_of[decision_actor] = String(event["profile_id"])
 				if event.has("decision_seq") and event["decision_seq"] != null:
 					decision_seqs[int(event["decision_seq"])] = true
+				_read_candidates(rec, event, profile_of)
 				var order_id: String = String(event.get("order_id", ""))
 				if not order_id.is_empty():
 					rec["orders"][order_id] = int(rec["orders"].get(order_id, 0)) + 1
@@ -163,7 +179,10 @@ static func _read_start(rec: Dictionary, event: Dictionary, profile_of: Dictiona
 			var profile: Variant = entry.get("profile_id", null)
 			profile_of[entity_id] = String(profile) if profile != null else "player"
 			if String(side_name) == "enemy":
-				rec["enemies_total"] += 1
+					rec["enemies_total"] += 1
+					var enemy_profile: String = String(profile_of[entity_id])
+					rec["enemies_by_profile"][enemy_profile] = int(rec["enemies_by_profile"].get(enemy_profile, 0)) + 1
+
 
 
 static func _read_action(rec: Dictionary, event: Dictionary, profile_of: Dictionary, last_target: Dictionary) -> void:
@@ -172,6 +191,9 @@ static func _read_action(rec: Dictionary, event: Dictionary, profile_of: Diction
 	var actor: String = String(event.get("actor_id", ""))
 	var profile: String = String(profile_of.get(actor, "?"))
 	var action: String = String(event.get("action_id", "?"))
+	if action.ends_with(".flee") and profile != "player":
+		rec["fled_by_profile"][profile] = int(rec["fled_by_profile"].get(profile, 0)) + 1
+		(rec["flee_rounds"] as Array).append(int(event.get("round", 0)))
 	var per_profile: Dictionary = rec["actions"].get(profile, {})
 	per_profile[action] = int(per_profile.get(action, 0)) + 1
 	rec["actions"][profile] = per_profile
@@ -191,6 +213,10 @@ static func _read_action(rec: Dictionary, event: Dictionary, profile_of: Diction
 	var targets: Array = event.get("target_ids", [])
 	if not targets.is_empty():
 		var target: String = String(targets[0])
+		var applied_received: Variant = _applied_damage(event)
+		if applied_received != null and float(applied_received) > 0.0 and (damage is float or damage is int) and float(damage) > 0.0:
+			var target_profile: String = String(profile_of.get(target, "?"))
+			rec["received"][target_profile] = float(rec["received"].get(target_profile, 0.0)) + float(applied_received)
 		if last_target.has(actor):
 			rec["switch_chances"] += 1
 			if last_target[actor] != target:
@@ -293,6 +319,9 @@ static func group_by_hash(records: Array) -> Dictionary:
 	var groups: Dictionary = {}
 	for record in records:
 		var key: String = String(record["hash"])
+		if int(record.get("chain_step", 0)) > 0:
+			# IA-5c: en los pasos 2+ el scenario_hash cambia por la progresión de skills: se agrupan por paso.
+			key = "chain:%s" % String(record["scenario"])
 		if not groups.has(key):
 			groups[key] = []
 		groups[key].append(record)
@@ -304,8 +333,10 @@ static func aggregate(records: Array) -> Dictionary:
 	if records.is_empty():
 		return {"error": "sin combates"}
 	var hash_text: String = String(records[0]["hash"])
+	if int(records[0].get("chain_step", 0)) > 0:
+		hash_text = "cadena_paso%d" % (int(records[0]["chain_step"]) + 1)
 	for record in records:
-		if String(record["hash"]) != hash_text:
+		if String(record["hash"]) != hash_text and int(record.get("chain_step", 0)) == 0:
 			return {"error": "scenario_hash distintos: no se pueden agregar (usa group_by_hash)"}
 
 	var n: int = records.size()
@@ -326,6 +357,11 @@ static func aggregate(records: Array) -> Dictionary:
 	var scenarios: Dictionary = {}
 	var versions: Dictionary = {}
 	var mira_orders: Dictionary = {}
+	var enemy_counts: Dictionary = {}
+	var fled_counts: Dictionary = {}
+	var kill_cands: Dictionary = {}
+	var first_flee: Array = []
+	var received: Dictionary = {}
 
 	for r in records:
 		var outcome: String = String(r["outcome"])
@@ -346,6 +382,14 @@ static func aggregate(records: Array) -> Dictionary:
 		for profile in r["damage"]:
 			damage[profile] = float(damage.get(profile, 0.0)) + float(r["damage"][profile])
 		_merge_hits(hit_stats, r["hits"])
+		_merge_counts(enemy_counts, r["enemies_by_profile"])
+		_merge_counts(fled_counts, r["fled_by_profile"])
+		_merge_counts(kill_cands, r["kill_cands"])
+		for received_profile in r["received"]:
+			received[received_profile] = float(received.get(received_profile, 0.0)) + float(r["received"][received_profile])
+		var flee_rounds: Array = r["flee_rounds"]
+		if not flee_rounds.is_empty() and int(r["rounds"]) > 0:
+			first_flee.append(float(flee_rounds.min()) / float(r["rounds"]))
 		for key in r["stamina"]:
 			resources[key] = float(resources.get(key, 0.0)) + float(r["stamina"][key])
 		for key in r["orders"]:
@@ -357,6 +401,7 @@ static func aggregate(records: Array) -> Dictionary:
 		mira_orders[String(r["mira_order"])] = true
 
 	rounds.sort()
+	first_flee.sort()
 	hp_ratios.sort()
 	return {
 		"hash": hash_text,
@@ -376,6 +421,11 @@ static func aggregate(records: Array) -> Dictionary:
 		"hit_stats_by_profile": hit_stats,
 		"resources_spent": resources,
 		"orders_used": orders,
+		"enemies_by_profile": enemy_counts,
+		"fled_by_profile": fled_counts,
+		"kill_candidates": kill_cands,
+		"received_by_profile": received,
+		"first_flee": {"n": first_flee.size(), "median": _percentile(first_flee, 0.5), "p10": _percentile(first_flee, 0.1), "p90": _percentile(first_flee, 0.9)},
 		"error_codes": error_codes,
 	}
 
@@ -439,6 +489,7 @@ static func render_markdown(report: Dictionary, title: String = "Informe de comb
 		return "\n".join(out)
 	for entry in report.get("excluded", []):
 		out.append("> %s" % entry)
+	_render_chains(out, report.get("chains", {}))
 	for hash_text in report["groups"]:
 		var g: Dictionary = report["groups"][hash_text]
 		if g.has("error"):
@@ -476,6 +527,7 @@ static func _render_group(out: PackedStringArray, g: Dictionary) -> void:
 	out.append("")
 	out.append("Distribución de rondas: " + " · ".join(PackedStringArray((rd["histogram"] as Dictionary).keys().map(func(k: String) -> String: return "%s: %d" % [k, rd["histogram"][k]]))))
 	out.append("")
+	_render_indicators(out, g)
 	out.append("**Acciones por perfil**")
 	out.append("")
 	var profiles: Array = (g["actions_by_profile"] as Dictionary).keys()
@@ -518,6 +570,176 @@ static func _render_group(out: PackedStringArray, g: Dictionary) -> void:
 	out.append("")
 
 
+## IA-5c — Resumen por CADENA desde runs.jsonl: desenlace de la cadena entera, cuántos llegan a
+## cada paso, la salud con la que empieza cada paso (el arrastre) y las pociones bebidas.
+static func build_chain_summaries(dir_path: String) -> Dictionary:
+	var result: Dictionary = {}
+	var path: String = "%s/runs.jsonl" % dir_path
+	if not FileAccess.file_exists(path):
+		return result
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		if line.strip_edges().is_empty():
+			continue
+		var parsed: Variant = JSON.parse_string(line)
+		if typeof(parsed) != TYPE_DICTIONARY or not (parsed as Dictionary).has("chain_steps"):
+			continue
+		var run: Dictionary = parsed
+		var chain_id: String = String(run.get("scenario", ""))
+		var entry: Dictionary = result.get(chain_id, {"n": 0, "outcomes": {}, "steps": [], "potions_in_turn": 0})
+		entry["n"] = int(entry["n"]) + 1
+		var outcomes: Dictionary = entry["outcomes"]
+		var outcome: String = String(run.get("outcome", ""))
+		outcomes[outcome] = int(outcomes.get(outcome, 0)) + 1
+		entry["potions_in_turn"] = int(entry["potions_in_turn"]) + int((run.get("player", {}) as Dictionary).get("potions_in_turn", 0))
+		var step_stats: Array = entry["steps"]
+		var steps: Array = run["chain_steps"]
+		for i in steps.size():
+			while step_stats.size() <= i:
+				step_stats.append({"scenario": "", "reached": 0, "victories": 0, "defeats": 0, "rounds_sum": 0, "hp_sum": {}, "hp_n": 0, "potions": {}})
+			var stats: Dictionary = step_stats[i]
+			var step: Dictionary = steps[i]
+			stats["scenario"] = String(step.get("scenario", ""))
+			stats["reached"] = int(stats["reached"]) + 1
+			stats["rounds_sum"] = int(stats["rounds_sum"]) + int(step.get("rounds", 0))
+			match String(step.get("outcome", "")):
+				"victory":
+					stats["victories"] = int(stats["victories"]) + 1
+				"defeat":
+					stats["defeats"] = int(stats["defeats"]) + 1
+			var hp_start: Dictionary = step.get("hp_start", {})
+			if not hp_start.is_empty():
+				stats["hp_n"] = int(stats["hp_n"]) + 1
+				var hp_sum: Dictionary = stats["hp_sum"]
+				for who in hp_start:
+					hp_sum[who] = float(hp_sum.get(who, 0.0)) + float(hp_start[who])
+			var potions: Dictionary = stats["potions"]
+			for who in step.get("potions_used", []):
+				potions[String(who)] = int(potions.get(String(who), 0)) + 1
+		result[chain_id] = entry
+	return result
+
+
+static func _render_chains(out: PackedStringArray, chains: Dictionary) -> void:
+	for chain_id in chains:
+		var entry: Dictionary = chains[chain_id]
+		var n: int = int(entry["n"])
+		var outcomes: Dictionary = entry["outcomes"]
+		out.append("## Cadena %s" % chain_id)
+		out.append("")
+		out.append("N = %d · victorias de la cadena %d (%s) · derrotas %d · pociones bebidas en turno %d" % [
+			n, int(outcomes.get("victory", 0)), pct(outcomes.get("victory", 0), n), int(outcomes.get("defeat", 0)), int(entry["potions_in_turn"])])
+		out.append("")
+		out.append("| Paso | Escenario | Llegan | Victorias | Derrotas | Rondas medias | PV al empezar (tras pociones) | Pociones entre combates |")
+		out.append("|---|---|---|---|---|---|---|---|")
+		var step_number: int = 0
+		for stats in entry["steps"]:
+			var reached: int = int(stats["reached"])
+			var hp_text: String = "—"
+			var hp_n: int = int(stats["hp_n"])
+			if hp_n > 0:
+				var hp_parts: PackedStringArray = PackedStringArray()
+				var hp_sum: Dictionary = stats["hp_sum"]
+				var who_list: Array = hp_sum.keys()
+				who_list.sort()
+				for who in who_list:
+					hp_parts.append("%s %s" % [who, _ratio_text(float(hp_sum[who]) / float(hp_n))])
+				hp_text = " · ".join(hp_parts)
+			var potion_parts: PackedStringArray = PackedStringArray()
+			var potions: Dictionary = stats["potions"]
+			var potion_keys: Array = potions.keys()
+			potion_keys.sort()
+			for who in potion_keys:
+				potion_parts.append("%s %d" % [who, potions[who]])
+			var potion_text: String = "—" if potion_parts.is_empty() else " · ".join(potion_parts)
+			out.append("| %d | %s | %d | %d (%s) | %d | %.1f | %s | %s |" % [
+				step_number + 1, stats["scenario"], reached, stats["victories"], pct(stats["victories"], reached),
+				stats["defeats"], float(stats["rounds_sum"]) / float(maxi(reached, 1)), hp_text, potion_text])
+			step_number += 1
+		out.append("")
+
+
+static func _merge_counts(target: Dictionary, source: Dictionary) -> void:
+	for key in source:
+		target[key] = int(target.get(key, 0)) + int(source[key])
+
+
+## IA-5c: candidatas por perfil y acción, y cuántas traían kill_possible (clave "perfil|acción" y "perfil|acción|kill").
+static func _read_candidates(rec: Dictionary, event: Dictionary, profile_of: Dictionary) -> void:
+	var profile: String = String(profile_of.get(String(event.get("actor_id", "")), "?"))
+	var candidates: Variant = event.get("candidates", [])
+	if not (candidates is Array):
+		return
+	for candidate in candidates:
+		if not (candidate is Dictionary):
+			continue
+		var key: String = "%s|%s" % [profile, String(candidate.get("action_id", "?"))]
+		rec["kill_cands"][key] = int(rec["kill_cands"].get(key, 0)) + 1
+		if candidate.get("kill_possible", false) == true:
+			var kill_key: String = key + "|kill"
+			rec["kill_cands"][kill_key] = int(rec["kill_cands"].get(kill_key, 0)) + 1
+
+
+static func _sum_values(values: Dictionary) -> int:
+	var total: int = 0
+	for key in values:
+		total += int(values[key])
+	return total
+
+
+## IA-5c — Indicadores contra los rangos de la decisión 1 (spec §4).
+const FLEE_RANGES: Dictionary = {"soldier": "10–30 %", "bandit": "30–60 %", "coward": "50–80 %"}
+
+
+static func _render_indicators(out: PackedStringArray, g: Dictionary) -> void:
+	var rows: Array = []
+	var actions: Dictionary = g["actions_by_profile"]
+	var damage: Dictionary = g["damage_by_profile"]
+	var mira_damage: float = float(damage.get("companion", 0.0))
+	var player_damage: float = float(damage.get("player", 0.0))
+	if mira_damage + player_damage > 0.0:
+		rows.append(["Daño de Mira sobre Mira + protagonista (bruto)", pct(mira_damage, mira_damage + player_damage), "40–60 %"])
+	var mira: Dictionary = actions.get("companion", {})
+	var mira_total: int = _sum_values(mira)
+	if mira_total > 0:
+		rows.append(["Mira: pesado sobre sus acciones", pct(int(mira.get("skill.attack.heavy", 0)), mira_total), "15–35 %"])
+		var passive: int = int(mira.get("skill.companion.recover", 0)) + int(mira.get("skill.companion.defend", 0))
+		rows.append(["Mira: recuperar + defender", pct(passive, mira_total), "3–10 % (órdenes libres)"])
+	var counters: Dictionary = g["counters"]
+	var received: Dictionary = g.get("received_by_profile", {})
+	var received_mira: float = float(received.get("companion", 0.0))
+	var received_player: float = float(received.get("player", 0.0))
+	if received_mira + received_player > 0.0:
+		rows.append(["Daño recibido por Mira sobre Mira + protagonista (aplicado)", pct(received_mira, received_mira + received_player), "40–60 %"])
+		rows.append(["Daño recibido por combate, Mira · protagonista (PV)", "%.0f · %.0f" % [received_mira / float(g["n"]), received_player / float(g["n"])], "—"])
+	rows.append(["Cambio de objetivo", pct(counters["switches"], counters["switch_chances"]), "≤35 %"])
+	var kill: Dictionary = g.get("kill_candidates", {})
+	for action_id in ["skill.attack.heavy", "skill.attack.light"]:
+		var total_key: String = "companion|%s" % action_id
+		if int(kill.get(total_key, 0)) > 0:
+			rows.append(["`kill_possible` en candidatas de Mira (%s)" % action_id.replace("skill.", ""),
+				pct(kill.get(total_key + "|kill", 0), kill[total_key]), "pesado ≤50 %" if action_id.ends_with("heavy") else "—"])
+	var enemies: Dictionary = g.get("enemies_by_profile", {})
+	var fled: Dictionary = g.get("fled_by_profile", {})
+	var profile_names: Array = enemies.keys()
+	profile_names.sort()
+	for profile in profile_names:
+		if profile == "player" or profile == "companion":
+			continue
+		rows.append(["Huida de `%s` (%d de %d enemigos)" % [profile, int(fled.get(profile, 0)), int(enemies[profile])],
+			pct(fled.get(profile, 0), enemies[profile]), String(FLEE_RANGES.get(profile, "—"))])
+	var first: Dictionary = g.get("first_flee", {})
+	if int(first.get("n", 0)) > 0:
+		rows.append(["Primera huida de cada combate, mediana (%% de su duración; %d combates)" % int(first["n"]),
+			_ratio_text(first["median"]), "≤60 %"])
+	out.append("**Indicadores IA-5c**")
+	out.append("")
+	out.append("| Indicador | Valor | Rango |")
+	out.append("|---|---|---|")
+	for row in rows:
+		out.append("| %s | %s | %s |" % [row[0], row[1], row[2]])
+	out.append("")
+
+
 static func _ratio_text(value: Variant) -> String:
 	if value == null:
 		return "—"
@@ -551,4 +773,4 @@ static func build_report(dir_path: String, include_dirty: bool = false) -> Dicti
 		groups[hash_text] = aggregate(by_hash[hash_text])
 	if by_hash.size() > 1:
 		excluded.append("Hay %d scenario_hash distintos: se informa por separado y no se mezclan." % by_hash.size())
-	return {"groups": groups, "excluded": excluded}
+	return {"groups": groups, "excluded": excluded, "chains": build_chain_summaries(dir_path)}

@@ -10,13 +10,13 @@ ITEM_STEEL_SWORD_DESC,Steel sword. Adds 10 damage points,Espada de acero. Añade
 ITEM_BOOK_COMBAT_BASICS_NAME,Basic combat learning book,Libro de aprendizaje de combate básico
 ITEM_BOOK_COMBAT_BASICS_DESC,Basic combat learning book,Libro de aprendizaje de combate básico
 ITEM_LEATHER_ARMOR_NAME,Leather Armor,Armadura de cuero
-ITEM_LEATHER_ARMOR_DESC,Light armor made of tanned leather. Reduces incoming damage by 5.,Armadura ligera de cuero curtido. Reduce el daño recibido en 5.
+ITEM_LEATHER_ARMOR_DESC,Light armor made of tanned leather. Reduces incoming damage by 1.,Armadura ligera de cuero curtido. Reduce el daño recibido en 1.
 ITEM_IRON_HELMET_NAME,Iron Helmet,Casco de hierro
-ITEM_IRON_HELMET_DESC,A sturdy iron helmet. Reduces incoming damage by 3.,Un resistente casco de hierro. Reduce el daño recibido en 3.
+ITEM_IRON_HELMET_DESC,A sturdy iron helmet. Reduces incoming damage by 1.,Un resistente casco de hierro. Reduce el daño recibido en 1.
 ITEM_LEATHER_BOOTS_NAME,Leather Boots,Botas de cuero
 ITEM_LEATHER_BOOTS_DESC,Supple boots that improve agility. Adds 2 dexterity.,Botas flexibles que mejoran la agilidad. Añade 2 de destreza.
 ITEM_WOODEN_SHIELD_NAME,Wooden Shield,Escudo de madera
-ITEM_WOODEN_SHIELD_DESC,A basic wooden shield reinforced with iron bands. Reduces incoming damage by 4.,Un escudo de madera básico reforzado con bandas de hierro. Reduce el daño recibido en 4.
+ITEM_WOODEN_SHIELD_DESC,A basic wooden shield reinforced with iron bands. Reduces incoming damage by 1.,Un escudo de madera básico reforzado con bandas de hierro. Reduce el daño recibido en 1.
 ITEM_AMULET_STRENGTH_NAME,Amulet of Strength,Amuleto de fuerza
 ITEM_AMULET_STRENGTH_DESC,An enchanted amulet that enhances physical power. Adds 2 strength.,Un amuleto encantado que potencia la fuerza física. Añade 2 de fuerza.
 ITEM_SHORTBOW_NAME,Shortbow,Arco corto

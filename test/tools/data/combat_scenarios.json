@@ -11,12 +11,12 @@
   },
   "reference_player": {
     "attributes": {
-      "strength": 11,
-      "dexterity": 11,
-      "charisma": 10,
-      "constitution": 13,
-      "intelligence": 13,
-      "wisdom": 13
+      "strength": 14,
+      "dexterity": 12,
+      "charisma": 9,
+      "constitution": 15,
+      "intelligence": 14,
+      "wisdom": 15
     }
   },
   "variants": {
@@ -46,6 +46,18 @@
     "lair_alerted": {
       "kind": "real",
       "source": {"scene": "telmori_lair_alerted", "option": 0, "outcome": "outcome_default"}
+    },
+    "chain_forest_lair": {
+      "kind": "chain",
+      "steps": ["forest_ambush", "lair_alerted"],
+      "start_items": {"player": {"health_potion": 1}, "companion_mira": {"health_potion": 1}},
+      "between": {"potion_below": 0.5}
+    },
+    "chain_forest_lair_nopot": {
+      "kind": "chain",
+      "steps": ["forest_ambush", "lair_alerted"],
+      "start_items": {},
+      "between": {"potion_below": 0.5}
     },
     "lair_stealth": {
       "kind": "real",

@@ -43,6 +43,7 @@ var _out_dir: String = ""
 var _variant_id: String = ""
 var _write_report: bool = true
 var _armor_override: Variant = null   # null = equipo del juego
+var _skip_reset: bool = false   # cadenas: no reiniciar la sesión entre combates
 
 
 func _ready() -> void:
@@ -75,7 +76,7 @@ func _ready() -> void:
 	var all_ids: Array = (_data.get("scenarios", {}) as Dictionary).keys()
 	all_ids.sort()
 	for scenario_id in all_ids:
-		if wanted == "all" or wanted == String(scenario_id):
+		if (wanted == "all" and not _is_chain(String(scenario_id))) or wanted == String(scenario_id):
 			scenario_ids.append(String(scenario_id))
 	if scenario_ids.is_empty():
 		push_error("[CombatSimRunner] Escenario desconocido: %s" % wanted)
@@ -138,7 +139,11 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 		var scenario_start: int = Time.get_ticks_msec()
 		for i in count:
 			var run_seed: int = seed_base + i
-			var record: Dictionary = await _run_one(scenario_id, i, run_seed, order, frame_limit)
+			var record: Dictionary
+			if _is_chain(scenario_id):
+				record = await _run_chain(scenario_id, i, run_seed, order, frame_limit)
+			else:
+				record = await _run_one(scenario_id, i, run_seed, order, frame_limit)
 			tally["n"] += 1
 			var key: String = String(record["outcome"])
 			if tally.has(key) and key != "cut":
@@ -186,7 +191,8 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 func _run_one(scenario_id: String, index: int, run_seed: int, order: String, frame_limit: int) -> Dictionary:
 	await _reset_session()
 	var scenario: Dictionary = _resolve_scenario(scenario_id)
-	_create_player()
+	if not _skip_reset:
+		_create_player()
 	_register_enemies(scenario["enemies"])
 	if Party.get_party_members().has("companion_mira"):
 		Party.set_default_order("companion_mira", StringName(order))
@@ -233,6 +239,7 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 	var player_stats: Dictionary = {
 		"actions": _sim_player.actions_by_skill.duplicate(),
 		"retries": _sim_player.retries,
+		"potions_in_turn": _sim_player.potions_drunk,
 		"fallbacks": _sim_player.fallbacks_used,
 	}
 	_sim_player.detach()
@@ -264,6 +271,93 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 
 
 # ================================================================ señales
+
+const POTION_ID: String = "health_potion"
+
+
+func _is_chain(scenario_id: String) -> bool:
+	var scenario: Dictionary = (_data.get("scenarios", {}) as Dictionary).get(scenario_id, {})
+	return String(scenario.get("kind", "")) == "chain"
+
+
+func _ally_ids() -> Array[String]:
+	var allies: Array[String] = [PLAYER_ID]
+	for member_id in Party.get_party_members():
+		if not allies.has(String(member_id)):
+			allies.append(String(member_id))
+	return allies
+
+
+func _ally_health_snapshot() -> Dictionary:
+	var snapshot: Dictionary = {}
+	for entity_id in _ally_ids():
+		snapshot[entity_id] = snappedf(Combat.get_hp_ratio(entity_id), 0.01)
+	return snapshot
+
+
+## Cadena de combates SIN reinicio de sesión entre ellos (IA-5b): la salud se arrastra y Mira
+## reaparece con 1 PV (lo hace PartyManager al ganar). Entre combates: estamina al máximo (en
+## partida real pasan escenas narrativas) y poción a quien esté por debajo de `potion_below`.
+## Las pociones del jugador se usan ENTRE combates (no en turno): es una aproximación prudente.
+func _run_chain(chain_id: String, index: int, run_seed: int, order: String, frame_limit: int) -> Dictionary:
+	var chain: Dictionary = (_data["scenarios"] as Dictionary)[chain_id]
+	var steps: Array = chain.get("steps", [])
+	var step_records: Array = []
+	var log_files: Array = []
+	var total_rounds: int = 0
+	var last: Dictionary = {}
+	for step_index in steps.size():
+		var hp_start: Dictionary = {}
+		var potions_used: Array = []
+		if step_index > 0:
+			_skip_reset = true
+			potions_used = await _between_combats(chain)
+			hp_start = _ally_health_snapshot()
+		last = await _run_one(String(steps[step_index]), index, run_seed + step_index * 100000, order, frame_limit)
+		total_rounds += int(last["rounds"])
+		log_files.append_array(last["log_files"])
+		step_records.append({
+			"scenario": String(steps[step_index]), "outcome": String(last["outcome"]),
+			"rounds": int(last["rounds"]), "hp_start": hp_start, "potions_used": potions_used})
+		if step_index == 0:
+			var items: Dictionary = chain.get("start_items", {})
+			for entity_id in items:
+				for item_id in items[entity_id]:
+					Inventory.add_item(String(entity_id), String(item_id), int(items[entity_id][item_id]))
+		if String(last["outcome"]) != "victory" or bool(last["cut"]):
+			break
+	_skip_reset = false
+	var record: Dictionary = last.duplicate()
+	record["scenario"] = chain_id
+	record["rounds"] = total_rounds
+	record["log_files"] = log_files
+	record["chain_steps"] = step_records
+	return record
+
+
+## Lo mismo que hace SceneOrchestrator tras ganar: volver a EXPLORATION. Devuelve quién gastó poción.
+func _between_combats(chain: Dictionary) -> Array:
+	GameLoop.enter_exploration()
+	for i in 3:
+		await get_tree().process_frame
+	var threshold: float = float((chain.get("between", {}) as Dictionary).get("potion_below", 0.5))
+	var used: Array = []
+	for entity_id in _ally_ids():
+		Resources.restore_resource(entity_id, "stamina")
+		if _needs_potion(entity_id, threshold) and Inventory.has_item(entity_id, POTION_ID):
+			Inventory.request_use_item(entity_id, POTION_ID)
+			used.append(entity_id)
+	return used
+
+
+## IA-5c: con `potion_below_hp` en la política del jugador automático (PV absolutos) se bebe por
+## debajo de ese valor; sin él, por la proporción `potion_below` de la cadena (comportamiento de 5b).
+func _needs_potion(entity_id: String, ratio_threshold: float) -> bool:
+	var below_hp: float = float(SimPlayer.load_policy().get("potion_below_hp", 0.0))
+	if below_hp > 0.0:
+		return Resources.get_resource_amount(entity_id, "health") < below_hp
+	return Combat.get_hp_ratio(entity_id) < ratio_threshold
+
 
 func _on_state_changed(new_state: int) -> void:
 	# Lo que haría SceneOrchestrator: la escena de combate existe antes de combat_started.
@@ -301,6 +395,8 @@ func _cut_combat() -> void:
 # ================================================================ preparación
 
 func _reset_session() -> void:
+	if _skip_reset:
+		return
 	SessionReset.apply()
 	GameLoop.current_game_state = GameLoopSystem.GameState.MENU
 	for i in 3:
