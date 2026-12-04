@@ -42,3 +42,43 @@ COMBAT_ORDER_NO_EFFECT_NO_MATCHING_CANDIDATES,No effect: no suitable action.,Sin
 LOG_ATTACK_EVADED,"%s attacks %s, who dodges the blow.","%s ataca a %s, pero esquiva el golpe."
 COMBAT_FEEDBACK_MISS,MISS,FALLO
 COMBAT_FEEDBACK_EVADED,DODGED,ESQUIVA
+COMBAT_HEADER_ROUND,Round %d,Ronda %d
+COMBAT_HEADER_PLAYER_TURN,Round %d · Your turn,Ronda %d · Tu turno
+COMBAT_HEADER_OTHER_TURN,Round %d · %s's turn,Ronda %d · Turno de %s
+COMBAT_OBJECTIVE_DEFEAT,Defeat the enemies (%d),Derrota a los enemigos (%d)
+COMBAT_ORDERS_TITLE,Orders (%s),Órdenes (%s)
+COMBAT_LOG_TITLE,Log (%s),Registro (%s)
+COMBAT_CARD_YOUR_TURN,%s · your turn,%s · tu turno
+COMBAT_BAR_HEALTH,Health,Vida
+COMBAT_BAR_STAMINA,Stamina,Aguante
+COMBAT_STATE_HEALTHY,Unhurt,Ileso
+COMBAT_STATE_HURT,Hurt,Herido
+COMBAT_STATE_BADLY_HURT,Badly hurt,Malherido
+COMBAT_STATE_DEFEATED,Down,Caído
+COMBAT_STATUS_TURNS,%s · %d turn(s),%s · %d turno(s)
+COMBAT_STATUS_BLEEDING,Bleeding,Sangrado
+COMBAT_STATUS_STAGGERED,Staggered,Aturdido
+COMBAT_STATUS_DISARMED,Disarmed,Desarmado
+COMBAT_STATUS_WEAKENED,Weakened,Debilitado
+COMBAT_STATUS_VULNERABLE,Vulnerable,Vulnerable
+COMBAT_STATUS_RESOURCE_DRAIN,Drained,Agotamiento
+COMBAT_STATUS_DAMAGE_REDUCTION,Guard,Guardia
+COMBAT_STATUS_DEFENDING,Guard,Guardia
+COMBAT_STATUS_EVASION,Evasion,Evasión
+COMBAT_STATUS_GUARANTEED_HIT,Focused,Concentrado
+COMBAT_STATUS_RESOURCE_REGEN,Recovering,Recuperación
+COMBAT_STATUS_SHAKEN,Wavering (morale),Flaquea (moral)
+COMBAT_STATUS_BROKEN,Broken (morale),Derrumbado (moral)
+COMBAT_STATUS_OTHER,Altered,Alterado
+COMBAT_STATUS_FLEEING,Fleeing,Huyendo
+COMBAT_ACTION_COST,%s · %d stamina,%s · %d de aguante
+COMBAT_REASON_EMPTY,Empty slot,Hueco vacío
+COMBAT_REASON_NOT_YOUR_TURN,Not your turn,No es tu turno
+COMBAT_REASON_COOLDOWN,Ready in %d round(s),Disponible en %d ronda(s)
+COMBAT_REASON_STAMINA,Not enough stamina (%d),Falta aguante (%d)
+COMBAT_REASON_NO_UNITS,No units left,No te quedan unidades
+COMBAT_REASON_ITEM_USED,You already used an item this turn,Ya has usado un objeto este turno
+COMBAT_REASON_UNAVAILABLE,Not available,No disponible
+COMBAT_SHORT_STAMINA,Stamina,Aguante
+COMBAT_SHORT_USED,Used,Usada
+COMBAT_SHORT_NO_UNITS,No units,Sin uds.

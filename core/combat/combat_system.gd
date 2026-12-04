@@ -1509,6 +1509,27 @@ func apply_buff(entity_id: String, buff_data: Dictionary) -> void:
 
 	EventBus.emit_signal("buff_applied", entity_id, buff_data.get("buff_type", ""), 0.0)
 	
+## Estados activos de `entity_id` para la interfaz (Spike 25c). Solo lectura; la IA no la usa.
+## [{buff_type, turns_left}], uno por tipo; turns_left 0 = sin duración en turnos.
+func get_status_list(entity_id: String) -> Array[Dictionary]:
+	var turns_by_type: Dictionary = {}
+	# Huida pendiente: se resuelve al empezar su siguiente turno. Va la primera para que se vea.
+	if entity_id == PLAYER_ID and _escape_module != null and _escape_module.is_pending():
+		turns_by_type["fleeing"] = 0
+	for buff in _active_buffs.get(entity_id, []):
+		var buff_type: String = String(buff.get("buff_type", ""))
+		if buff_type.is_empty():
+			continue
+		var turns: int = int(buff.get("turns_left", 0)) if buff.get("expires_on", "turn") == "turn" else 0
+		turns_by_type[buff_type] = maxi(turns, int(turns_by_type.get(buff_type, 0)))
+	if entity_id == PLAYER_ID and _defense_module != null and _defense_module.is_active():
+		turns_by_type["defending"] = 1
+	var result: Array[Dictionary] = []
+	for buff_type in turns_by_type:
+		result.append({"buff_type": buff_type, "turns_left": turns_by_type[buff_type]})
+	return result
+
+
 ## Verifica si una entidad tiene un buff activo
 func has_buff(entity_id: String, buff_type: String) -> bool:
 	if not _active_buffs.has(entity_id):

@@ -4,10 +4,8 @@ extends VBoxContainer
 ## CombatOrderSelector — View del selector de orden (IA-3b)
 ##
 ## Botón con la orden activa, una línea de estado y la lista de órdenes hacia el lado. Todo lo
-## que pinta sale de CombatOrderViewModel; no accede a core. CombatArenaPanel la crea, la coloca
-## bajo la ficha del companion y llama a render().
-##
-## Se construye por código porque su sitio depende de qué ficha haya en la columna aliada.
+## que pinta sale de CombatOrderViewModel; no accede a core. CombatArenaPanel la crea dentro de
+## su panel de órdenes (arriba a la derecha) y llama a render().
 
 const SHORTCUT_ACTION: StringName = &"combat_cycle_order"
 
@@ -31,8 +29,9 @@ func _ready() -> void:
 	_button.add_theme_color_override("font_disabled_color", UITokens.COLOR_TEXT_MUTED)
 	_button.pressed.connect(_on_button_pressed)
 
-	# Siempre visible, aunque vacía: así las fichas no saltan al aparecer un aviso.
+	# Solo ocupa sitio cuando hay un aviso (render lo decide).
 	_status = Label.new()
+	_status.visible = false
 	_status.add_theme_font_size_override("font_size", UITokens.FONT_SIZE_SM)
 	_status.add_theme_constant_override("outline_size", UITokens.TEXT_OUTLINE_SIZE)
 	_status.add_theme_color_override("font_outline_color", UITokens.COLOR_TEXT_OUTLINE)
@@ -103,6 +102,7 @@ func _render_status() -> void:
 		key = _vm.notice_key()
 		color = UITokens.COLOR_WARNING
 	_status.text = "" if key.is_empty() else tr(key)
+	_status.visible = not key.is_empty()
 	_status.add_theme_color_override("font_color", color)
 
 
@@ -110,14 +110,14 @@ func _button_tooltip() -> String:
 	var text: String = tr(_vm.order_description_key(_vm.order_id))
 	if not _vm.can_change():
 		return "%s\n%s" % [text, tr(_vm.lock_key())]
-	var shortcut: String = _shortcut_text()
+	var shortcut: String = shortcut_text()
 	if shortcut.is_empty():
 		return text
 	return "%s\n%s" % [text, tr("COMBAT_ORDER_SHORTCUT") % shortcut]
 
 
 ## Tecla configurada en el InputMap, no escrita a mano.
-func _shortcut_text() -> String:
+func shortcut_text() -> String:
 	if not InputMap.has_action(SHORTCUT_ACTION):
 		return ""
 	for event in InputMap.action_get_events(SHORTCUT_ACTION):
@@ -134,10 +134,10 @@ func _on_button_pressed() -> void:
 		return
 	_list.visible = true
 	_list.reset_size()
-	# A la derecha del botón y creciendo hacia arriba, para no meterse en el registro.
+	# A la izquierda del botón y creciendo hacia abajo: el panel está pegado al borde derecho.
 	_list.global_position = Vector2(
-		_button.global_position.x + _button.size.x + UITokens.SPACE_SM,
-		_button.global_position.y + _button.size.y - _list.size.y)
+		_button.global_position.x - _list.size.x - UITokens.SPACE_LG,
+		_button.global_position.y)
 
 
 func _on_entry_pressed(order_id: StringName) -> void:

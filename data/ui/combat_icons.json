@@ -1,0 +1,96 @@
+{
+	"default_skill": "res://ui/design_system/assets/icons/combat/generic.svg",
+	"default_item": "res://ui/design_system/assets/icons/combat/potion.svg",
+	"skills": {
+		"skill.attack.light": "res://ui/design_system/assets/icons/combat/attack_light.svg",
+		"skill.attack.heavy": "res://ui/design_system/assets/icons/combat/attack_heavy.svg",
+		"skill.attack.power_strike": "res://ui/design_system/assets/icons/combat/power_strike.svg",
+		"skill.attack.stunning_blow": "res://ui/design_system/assets/icons/combat/stunning_blow.svg",
+		"skill.attack.bleeding_strike": "res://ui/design_system/assets/icons/combat/bleeding_strike.svg",
+		"skill.attack.reckless_strike": "res://ui/design_system/assets/icons/combat/reckless_strike.svg",
+		"skill.attack.sweep": "res://ui/design_system/assets/icons/combat/sweep.svg",
+		"skill.attack.ranged": "res://ui/design_system/assets/icons/combat/ranged.svg",
+		"skill.attack.throw_rock": "res://ui/design_system/assets/icons/combat/throw.svg",
+		"skill.attack.fireball": "res://ui/design_system/assets/icons/combat/fire.svg",
+		"skill.magic.fireball": "res://ui/design_system/assets/icons/combat/fire.svg",
+		"skill.combat.dodge": "res://ui/design_system/assets/icons/combat/dodge.svg",
+		"skill.combat.defend": "res://ui/design_system/assets/icons/combat/defend.svg",
+		"skill.combat.flee": "res://ui/design_system/assets/icons/combat/flee.svg"
+	},
+	"default_status": {
+		"icon": "res://ui/design_system/assets/icons/combat/generic.svg",
+		"tone": "warn"
+	},
+	"statuses": {
+		"bleeding": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_bleeding.svg",
+			"tone": "danger",
+			"name_key": "COMBAT_STATUS_BLEEDING"
+		},
+		"staggered": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_staggered.svg",
+			"tone": "warn",
+			"name_key": "COMBAT_STATUS_STAGGERED"
+		},
+		"disarmed": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_disarmed.svg",
+			"tone": "warn",
+			"name_key": "COMBAT_STATUS_DISARMED"
+		},
+		"weakened": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_weakened.svg",
+			"tone": "weak",
+			"name_key": "COMBAT_STATUS_WEAKENED"
+		},
+		"vulnerable": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_vulnerable.svg",
+			"tone": "weak",
+			"name_key": "COMBAT_STATUS_VULNERABLE"
+		},
+		"resource_drain": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_drain.svg",
+			"tone": "weak",
+			"name_key": "COMBAT_STATUS_RESOURCE_DRAIN"
+		},
+		"damage_reduction": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_guard.svg",
+			"tone": "guard",
+			"name_key": "COMBAT_STATUS_DAMAGE_REDUCTION"
+		},
+		"defending": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_guard.svg",
+			"tone": "guard",
+			"name_key": "COMBAT_STATUS_DEFENDING"
+		},
+		"evasion": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_evasion.svg",
+			"tone": "guard",
+			"name_key": "COMBAT_STATUS_EVASION"
+		},
+		"guaranteed_hit": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_focus.svg",
+			"tone": "good",
+			"name_key": "COMBAT_STATUS_GUARANTEED_HIT"
+		},
+		"resource_regen": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_regen.svg",
+			"tone": "good",
+			"name_key": "COMBAT_STATUS_RESOURCE_REGEN"
+		},
+		"shaken": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_shaken.svg",
+			"tone": "moral",
+			"name_key": "COMBAT_STATUS_SHAKEN"
+		},
+		"broken": {
+			"icon": "res://ui/design_system/assets/icons/combat/status_broken.svg",
+			"tone": "moral",
+			"name_key": "COMBAT_STATUS_BROKEN"
+		},
+		"fleeing": {
+			"icon": "res://ui/design_system/assets/icons/combat/flee.svg",
+			"tone": "warn",
+			"name_key": "COMBAT_STATUS_FLEEING"
+		}
+	}
+}

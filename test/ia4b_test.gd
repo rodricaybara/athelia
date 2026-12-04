@@ -263,8 +263,9 @@ func _test_f_panel() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	var tokens: Dictionary = panel.get("_tokens")
-	var slots: Dictionary = panel.get("_enemy_slots")
+	var board: CombatBoardView = panel.get("_board")
+	var tokens: Dictionary = board.figures
+	var slots: Dictionary = board.slots
 	var before: Dictionary = {}
 	for entity_id in slots:
 		before[entity_id] = (slots[entity_id] as Control).get_global_rect()

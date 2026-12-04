@@ -317,6 +317,31 @@ const COLOR_TOKEN_FILL_DEFAULT: Color = Color("#5A544A")
 const COLOR_TURN_INDICATOR: Color = Color("#EF9F27")
 
 # ============================================
+# ventana de combate — tablero, fichas, paneles y estados (Spike 25c)
+# ============================================
+## CanvasLayer de la ventana: sobre el HUD de exploración (5), bajo los overlays (10).
+const LAYER_COMBAT: int = 6
+const COLOR_BOARD_FILL: Color = Color("#4A4232")
+const COLOR_BOARD_LINE: Color = Color("#111009", 0.35)
+## Velo sobre la ilustración del encuentro, para que las fichas se lean.
+const COLOR_BOARD_SCRIM: Color = Color("#111009", 0.2)
+const COLOR_FIGURE_PARTY: Color = Color("#3F4F2E")
+const COLOR_FIGURE_ENEMY: Color = Color("#4A2A24")
+const COLOR_FIGURE_HP_ENEMY: Color = Color("#C0504A")
+const COLOR_COMBAT_PANEL: Color = Color("#1A1816", 0.86)
+const COLOR_COMBAT_LOG_PANEL: Color = Color("#1A1816", 0.62)
+const COLOR_ACTION_BG: Color = Color("#4A3B25")
+## Tonos de los estados alterados; data/ui/combat_icons.json dice cuál usa cada estado.
+const STATUS_TONES: Dictionary = {
+	"guard": COLOR_GAUGE_EN_PARTY,
+	"danger": COLOR_DANGER_SOFT,
+	"weak": COLOR_STRESS,
+	"moral": ACCENT_AMBER,
+	"warn": COLOR_WARNING,
+	"good": COLOR_SUCCESS_SOFT,
+}
+
+# ============================================
 # log de combate — grados de resultado de SkillRoller
 # ============================================
 const COLOR_LOG_FUMBLE: Color = Color("#C23B3B")
@@ -376,6 +401,11 @@ const FRAME_CORNER_TEXTURE_PATH: String = "res://ui/design_system/assets/frames/
 # ============================================================
 # UTILIDADES
 # ============================================================
+
+## Color de un tono de estado alterado (STATUS_TONES).
+func status_color(tone: String) -> Color:
+	return STATUS_TONES.get(tone, COLOR_WARNING)
+
 
 ## Crea un StyleBoxFlat con los valores del sistema de diseño
 func make_stylebox(

@@ -42,6 +42,11 @@ const RECOVER_LOG_KEYS: Dictionary = {
 	"health":  "LOG_RECOVER_HEALTH",
 }
 
+## Asalto en curso (Spike 25c).
+var round_number: int = 1
+
+var _status_refresh_queued: bool = false
+
 var combat_tokens: Array[CombatTokenData] = []
 var log_entries: Array[LogEntryData] = []
 
@@ -112,6 +117,11 @@ func _ready() -> void:
 	EventBus.enemy_fled.connect(_on_enemy_fled)
 	EventBus.enemy_morale_changed.connect(_on_enemy_morale_changed)
 
+	# Spike 25c — asalto y estados alterados
+	EventBus.round_started.connect(_on_round_started)
+	EventBus.buff_applied.connect(_on_buff_applied)
+	EventBus.buff_expired.connect(_on_buff_expired)
+
 # ============================================
 # CONSTRUCCIÓN DE FICHAS
 # ============================================
@@ -119,6 +129,7 @@ func _ready() -> void:
 func _on_combat_started(_participants: Array) -> void:
 	combat_tokens.clear()
 	log_entries.clear()
+	round_number = 1
 
 	combat_tokens.append(_build_token(PLAYER_ID, true))
 
@@ -131,7 +142,9 @@ func _on_combat_started(_participants: Array) -> void:
 			combat_tokens.append(_build_token(companion_id, true))
 
 	for enemy_id in GameLoop.get_active_enemies():
-		combat_tokens.append(_build_token(enemy_id, false))
+		var enemy_token: CombatTokenData = _build_token(enemy_id, false)
+		_assign_label(enemy_token)
+		combat_tokens.append(enemy_token)
 
 	# Spike 8, Punto 5 — sincroniza el objetivo actual leyendo el estado
 	# ya resuelto de PlayerCombatController, en vez de depender de que su
@@ -177,6 +190,9 @@ func _build_token(entity_id: String, is_party: bool) -> CombatTokenData:
 	else:
 		data.type_icon = _resolve_type_icon(entity_id)
 
+	data.full_name = _display_name(entity_id)
+	data.hp_state = Combat.get_hp_state(entity_id)
+
 	# Grupo 4 — antes solo se resolvía para party: las fichas enemigas se
 	# quedaban con el Color.WHITE por defecto de CombatTokenData, y un icono
 	# de tipo claro sobre un círculo blanco no se ve.
@@ -212,8 +228,24 @@ func _on_reinforcement_spawned(enemy_id: String, _definition_id: String) -> void
 	await get_tree().process_frame
 	if _find_token(enemy_id):
 		return  # por si se coló por otra vía durante ese frame
-	combat_tokens.append(_build_token(enemy_id, false))
+	var token: CombatTokenData = _build_token(enemy_id, false)
+	_assign_label(token)
+	combat_tokens.append(token)
 	changed.emit("tokens")
+
+
+## Inicial del nombre y número entre los enemigos con la misma inicial: G1, G2, L1…
+## El nombre completo lleva el mismo rótulo para distinguirlos en la tarjeta y el registro.
+func _assign_label(data: CombatTokenData) -> void:
+	if data.full_name.is_empty():
+		return
+	var initial: String = data.full_name.left(1).to_upper()
+	var number: int = 1
+	for token in combat_tokens:
+		if not token.is_party and token.label.left(1) == initial:
+			number += 1
+	data.label = "%s%d" % [initial, number]
+	data.full_name = "%s (%s)" % [data.full_name, data.label]
 
 
 func _initials_for(entity_id: String) -> String:
@@ -305,6 +337,7 @@ func _set_current_turn(entity_id: String) -> void:
 	for token in combat_tokens:
 		token.is_current_turn = not token.has_fled and token.entity_id == entity_id
 	changed.emit("tokens")
+	_queue_status_refresh()  # las duraciones bajan al empezar un turno
 
 
 func _on_target_changed(target_id: String) -> void:
@@ -330,6 +363,78 @@ func request_target(entity_id: String) -> void:
 
 
 # ============================================
+# ASALTO Y ESTADOS (Spike 25c)
+# ============================================
+
+func _on_round_started(number: int) -> void:
+	round_number = number
+	changed.emit("tokens")
+
+
+func enemies_remaining() -> int:
+	var count: int = 0
+	for token in combat_tokens:
+		if not token.is_party and not token.has_fled and not token.is_defeated:
+			count += 1
+	return count
+
+
+func _on_buff_applied(_character_id: String, _buff_type: String, _duration: float) -> void:
+	_queue_status_refresh()
+
+
+func _on_buff_expired(_character_id: String, _buff_type: String) -> void:
+	_queue_status_refresh()
+
+
+## Aplazado: Combat avisa a mitad de una resolución y varios avisos se juntan en uno.
+func _queue_status_refresh() -> void:
+	if _status_refresh_queued:
+		return
+	_status_refresh_queued = true
+	_refresh_statuses.call_deferred()
+
+
+func _refresh_statuses() -> void:
+	_status_refresh_queued = false
+	var did_change: bool = false
+	for token in combat_tokens:
+		var statuses: Array = _statuses_for(token)
+		if _status_signature(statuses) != _status_signature(token.statuses):
+			token.statuses = statuses
+			did_change = true
+	if did_change:
+		changed.emit("tokens")
+
+
+## De un enemigo solo se enseña lo que se ve (condiciones visibles) y su moral.
+func _statuses_for(token: CombatTokenData) -> Array:
+	var result: Array = []
+	if token.is_defeated or token.has_fled:
+		return result
+	var visible: Array[StringName] = Combat.get_visible_conditions(token.entity_id)
+	for state in Combat.get_status_list(token.entity_id):
+		var buff_type: String = state["buff_type"]
+		if not token.is_party and not visible.has(StringName(buff_type)):
+			continue
+		var status: Dictionary = CombatIcons.for_status(buff_type)
+		status["turns"] = state["turns_left"]
+		result.append(status)
+	if not token.morale.is_empty():
+		var morale: Dictionary = CombatIcons.for_status(token.morale)
+		morale["turns"] = 0
+		result.append(morale)
+	return result
+
+
+func _status_signature(statuses: Array) -> String:
+	var signature: String = ""
+	for status in statuses:
+		signature += "%s:%d;" % [status["id"], int(status.get("turns", 0))]
+	return signature
+
+
+# ============================================
 # HUIDA Y MORAL (IA-4b)
 # ============================================
 
@@ -352,6 +457,9 @@ func _on_enemy_morale_changed(enemy_id: String, state: StringName, _details: Dic
 	if token == null or token.is_party or not MORALE_LOG_KEYS.has(state):
 		return
 	_append_log(MORALE_LOG_KEYS[state], [_display_name(enemy_id)], -1)
+	token.morale = "" if state == &"STEADY" else String(state).to_lower()
+	token.statuses = _statuses_for(token)
+	changed.emit("tokens")
 
 # ============================================
 # RECURSOS Y MUERTE
@@ -394,6 +502,12 @@ func _on_resource_changed(entity_id: String, resource_id: String, current: float
 				token.stamina_current = new_value
 				did_change = true
 
+	if resource_id == "health":
+		var state: StringName = Combat.get_hp_state(entity_id)
+		if token.hp_state != state:
+			token.hp_state = state
+			did_change = true
+
 	if did_change:
 		changed.emit("tokens")
 
@@ -408,6 +522,7 @@ func _on_character_died(character_id: String) -> void:
 		token.hp_current = 0
 		token.is_defeated = true
 		token.is_targeted = false
+		token.statuses = []
 		changed.emit("tokens")
 
 
@@ -496,10 +611,12 @@ func _log_self_skill(result: Dictionary) -> void:
 # ============================================
 
 func _on_defense_activated(entity_id: String) -> void:
+	_queue_status_refresh()
 	_append_log("LOG_DEFEND_ACTIVATED", [_display_name(entity_id)], -1)
 
 
 func _on_defense_expired(entity_id: String) -> void:
+	_queue_status_refresh()
 	_append_log("LOG_DEFEND_EXPIRED", [_display_name(entity_id)], -1)
 
 # ============================================
@@ -507,14 +624,17 @@ func _on_defense_expired(entity_id: String) -> void:
 # ============================================
 
 func _on_escape_attempted(entity_id: String, threshold: int) -> void:
+	_queue_status_refresh()
 	_append_log("LOG_FLEE_ATTEMPTED", [_display_name(entity_id), threshold], -1)
 
 
 func _on_escape_succeeded(entity_id: String) -> void:
+	_queue_status_refresh()
 	_append_log("LOG_FLEE_SUCCEEDED", [_display_name(entity_id)], -1)
 
 
 func _on_escape_failed(entity_id: String, current: int, required: int) -> void:
+	_queue_status_refresh()
 	_append_log("LOG_FLEE_FAILED", [_display_name(entity_id), current, required], -1)
 
 # ============================================
@@ -533,6 +653,9 @@ func _append_log(text_key: String, format_args: Array, grade: int) -> void:
 func _display_name(entity_id: String) -> String:
 	if entity_id.is_empty():
 		return "?"
+	var token: CombatTokenData = _find_token(entity_id)
+	if token != null and not token.full_name.is_empty():
+		return token.full_name
 	var state: CharacterState = Characters.get_character_state(entity_id)
 	if not state:
 		return entity_id
@@ -564,4 +687,5 @@ func _on_combat_ended(_result: String) -> void:
 	combat_tokens.clear()
 	log_entries.clear()
 	background_texture = null
+	round_number = 1
 	changed.emit("combat_ended")

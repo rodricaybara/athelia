@@ -22,5 +22,15 @@ var is_current_turn: bool = false
 var is_targeted: bool = false
 ## IA-4b — Ha huido (enemy_fled): la View oculta la ficha y conserva su hueco.
 var has_fled: bool = false
+
+## Spike 25c — rótulo corto de la ficha ("G1"; vacío = iniciales) y nombre para tarjeta y registro.
+var label: String = ""
+var full_name: String = ""
+## Estado aparente de salud (healthy / hurt / badly_hurt); lo único que se dice de un enemigo.
+var hp_state: StringName = &""
+## "" / "shaken" / "broken"
+var morale: String = ""
+## [{id, icon: Texture2D, tone, name_key, turns}] — turns 0 = sin duración que mostrar.
+var statuses: Array = []
 ## Spike 25b — Caído (0 PV): la View atenúa la ficha.
 var is_defeated: bool = false
