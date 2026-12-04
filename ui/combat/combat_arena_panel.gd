@@ -9,6 +9,16 @@ class_name CombatArenaPanel
 ## jugador (vía _vm.action_menu, el CombatHudViewModel existente sin
 ## tocar). Mismo contrato MVVM de siempre — esta View no accede a
 ## sistemas core: los botones delegan en PlayerCombatController.
+##
+## Contrato de la vista de arena (Spike 25b), el que cumplirá cualquier sustituta:
+##   razón "tokens"             → sincronizar fichas
+##   anchor_for(id)             → punto de pantalla sobre el combatiente
+##   show_event(kind, id, data) → número o aviso flotante
+##   combatant_clicked(id)      → el jugador ha pulsado una ficha
+
+signal combatant_clicked(entity_id: String)
+
+const DamageNumberScene: PackedScene = preload("res://ui/damage_number.tscn")
 
 const SLOT_ORDER: Array[String] = [
 	"attack_1", "attack_2", "attack_3",
@@ -58,6 +68,7 @@ func _ready() -> void:
 	_vm.name = "ViewModel"
 	add_child(_vm)
 	_vm.changed.connect(_on_vm_changed)
+	combatant_clicked.connect(_vm.request_target)
 	_render_background()  # estado inicial: sin imagen, fondo sólido desde UITokens
 	# action_menu es un ViewModel hijo con su PROPIA señal changed,
 	# independiente de _vm.changed — sin esto, "slots"/"resources"
@@ -94,11 +105,6 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
-	# combat_system.gd necesita esto para _spawn_damage_number() — sin
-	# asignar, nunca sabe dónde instanciar el número flotante.
-	var combat: Node = get_node_or_null("/root/Combat")
-	if combat:
-		combat.damage_numbers_parent = damage_numbers
 
 
 # ============================================
@@ -112,6 +118,9 @@ func _on_vm_changed(reason: String) -> void:
 			_render_order_selector()
 		"log_entry":
 			_render_new_log_entry()
+		"feedback":
+			var feedback: Dictionary = _vm.last_feedback
+			show_event(feedback["kind"], feedback["entity_id"], feedback["data"])
 		"background":
 			_render_background()
 		"order":
@@ -221,10 +230,7 @@ func _instantiate_token(data: CombatTokenData) -> UICombatToken:
 		slot.add_child(token)
 		enemy_column.add_child(slot)
 		_enemy_slots[data.entity_id] = slot
-	# combat_system.gd localiza el nodo visual de una entidad por grupo
-	# (_get_entity_damage_number_position, VFX de buffs) — sin esto, los
-	# números de daño nunca encuentran dónde aparecer sobre la ficha.
-	token.add_to_group(data.entity_id)
+	token.pressed.connect(combatant_clicked.emit.bind(data.entity_id))
 	return token
 
 
@@ -242,6 +248,39 @@ func _apply_token_data(token: UICombatToken, data: CombatTokenData) -> void:
 	token.is_targeted = data.is_targeted
 	# IA-4b — el huido se oculta; en los enemigos el envoltorio conserva el hueco.
 	token.visible = not data.has_fled
+	token.modulate = UITokens.COLOR_TOKEN_DEFEATED if data.is_defeated else Color.WHITE
+
+
+# ============================================
+# NÚMEROS Y AVISOS FLOTANTES (Spike 25b)
+# ============================================
+
+## Punto de pantalla centrado sobre la ficha, o Vector2.ZERO si no hay ficha.
+func anchor_for(entity_id: String) -> Vector2:
+	var token: UICombatToken = _tokens.get(entity_id)
+	if token == null:
+		return Vector2.ZERO
+	var rect: Rect2 = token.get_global_rect()
+	return Vector2(rect.get_center().x, rect.position.y - UITokens.SPACE_SM)
+
+
+func show_event(kind: StringName, entity_id: String, data: Dictionary) -> void:
+	var anchor: Vector2 = anchor_for(entity_id)
+	if anchor == Vector2.ZERO:
+		return
+	var number: DamageNumber = DamageNumberScene.instantiate()
+	damage_numbers.add_child(number)
+	var spawn_position: Vector2 = anchor - Vector2(number.size.x / 2.0, 0.0)
+	match kind:
+		&"damage":
+			number.setup(float(data.get("amount", 0.0)), spawn_position, bool(data.get("critical", false)))
+		&"miss":
+			number.setup(0.0, spawn_position, false, false, true)
+		&"evaded":
+			number.setup(0.0, spawn_position, false, false, true, "COMBAT_FEEDBACK_EVADED")
+		_:
+			push_warning("[CombatArenaPanel] Hecho desconocido: %s" % kind)
+			number.queue_free()
 
 
 # ============================================

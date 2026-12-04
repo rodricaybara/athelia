@@ -19,16 +19,10 @@ const ANIMATION_DURATION: float = 0.8
 ## Altura que sube el número
 const FLOAT_HEIGHT: float = 60.0
 
-## Colores por tipo de daño
-const COLOR_NORMAL: Color = Color.WHITE
-const COLOR_CRITICAL: Color = Color(1.0, 0.3, 0.3)  # Rojo brillante
-const COLOR_HEAL: Color = Color(0.3, 1.0, 0.3)      # Verde
-const COLOR_MISS: Color = Color(0.356, 0.69, 0.354, 1.0)      # Gris
+## Spike 25b — desvío lateral cíclico: la interfaz no consume ningún RNG.
+const SIDE_OFFSETS: Array[float] = [-16.0, 8.0, -8.0, 16.0, 0.0]
 
-## Tamaños de fuente
-const FONT_SIZE_NORMAL: int = 24
-const FONT_SIZE_CRITICAL: int = 36
-const FONT_SIZE_MISS: int = 20
+static var _offset_index: int = 0
 
 
 # ============================================
@@ -36,35 +30,35 @@ const FONT_SIZE_MISS: int = 20
 # ============================================
 
 ## Configura el damage number antes de mostrarlo
-func setup(damage: float, spawn_pos: Vector2, is_critical: bool = false, is_heal: bool = false, is_miss: bool = false) -> void:
+func setup(damage: float, spawn_pos: Vector2, is_critical: bool = false, is_heal: bool = false, is_miss: bool = false, miss_key: String = "COMBAT_FEEDBACK_MISS") -> void:
 	# Posición inicial
 	global_position = spawn_pos
 	
 	# Configurar texto
 	if is_miss:
-		text = "MISS"
-		modulate = COLOR_MISS
-		add_theme_font_size_override("font_size", FONT_SIZE_MISS)
+		text = tr(miss_key)
+		modulate = UITokens.COLOR_DAMAGE_MISS
+		add_theme_font_size_override("font_size", UITokens.FONT_SIZE_DAMAGE_MISS)
 	elif is_heal:
 		text = "+%.0f" % damage
-		modulate = COLOR_HEAL
-		add_theme_font_size_override("font_size", FONT_SIZE_NORMAL)
+		modulate = UITokens.COLOR_DAMAGE_HEAL
+		add_theme_font_size_override("font_size", UITokens.FONT_SIZE_DAMAGE)
 	elif is_critical:
 		text = "%.0f!" % damage
-		modulate = COLOR_CRITICAL
-		add_theme_font_size_override("font_size", FONT_SIZE_CRITICAL)
+		modulate = UITokens.COLOR_DAMAGE_CRITICAL
+		add_theme_font_size_override("font_size", UITokens.FONT_SIZE_DAMAGE_CRITICAL)
 	else:
 		text = "%.0f" % damage
-		modulate = COLOR_NORMAL
-		add_theme_font_size_override("font_size", FONT_SIZE_NORMAL)
+		modulate = UITokens.COLOR_DAMAGE_NORMAL
+		add_theme_font_size_override("font_size", UITokens.FONT_SIZE_DAMAGE)
 	
 	# Centrar el texto
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	
 	# Outline para mejor visibilidad
-	add_theme_color_override("font_outline_color", Color.BLACK)
-	add_theme_constant_override("outline_size", 2)
+	add_theme_color_override("font_outline_color", UITokens.COLOR_TEXT_OUTLINE)
+	add_theme_constant_override("outline_size", UITokens.TEXT_OUTLINE_SIZE)
 	
 	# Iniciar animación
 	_animate()
@@ -91,12 +85,13 @@ func _animate() -> void:
 		ANIMATION_DURATION * 0.6
 	).set_ease(Tween.EASE_IN).set_delay(ANIMATION_DURATION * 0.4)
 	
-	# Pequeño movimiento lateral aleatorio para variedad
-	var random_x = randf_range(-20, 20)
+	# Pequeño movimiento lateral para que no se solapen
+	var side_offset: float = SIDE_OFFSETS[_offset_index]
+	_offset_index = (_offset_index + 1) % SIDE_OFFSETS.size()
 	tween.tween_property(
 		self,
 		"position:x",
-		position.x + random_x,
+		position.x + side_offset,
 		ANIMATION_DURATION
 	).set_ease(Tween.EASE_OUT)
 	
@@ -107,14 +102,3 @@ func _animate() -> void:
 ## Callback cuando termina la animación
 func _on_animation_finished() -> void:
 	queue_free()
-
-
-# ============================================
-# FACTORY METHOD (opcional)
-# ============================================
-
-## Crea una instancia configurada (uso estático)
-static func create(damage: float, spawn_pos: Vector2, is_critical: bool = false, is_heal: bool = false, is_miss: bool = false) -> DamageNumber:
-	var instance = DamageNumber.new()
-	instance.setup(damage, spawn_pos, is_critical, is_heal, is_miss)
-	return instance

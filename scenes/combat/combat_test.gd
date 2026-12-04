@@ -52,7 +52,6 @@ var _enemy_bars: Dictionary = {}
 var _companion_bars: Dictionary = {}
 
 # Damage number label
-@onready var damage_numbers_parent = $DamageNumbers
 
 # ============================================
 # INICIALIZACIÓN
@@ -91,9 +90,6 @@ func _ready():
 	print("✓ PlayerCombatController exists: %s" % (controller != null))
 	
 	print("=".repeat(60) + "\n")
-	
-	# Damage Labels
-	Combat.damage_numbers_parent = damage_numbers_parent
 	
 	# Inicializar entidades usando los IDs reales de GameLoop
 	_initialize_player()

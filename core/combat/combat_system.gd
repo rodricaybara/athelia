@@ -36,9 +36,6 @@ extends Node
 ## Se guarda aquí para usarlo en el callback de SkillSystem
 var _pending_skill_context: Dictionary = {}
 
-## Scene de números de daño (FASE B.2)
-const DamageNumberScene = preload("res://ui/damage_number.tscn")
-
 # ============================================
 # ESTADO INTERNO
 # ============================================
@@ -82,9 +79,6 @@ var _fled: Dictionary = {}
 ## línea en cada consulta de candidatas.
 var _noted: Dictionary = {}
 
-## Nodo padre para damage numbers (configurado externamente)
-@export var damage_numbers_parent: Control
-
 # ============================================
 # REFERENCIAS A SISTEMAS
 # ============================================
@@ -102,19 +96,8 @@ func _ready():
 	_escape_module = EscapeModule.new()
 	
 	# Bridge señales de módulos → EventBus
-	_defense_module.defense_activated.connect(func(): 
-		EventBus.emit_signal("defense_activated", PLAYER_ID)
-		var anim = _get_animation_controller(PLAYER_ID)
-		if anim:
-			anim.play_defend()
-			anim.start_defend_effect()
-	)
-	_defense_module.defense_expired.connect(func(): 
-		EventBus.emit_signal("defense_expired", PLAYER_ID)
-		var anim = _get_animation_controller(PLAYER_ID)
-		if anim:
-			anim.stop_defend_effect()
-	)
+	_defense_module.defense_activated.connect(func(): EventBus.emit_signal("defense_activated", PLAYER_ID))
+	_defense_module.defense_expired.connect(func(): EventBus.emit_signal("defense_expired", PLAYER_ID))
 	_defense_module.damage_absorbed.connect(func(st, hp, _ov): EventBus.emit_signal("damage_absorbed", PLAYER_ID, st, hp))
 	_escape_module.escape_attempted.connect(func(thr): EventBus.emit_signal("escape_attempted", PLAYER_ID, thr))
 	_escape_module.escape_success.connect(func(): EventBus.emit_signal("escape_succeeded", PLAYER_ID))
@@ -127,8 +110,6 @@ func _ready():
 		EventBus.character_died.connect(_on_character_death)
 		EventBus.defend_requested.connect(_on_defend_requested)
 		EventBus.flee_requested.connect(_on_flee_requested)
-		EventBus.buff_applied.connect(_on_buff_applied_vfx)
-		EventBus.buff_expired.connect(_on_buff_expired_vfx)
 		EventBus.enemy_turn_started.connect(_on_enemy_turn_started)
 		EventBus.companion_turn_started.connect(_on_companion_turn_started)
 		EventBus.combat_ended.connect(_on_combat_ended)
@@ -408,8 +389,6 @@ func _on_skill_used(entity_id: String, skill_id: String):
 	var result: Dictionary = {}
 	
 	if roll_result.success:
-		_play_skill_animation(entity_id, skill_id)
-		
 		var is_critical = (roll_result.result == SkillRoller.RollResult.CRITICAL)
 		# Spike 2: grado SPECIAL — cuenta como éxito (ver SkillRoller._is_success())
 		# pero con su propio multiplicador de daño, menor que el de crítico.
@@ -420,7 +399,8 @@ func _on_skill_used(entity_id: String, skill_id: String):
 		if result.get("success", false) and result.get("damage", 0) > 0:
 			var damage = result.get("damage", 0.0)
 			var is_crit = result.get("critical", false)
-			_apply_damage_by_target_type(entity_id, target_id, skill_def, damage, is_crit)
+			# Daño realmente aplicado a cada objetivo (lo lee el registro de la interfaz).
+			result["hits"] = _apply_damage_by_target_type(entity_id, target_id, skill_def, damage, is_crit)
 			
 		if not target_id.is_empty():
 			var target_hp: float = Resources.get_resource_amount(target_id, "health")
@@ -439,7 +419,7 @@ func _on_skill_used(entity_id: String, skill_id: String):
 			"roll_result": roll_result,
 			"fumble": (roll_result.result == SkillRoller.RollResult.FUMBLE)
 		}
-		_spawn_damage_number(target_id, 0, false, true)
+		_emit_feedback(&"miss", target_id)
 		
 		if result.fumble:
 			print("[CombatSystem] ⚠️ FUMBLE!")
@@ -588,7 +568,7 @@ func _apply_damage_by_target_type(
 	skill_def: SkillDefinition,
 	damage: float,
 	is_critical: bool
-) -> void:
+) -> Array:
 	# IA-0c — el conjunto de objetivos alcanzados lo decide _get_hit_targets(), el mismo
 	# que usan las estimaciones.
 	var hit: Dictionary = _get_hit_targets(attacker_id, target_id, skill_def)
@@ -608,28 +588,29 @@ func _apply_damage_by_target_type(
 			# Fallback seguro: comportamiento SINGLE
 			push_warning("[CombatSystem] Unknown target_type '%s' for skill, falling back to SINGLE" % skill_def.target_type)
 
+	var hits: Array = []
 	for hit_id in hit_targets:
-		_apply_damage(hit_id, damage, is_critical, attacker_id)
+		var hit_data: Dictionary = _apply_damage(hit_id, damage, is_critical, attacker_id)
+		if not hit_data.is_empty():
+			hits.append(hit_data)
+	return hits
 
 
 ## Aplica daño a una entidad
 ## attacker_id: quién está atacando (necesario para evasión)
-func _apply_damage(target_id: String, damage: float, is_critical: bool = false, attacker_id: String = "") -> void:
+## Devuelve {target, damage, evaded}, o {} si el objetivo ya estaba a 0 PV.
+func _apply_damage(target_id: String, damage: float, is_critical: bool = false, attacker_id: String = "") -> Dictionary:
 	# No aplicar daño a entidades ya a 0 HP (evita spam de _incapacitate_player)
 	if Resources.get_resource_amount(target_id, "health") <= 0:
 		print("[CombatSystem] %s already at 0 HP — damage ignored" % target_id)
-		return	
+		return {}
 	# --- PRIORIDAD 1: EVASIÓN (solo jugador, solo un uso) ---
 	if target_id == PLAYER_ID and has_buff(PLAYER_ID, "evasion"):
 		consume_buff(PLAYER_ID, "evasion")
 		EventBus.emit_signal("evasion_triggered", PLAYER_ID)
-		_spawn_damage_number(PLAYER_ID, 0, false, true)
-		# Detener efecto visual de evasión
-		var anim = _get_animation_controller(PLAYER_ID)
-		if anim:
-			anim.stop_evasion_effect()
+		_emit_feedback(&"evaded", PLAYER_ID)
 		print("[CombatSystem] 🤸 Attack EVADED! (attacker: %s)" % attacker_id)
-		return
+		return {"target": target_id, "damage": 0.0, "evaded": true}
 	
 	# --- ARMADURA Y BUFFS NUMÉRICOS ---
 	# IA-0c — fórmula única: _mitigate_damage() (la usan también las estimaciones).
@@ -647,15 +628,12 @@ func _apply_damage(target_id: String, damage: float, is_critical: bool = false, 
 		# --- PRIORIDAD 3: DAÑO NORMAL ---
 		Resources.add_resource(target_id, "health", -damage_after_armor)
 	
-	# Animación de hit
-	_play_hit_animation(target_id)
-	
 	var current_hp = Resources.get_resource_amount(target_id, "health")
 	var applied_damage: float = float(final_damage) if (target_id == PLAYER_ID and _defense_module.is_active()) else damage_after_armor
 	
 	print("[CombatSystem] %s took %.1f damage (HP: %.1f)" % [target_id, applied_damage, current_hp])
 	
-	_spawn_damage_number(target_id, applied_damage, is_critical, false)
+	_emit_feedback(&"damage", target_id, {"amount": applied_damage, "critical": is_critical})
 	
 	if not attacker_id.is_empty():
 		_last_attacker[target_id] = attacker_id
@@ -663,6 +641,7 @@ func _apply_damage(target_id: String, damage: float, is_critical: bool = false, 
 	
 	if current_hp <= 0:
 		EventBus.emit_signal("character_died", target_id)
+	return {"target": target_id, "damage": applied_damage, "evaded": false}
 
 # ============================================
 # FÓRMULA DE DAÑO Y ESTIMACIONES (IA-0c)
@@ -1026,11 +1005,6 @@ func _resolve_self_skill(entity_id: String, skill_def: SkillDefinition) -> void:
 
 			_:
 				push_warning("[CombatSystem] Efecto '%s' no soportado en una skill SELF (%s)" % [effect.get("type"), skill_def.id])
-
-	if defended:
-		var anim = _get_animation_controller(entity_id)
-		if anim and anim.has_method("play_defend"):
-			anim.play_defend()
 
 	_pending_skill_context.clear()
 	var result: Dictionary = {
@@ -1485,17 +1459,6 @@ func _candidate_before(a: Dictionary, b: Dictionary) -> bool:
 func _on_character_death(character_id: String) -> void:
 	print("[CombatSystem] 💀 Character died callback: %s" % character_id)
 	
-	# Reproducir animación de muerte
-	var entity_node = get_tree().get_first_node_in_group(character_id)
-	if entity_node:
-		var anim_controller = entity_node.get_node_or_null("AnimationController")
-		if anim_controller and anim_controller.has_method("play_death"):
-			anim_controller.play_death()
-			print("[CombatSystem] ☠️ Death animation played for %s" % character_id)
-		else:
-			# Fallback visual
-			entity_node.modulate = Color(0.5, 0.5, 0.5, 0.5)
-	
 	# Evento legacy para compatibilidad (UI, logros, etc.)
 	if character_id != PLAYER_ID:
 		EventBus.emit_signal("enemy_defeated", character_id)
@@ -1508,18 +1471,11 @@ func _on_character_death(character_id: String) -> void:
 ## Procesa la habilidad dodge: aplica buffs de evasión y golpe garantizado
 func _process_dodge(entity_id: String, skill_def: SkillDefinition) -> void:
 	print("[CombatSystem] 🤸 Processing dodge for %s" % entity_id)
-	_play_skill_animation(entity_id, "skill.combat.dodge")
-	
 	for effect in skill_def.effects:
 		if effect.get("type") == "BUFF":
 			var buff_type = effect.get("buff_type", "")
 			apply_buff(entity_id, _build_buff(effect, entity_id))
 			print("[CombatSystem] 🤸 Buff applied: %s" % buff_type)
-			# Iniciar efecto visual persistente para evasión
-			if buff_type == "evasion":
-				var anim = _get_animation_controller(entity_id)
-				if anim:
-					anim.start_evasion_effect()
 
 
 # ============================================
@@ -1650,7 +1606,7 @@ func _process_resource_ticks(entity_id: String) -> void:
 				print("[CombatSystem] 🩸 bleeding tick: %s −%.1f HP" % [entity_id, value])
 				EventBus.emit_signal("character_damaged", entity_id, value,
 					Resources.get_resource_amount(entity_id, "health"))
-				_spawn_damage_number(entity_id, value, false, false)
+				_emit_feedback(&"damage", entity_id, {"amount": value, "critical": false})
 				_check_death_after_tick(entity_id)
 
 			"resource_regen":
@@ -1676,102 +1632,13 @@ func _process_resource_ticks(entity_id: String) -> void:
 					_check_death_after_tick(entity_id)
 
 # ============================================
-# ANIMACIONES (FASE B.1)
+# HECHOS PARA LA PRESENTACIÓN
 # ============================================
 
-## Reproduce la animación de una skill
-func _play_skill_animation(entity_id: String, skill_id: String) -> void:
-	var entity_node = get_tree().get_first_node_in_group(entity_id)
-	
-	if not entity_node:
-		return
-	
-	# Buscar AnimationController
-	var anim_controller = entity_node.get_node_or_null("AnimationController")
-	
-	if not anim_controller:
-		return
-	
-	# Reproducir animación según skill
-	match skill_id:
-		"skill.attack.light":
-			anim_controller.play_attack_light()
-		
-		"skill.attack.heavy":
-			anim_controller.play_attack_heavy()
-		
-		"skill.combat.dodge":
-			anim_controller.play_dodge()
-		
-		"skill.combat.defend":
-			if anim_controller.has_method("play_defend"):
-				anim_controller.play_defend()
-			else:
-				anim_controller.play_dodge()  # Fallback visual
-		
-		"skill.enemy.basic_attack":
-			anim_controller.play_attack_light()
-		
-		_:
-			anim_controller.play_attack_light()
-
-
-## Reproduce animación de recibir daño
-func _play_hit_animation(entity_id: String) -> void:
-	var entity_node = get_tree().get_first_node_in_group(entity_id)
-	
-	if not entity_node:
-		return
-	
-	var anim_controller = entity_node.get_node_or_null("AnimationController")
-	
-	if not anim_controller:
-		return
-	
-	anim_controller.play_hit_reaction()
-
-
-# ============================================
-# VFX (FASE B.2)
-# ============================================
-
-## Spawn de número de daño
-func _spawn_damage_number(entity_id: String, damage: float, is_critical: bool, is_miss: bool) -> void:
-	if not damage_numbers_parent:
-		return
-	
-	var position = _get_entity_damage_number_position(entity_id)
-	if position == Vector2.ZERO:
-		return
-	
-	var damage_number = DamageNumberScene.instantiate()
-	damage_numbers_parent.add_child(damage_number)
-	
-	# ✅ CORRECTO - Usar setup() con todos los parámetros
-	damage_number.setup(damage, position, is_critical, false, is_miss)
-
-
-## Obtiene la posición para mostrar damage number
-func _get_entity_damage_number_position(entity_id: String) -> Vector2:
-	var entity_node: Node = get_tree().get_first_node_in_group(entity_id)
-
-	# Ficha de la arena nueva (UICombatToken, Control) — ya está en
-	# espacio de pantalla, sin conversión de canvas.
-	if entity_node is Control:
-		var control: Control = entity_node as Control
-		return control.get_global_rect().position + Vector2(control.size.x / 2.0, -10.0)
-
-	# Nodo visual antiguo (Node2D, combat_test.tscn) — conversión de
-	# posición de mundo a pantalla, como siempre.
-	if entity_node is Node2D:
-		var canvas: CanvasItem = entity_node as CanvasItem
-		if canvas:
-			return entity_node.get_global_transform_with_canvas().origin + Vector2(0, -40)
-
-	# Fallback hardcodeado para entidades sin nodo visual
-	match entity_id:
-		"player":  return Vector2(300, 450)
-		_:         return Vector2.ZERO
+## Combat no sabe dónde ni cómo se dibuja un combatiente: emite el hecho y la vista de arena,
+## si la hay, decide qué mostrar. kind: &"damage" {amount, critical}, &"miss", &"evaded".
+func _emit_feedback(kind: StringName, entity_id: String, data: Dictionary = {}) -> void:
+	EventBus.combat_feedback.emit(kind, entity_id, data)
 
 
 # ============================================
@@ -1791,38 +1658,3 @@ func _check_death_after_tick(entity_id: String) -> void:
 	if hp <= 0:
 		print("[CombatSystem] 💀 %s died from resource tick" % entity_id)
 		EventBus.emit_signal("character_died", entity_id)
-		
-# ============================================
-# VFX DE BUFFS
-# ============================================
-
-## Callback: buff aplicado → activar efecto visual persistente
-func _on_buff_applied_vfx(entity_id: String, buff_type: String, _duration: float) -> void:
-	var anim = _get_animation_controller(entity_id)
-	if not anim:
-		return
-	match buff_type:
-		"evasion":
-			anim.start_evasion_effect()
-		"defending":
-			anim.start_defend_effect()
-
-
-## Callback: buff expirado → detener efecto visual persistente
-func _on_buff_expired_vfx(entity_id: String, buff_type: String) -> void:
-	var anim = _get_animation_controller(entity_id)
-	if not anim:
-		return
-	match buff_type:
-		"evasion":
-			anim.stop_evasion_effect()
-		"defending":
-			anim.stop_defend_effect()
-
-
-## Obtiene el AnimationController de una entidad por su group
-func _get_animation_controller(entity_id: String) -> EntityAnimationController:
-	var entity_node = get_tree().get_first_node_in_group(entity_id)
-	if not entity_node:
-		return null
-	return entity_node.get_node_or_null("AnimationController") as EntityAnimationController

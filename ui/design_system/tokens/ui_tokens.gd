@@ -125,6 +125,16 @@ const COLOR_STAMINA_BG  := Color("#1E2D10")
 const COLOR_GOLD        := Color("#C9A96E")
 const COLOR_GOLD_BG     := Color("#3D3018")
 
+# Spike 25b — números flotantes y ficha caída en combate
+const COLOR_DAMAGE_NORMAL   := Color.WHITE
+const COLOR_DAMAGE_CRITICAL := Color(1.0, 0.3, 0.3)
+const COLOR_DAMAGE_HEAL     := Color(0.3, 1.0, 0.3)
+const COLOR_DAMAGE_MISS     := Color(0.356, 0.69, 0.354)
+const COLOR_TOKEN_DEFEATED  := Color(0.5, 0.5, 0.5, 0.5)
+const FONT_SIZE_DAMAGE          := 24
+const FONT_SIZE_DAMAGE_CRITICAL := 36
+const FONT_SIZE_DAMAGE_MISS     := 20
+
 ## Estrés
 const COLOR_STRESS      := Color("#7A4A9B")
 const COLOR_STRESS_BG   := Color("#251530")

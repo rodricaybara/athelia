@@ -39,3 +39,6 @@ COMBAT_ORDER_NO_EFFECT_NO_ATTACKER,No effect: nobody has attacked you.,Sin efect
 COMBAT_ORDER_NO_EFFECT_ATTACKER_NOT_VALID,No effect: your attacker is not a target.,Sin efecto: tu atacante no es objetivo.
 COMBAT_ORDER_NO_EFFECT_NO_TARGETS,No effect: no valid targets.,Sin efecto: no hay objetivos.
 COMBAT_ORDER_NO_EFFECT_NO_MATCHING_CANDIDATES,No effect: no suitable action.,Sin efecto: ninguna acción encaja.
+LOG_ATTACK_EVADED,"%s attacks %s, who dodges the blow.","%s ataca a %s, pero esquiva el golpe."
+COMBAT_FEEDBACK_MISS,MISS,FALLO
+COMBAT_FEEDBACK_EVADED,DODGED,ESQUIVA

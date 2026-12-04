@@ -158,6 +158,9 @@ signal combat_action_completed(result: Dictionary)
 signal player_action_completed(result: Dictionary)
 signal combat_action_failed(actor_id: String, reason: String, request_id: int)
 signal combat_action_executed(actor_id: String, skill_id: String, target_id: String, result: Dictionary)
+## Spike 25b — Hecho visible de un combatiente, para la vista de arena (si la hay).
+## kind: &"damage" {amount: float, critical: bool}, &"miss", &"evaded".
+signal combat_feedback(kind: StringName, entity_id: String, data: Dictionary)
 ## IA-1c — Combat la emite al EMPEZAR a ejecutar una petición (jugador o IA), antes de cobrar
 ## nada. Lleva el action_data completo (con request_id). El registrador de telemetría la usa
 ## en lugar de combat_action_requested, que GameLoop ejecuta de forma síncrona antes de que

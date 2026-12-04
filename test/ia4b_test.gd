@@ -283,9 +283,6 @@ func _test_f_panel() -> void:
 	vm.changed.emit("tokens")
 	_check(not (tokens[E1] as Control).visible, "un refresco posterior no la hace visible")
 
-	var combat_parent: Node = panel.get("damage_numbers")
-	if Combat.damage_numbers_parent == combat_parent:
-		Combat.damage_numbers_parent = null
 	panel.free()
 
 

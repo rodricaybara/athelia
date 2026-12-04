@@ -12,6 +12,7 @@ extends Node
 ## Razones de changed():
 ##   "tokens"       → refrescar fichas (HP/EN/turno/objetivo)
 ##   "log_entry"    → una línea nueva en log_entries (la View hace append)
+##   "feedback"     → número o aviso flotante en last_feedback (Spike 25b)
 ##   "background"   → fondo del encuentro resuelto (Grupo 4)
 ##   "combat_ended" → limpiar arena
 
@@ -43,6 +44,9 @@ const RECOVER_LOG_KEYS: Dictionary = {
 
 var combat_tokens: Array[CombatTokenData] = []
 var log_entries: Array[LogEntryData] = []
+
+## Último hecho visible recibido: {kind, entity_id, data}. La View lo lee al oír "feedback".
+var last_feedback: Dictionary = {}
 
 ## Menú de 8 acciones del jugador — sin cambios respecto a la pantalla actual.
 var action_menu: CombatHudViewModel = null
@@ -92,6 +96,8 @@ func _ready() -> void:
 
 	# STAGGERED / DISARMED / DODGE / skills SELF de IA — casos sin roll, solo por aquí.
 	EventBus.combat_action_completed.connect(_on_combat_action_completed)
+
+	EventBus.combat_feedback.connect(_on_combat_feedback)
 
 	# DEFEND del jugador — camino propio, nunca pasa por combat_action_*
 	EventBus.defense_activated.connect(_on_defense_activated)
@@ -161,6 +167,7 @@ func _build_token(entity_id: String, is_party: bool) -> CombatTokenData:
 	var hp_state: ResourceState = Resources.get_resource_state(entity_id, "health")
 	data.hp_current = int(hp_state.current) if hp_state else 0
 	data.hp_max = int(AttributeResolver.resolve(entity_id, "health_max"))
+	data.is_defeated = hp_state != null and hp_state.current <= 0.0
 
 	if is_party:
 		var en_state: ResourceState = Resources.get_resource_state(entity_id, "stamina")
@@ -307,6 +314,22 @@ func _on_target_changed(target_id: String) -> void:
 	changed.emit("tokens")
 
 # ============================================
+# HECHOS VISIBLES Y CLIC EN FICHA (Spike 25b)
+# ============================================
+
+func _on_combat_feedback(kind: StringName, entity_id: String, data: Dictionary) -> void:
+	last_feedback = {"kind": kind, "entity_id": entity_id, "data": data}
+	changed.emit("feedback")
+
+
+## Clic en una ficha. El controlador decide si es un objetivo válido ahora.
+func request_target(entity_id: String) -> void:
+	var controller: Node = get_tree().get_first_node_in_group("player_combat_controller")
+	if controller:
+		controller.request_target(entity_id)
+
+
+# ============================================
 # HUIDA Y MORAL (IA-4b)
 # ============================================
 
@@ -357,6 +380,10 @@ func _on_resource_changed(entity_id: String, resource_id: String, current: float
 	var new_value: int = int(current)
 	var did_change: bool = false
 
+	if resource_id == "health" and token.is_defeated and current > 0.0:
+		token.is_defeated = false
+		did_change = true
+
 	match resource_id:
 		"health":
 			if token.hp_current != new_value:
@@ -379,6 +406,7 @@ func _on_character_died(character_id: String) -> void:
 	var token: CombatTokenData = _find_token(character_id)
 	if token:
 		token.hp_current = 0
+		token.is_defeated = true
 		token.is_targeted = false
 		changed.emit("tokens")
 
@@ -398,21 +426,29 @@ func _on_combat_action_executed(entity_id: String, _skill_id: String, target_id:
 		return  # no debería pasar — combat_action_executed solo se emite tras un roll
 
 	var grade: int = result.roll_result.result
-	var grade_key: String = _grade_key(grade)
-	var text_key: String = "LOG_ATTACK_%s" % grade_key
+	var text_key: String = "LOG_ATTACK_%s" % _grade_key(grade)
+	var actor_name: String = _display_name(entity_id)
 
 	# FUMBLE/FAILURE no muestran daño (no hay golpe) — sus plantillas del
 	# .csv solo llevan 2 marcadores %s, no 3. Pasar un array de 3 contra
 	# una plantilla de 2 hace que GDScript no sustituya nada y deje el
 	# %s literal — confirmado en pruebas reales.
-	var args: Array
 	if grade == SkillRoller.RollResult.FUMBLE or grade == SkillRoller.RollResult.FAILURE:
-		args = [_display_name(entity_id), _display_name(target_id)]
-	else:
-		var damage: int = int(result.get("damage", 0))
-		args = [_display_name(entity_id), _display_name(target_id), damage]
+		_append_log(text_key, [actor_name, _display_name(target_id)], grade)
+		return
 
-	_append_log(text_key, args, grade)
+	# Spike 25b — una línea por objetivo alcanzado, con el daño aplicado (tras armadura,
+	# defensa y evasión), el mismo que muestra el número flotante.
+	var hits: Array = result.get("hits", [])
+	if hits.is_empty():
+		_append_log(text_key, [actor_name, _display_name(target_id), int(result.get("damage", 0))], grade)
+		return
+	for hit in hits:
+		var hit_name: String = _display_name(hit["target"])
+		if hit["evaded"]:
+			_append_log("LOG_ATTACK_EVADED", [actor_name, hit_name], -1)
+		else:
+			_append_log(text_key, [actor_name, hit_name, roundi(float(hit["damage"]))], grade)
 
 # ============================================
 # LOG — STAGGERED / DISARMED / DODGE / SELF (sin roll)

@@ -22,3 +22,5 @@ var is_current_turn: bool = false
 var is_targeted: bool = false
 ## IA-4b — Ha huido (enemy_fled): la View oculta la ficha y conserva su hueco.
 var has_fled: bool = false
+## Spike 25b — Caído (0 PV): la View atenúa la ficha.
+var is_defeated: bool = false

@@ -366,5 +366,19 @@ func request_cycle_target() -> void:
 		return
 	_cycle_target()
 
+## Elige un objetivo concreto (clic en su ficha). Devuelve false si no es válido ahora.
+func request_target(entity_id: String) -> bool:
+	if not input_enabled:
+		return false
+	_update_available_targets()   # incluye refuerzos llegados desde el último cambio
+	var index: int = available_targets.find(entity_id)
+	if index < 0:
+		return false
+	current_target_index = index
+	current_target = entity_id
+	print("[PlayerCombatController] Target selected: %s" % current_target)
+	EventBus.emit_signal("target_changed", current_target)
+	return true
+
 func get_available_targets() -> Array[String]:
 	return available_targets.duplicate()

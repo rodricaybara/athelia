@@ -7,6 +7,9 @@ extends Control
 ## memoria — evita un número mágico duplicado entre los dos ficheros.
 const BASE_SIZE: Vector2 = Vector2(96, 144)
 
+## Spike 25b — clic izquierdo en cualquier punto de la ficha.
+signal pressed
+
 ## UICombatToken — Ficha de combate (party o enemigo)
 ##
 ## Componente del Design System. Compone dos UIRadialGauge (PV/EN),
@@ -93,6 +96,7 @@ var is_targeted: bool = false:
 # ============================================
 
 func _ready() -> void:
+	_let_clicks_through(self)
 	_apply_text_outline()
 	_update_party_dependent_visuals()
 	_center_fill.fill_color = fill_color
@@ -102,6 +106,12 @@ func _ready() -> void:
 		_initials_label.text = display_initials
 	else:
 		_type_icon.texture = type_icon
+
+func _gui_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		pressed.emit()
+		accept_event()
 
 # ============================================
 # API PÚBLICA — recursos
@@ -127,6 +137,14 @@ func set_stamina(current: int, max_value: int) -> void:
 # ============================================
 # INTERNO
 # ============================================
+
+## Los hijos no capturan el ratón: el clic llega a la ficha.
+func _let_clicks_through(node: Node) -> void:
+	for child in node.get_children():
+		if child is Control:
+			(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_let_clicks_through(child)
+
 
 ## Grupo 4 — contorno oscuro en todo el texto de la ficha. Con fondos de
 ## combate claros (mapas sobre pergamino) el texto claro sin contorno se
