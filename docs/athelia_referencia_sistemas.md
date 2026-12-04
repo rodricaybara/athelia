@@ -1,5 +1,7 @@
 # Athelia — Referencia de sistemas (estado actual)
 
+> Las specs e informes de IA-0 a IA-4 y la spec de IA-5 que se citan abajo con ruta `docs/` ya no están en el proyecto de Claude (solo en el repo). Para saber qué hace cada subfase, ver `athelia_historial_spikes.md`.
+
 Motor: Godot 4.7.2 (Forward Plus). RPG por turnos con escenas narrativas e interactivas, combate, diálogo, economía y guardado.
 
 Este fichero describe **qué existe hoy y cómo se comporta**. El porqué de cada decisión está en `athelia_historial_spikes.md`; las lecciones reutilizables en `athelia_lecciones_tecnicas.md`; el árbol de ficheros en `athelia_estructura_carpetas.md`; el patrón MVVM y el Design System en `athelia_ui_architecture.md` (no se duplican aquí).
@@ -125,7 +127,7 @@ Con el protagonista caído, `PLAYER_TURN_START` pasa a `PLAYER_INCAPACITATED` (n
 - **Victoria con escena:** `_on_combat_ended` abre la escena de victoria pendiente; si el id no existe, `push_error` y vuelve a `EXPLORATION`. No repite `enter_exploration()` tras una huida (`end_combat("escaped")` ya transiciona).
 - **Tienda:** el evento `shop_opened` se emite antes de que exista el overlay; se resuelve con `show_shop_direct()` y un snapshot de `Economy`.
 - **Character Creation:** usa `_show_overlay()` como el resto (instanciarla a mano la deja huérfana de `_current_overlay`).
-- **Inventario/Party/Árbol/Menú:** `open_inventory()`, `open_party()`, `open_skill_tree()` y `open_player_menu()` conectan `closed` a `_on_overlay_closed(overlay)` y, con un overlay abierto, delegan en `_handle_overlay_toggle(scene_path)` (constante `LIGHT_OVERLAY_SCENES`): el propio overlay se cierra, otro ligero se ignora y cualquier otro se cierra como antes. El overlay abierto se identifica por `_current_overlay.scene_file_path`. `open_loadout()` y `close_skill_tree()` no tienen llamadores (el comentario de `open_loadout()` sobre por (comentarios actualizados en el Spike 24; pendientes de retirar)`. Los tres (`open_inventory/party/player_menu`) permiten `EXPLORATION` y `NARRATIVE_SCENE`, pero en narrativa bloquean la ruta de `_current_overlay` (lo resuelve el panel narrativo como sub-overlay).
+- **Inventario/Party/Árbol/Menú:** `open_inventory()`, `open_party()`, `open_skill_tree()` y `open_player_menu()` conectan `closed` a `_on_overlay_closed(overlay)` y, con un overlay abierto, delegan en `_handle_overlay_toggle(scene_path)` (constante `LIGHT_OVERLAY_SCENES`): el propio overlay se cierra, otro ligero se ignora y cualquier otro se cierra como antes. El overlay abierto se identifica por `_current_overlay.scene_file_path`. `open_loadout()` y `close_skill_tree()` no tienen llamadores (comentarios actualizados en el Spike 24; pendientes de retirar). Los tres (`open_inventory/party/player_menu`) permiten `EXPLORATION` y `NARRATIVE_SCENE`, pero en narrativa bloquean la ruta de `_current_overlay` (lo resuelve el panel narrativo como sub-overlay).
 - `_on_dialogue_ended()` solo actúa en `GameState.DIALOGUE`.
 - **Game Over:** `_show_game_over()` guarda `_game_over_ui` y no lo instancia dos veces.
 - **Menú principal:** `_handle_main_menu()` libera `GameOverUI`, `CombatHud`, `CombatScene` y `ExplorationScene` y lanza `_run_session_reset()`.
@@ -373,6 +375,10 @@ Informes en `docs/ia_combate_ia5a_informe.md`, `docs/ia_combate_ia5b_informe.md`
   Coste: ≈1 s por combate real; 1.500 combates ≈ 18 min y ≈ 400 MB.
 - **Cabecera:** `scenario_hash` incluye `profile_id`, encuentro, `mira_order` y `armor_rating`; los logs anteriores a 0.5.1 no son comparables por hash.
 - **Pruebas:** `test/ia5a_test.tscn` (61 comprobaciones); `.\test\run_ia_tests.ps1 -Solo ia5a`.
+
+## Rediseño de la ventana de combate (Spike 25, en Fase 0)
+
+La Fase 0 (`docs/spike_25_fase0.md`) comprobó el código real y encontró que lo descrito arriba no coincide en: teclas del HUD frente al loadout, Defender y Huir solo por teclado, pociones que no pasan por el sistema de turnos, log con el daño antes de mitigar y desbordamiento de fichas con 8 enemigos. Al cerrar cada subfase se corrigen aquí las secciones «Combate — entrada y arena» y «Datos de combate». Lo que la IA ofrece a la interfaz y las reglas que no se deben romper: `docs/ia_combate_legado_para_rediseno.md`.
 
 ## Nota de convenciones
 

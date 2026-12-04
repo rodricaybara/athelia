@@ -198,6 +198,8 @@ signal reinforcement_spawned(enemy_id: String, definition_id: String)
 # ==============================================
 
 signal defend_requested(entity_id: String)
+## PlayerCombatController: si el protagonista puede usar un consumible (uno por turno).
+signal combat_item_availability_changed(can_use: bool)
 signal flee_requested(entity_id: String)
 signal defense_activated(entity_id: String)
 signal defense_expired(entity_id: String)

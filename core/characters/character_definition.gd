@@ -78,6 +78,10 @@ extends Resource
 ## FASE C.1.5: Sistema de tiradas RuneQuest
 @export var starting_skill_values: Dictionary = {}
 
+## Loadout con el que empieza el personaje: { slot_id: skill_id o item_id } (ver LoadoutState).
+## Los slots de LoadoutState.FIXED_SLOTS salen siempre de aquí, también al cargar partida.
+@export var starting_loadout: Dictionary = {}
+
 ## NÃºmero de slots de inventario
 @export var inventory_slots: int = 20
 
@@ -195,6 +199,7 @@ func duplicate_definition() -> CharacterDefinition:
 	copy.starting_resources = starting_resources.duplicate()
 	copy.skills = skills.duplicate()
 	copy.starting_skill_values = starting_skill_values.duplicate()
+	copy.starting_loadout = starting_loadout.duplicate()
 	copy.inventory_slots = inventory_slots
 	copy.loot_table_id = loot_table_id
 	copy.behavior_profile_id = behavior_profile_id

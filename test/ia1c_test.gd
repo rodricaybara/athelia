@@ -605,7 +605,7 @@ const SCANNED_FILES: Array[String] = [
 
 func _test_d_contracts() -> void:
 	print("-- D: contratos")
-	_check(CombatTelemetry.AI_VERSION == "0.5.1", "AI_VERSION es 0.5.0")
+	_check(CombatTelemetry.AI_VERSION == "0.6.0", "AI_VERSION es 0.6.0")
 
 	var private_access: RegEx = RegEx.create_from_string("[A-Za-z0-9_\\)\\]]\\._[A-Za-z]")
 	var offenders: Array[String] = []

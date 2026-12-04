@@ -4,7 +4,7 @@ extends Node
 ## SimPlayer — Jugador automático SOLO DE PRUEBAS (IA-5a).
 ##
 ## Juega el turno del protagonista por el MISMO camino público que la interfaz: pide la acción
-## a PlayerCombatController (request_cycle_target / request_skill), que valida y la emite.
+## a PlayerCombatController (request_cycle_target / request_skill / request_item), que valida.
 ## No lee ni toca recursos de nadie ni crea reglas paralelas: el combate es el motor real.
 ##
 ## La política sale de datos (POLICY_PATH o setup()):
@@ -110,7 +110,7 @@ func _act() -> void:
 		retries += 1
 	_attempts += 1
 
-	_drink_potion_if_needed()
+	_drink_potion_if_needed(controller)
 	var skill_id: String = _choose_skill(use_fallback)
 	if skill_id.is_empty():
 		stuck.emit("sin acción disponible")
@@ -137,7 +137,7 @@ func _act() -> void:
 
 ## IA-5c: bebe `potion_item` si los PV bajan de `potion_below_hp` (absolutos; 0 = nunca).
 ## Con 75 PV máximos y la poción de 50, por debajo de 25 no se desperdicia nada.
-func _drink_potion_if_needed() -> void:
+func _drink_potion_if_needed(controller: Node) -> void:
 	var item_id: String = String(_policy.get("potion_item", ""))
 	var below: float = float(_policy.get("potion_below_hp", 0.0))
 	if item_id.is_empty() or below <= 0.0 or not Inventory.has_item(player_id, item_id):
@@ -145,9 +145,7 @@ func _drink_potion_if_needed() -> void:
 	var health: float = Resources.get_resource_amount(player_id, "health")
 	if health <= 0.0 or health >= below:
 		return
-	var before: int = Inventory.get_item_quantity(player_id, item_id)
-	Inventory.request_use_item(player_id, item_id)
-	if Inventory.get_item_quantity(player_id, item_id) < before:
+	if controller.request_item(item_id):
 		potions_drunk += 1
 
 

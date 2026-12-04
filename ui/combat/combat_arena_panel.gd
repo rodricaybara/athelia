@@ -8,8 +8,7 @@ class_name CombatArenaPanel
 ## de combate), log narrado con autoscroll, y el menú de 8 acciones del
 ## jugador (vía _vm.action_menu, el CombatHudViewModel existente sin
 ## tocar). Mismo contrato MVVM de siempre — esta View no accede a
-## sistemas core salvo donde combat_hud.gd ya lo hacía (loadout lookup
-## al pulsar un botón, ver nota en _on_slot_action_pressed()).
+## sistemas core: los botones delegan en PlayerCombatController.
 
 const SLOT_ORDER: Array[String] = [
 	"attack_1", "attack_2", "attack_3",
@@ -301,47 +300,14 @@ func _label_for_slot(slot_data: CombatHudViewModel.ActionSlotData) -> String:
 	return slot_data.display_name
 
 
-## Spike 8, Punto 5 — antes este método construía su propio
-## action_data a mano y emitía player_action_requested directamente,
-## saltándose por completo a PlayerCombatController: el único sitio del
-## proyecto que sabe cuál es el target actual (auto-target al entrar en
-## combate, ciclado con Tab) y que ya distingue skills normales de
-## SPECIAL_ACTIONS (defend/flee, camino propio sin target). Ese dict a
-## mano nunca incluía "target" — de ahí el error "No target specified"
-## de combat_system.gd al pulsar cualquier botón de ataque. Ahora se
-## delega en request_skill(), que ya hace todo eso bien; sin duplicar
-## lógica de targeting aquí.
+## Los botones usan el mismo camino que las teclas: PlayerCombatController resuelve qué hay en
+## el slot, el objetivo y las reglas (fase, cooldown, coste, un consumible por turno).
 func _on_slot_action_pressed(slot_id: String) -> void:
-	var slot_data: CombatHudViewModel.ActionSlotData = null
-	for s in _vm.action_menu.action_slots:
-		if s.slot_id == slot_id:
-			slot_data = s
-			break
-
-	if slot_data == null or slot_data.is_empty or not slot_data.is_available:
+	var controller: Node = get_tree().get_first_node_in_group("player_combat_controller")
+	if controller == null:
+		push_error("[CombatArenaPanel] PlayerCombatController no encontrado — no se puede pedir la acción")
 		return
-
-	if slot_data.slot_type == "skill":
-		var controller: Node = get_tree().get_first_node_in_group("player_combat_controller")
-		if controller == null:
-			push_error("[CombatArenaPanel] PlayerCombatController no encontrado — no se puede solicitar la skill")
-			return
-		var state: CharacterState = Characters.get_character_state("player")
-		if state == null:
-			return
-		var skill_id: String = state.loadout.get_skill(slot_id)
-		if skill_id == "":
-			return
-		controller.request_skill(skill_id)
-
-	elif slot_data.slot_type == "consumable":
-		var state: CharacterState = Characters.get_character_state("player")
-		if state == null:
-			return
-		var item_id: String = state.loadout.get_consumable(slot_id)
-		if item_id == "":
-			return
-		Inventory.request_use_item("player", item_id)
+	controller.request_slot(slot_id)
 
 
 # ============================================

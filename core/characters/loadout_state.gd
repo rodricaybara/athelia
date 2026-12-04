@@ -38,6 +38,9 @@ const CONSUMABLE_SLOTS: Array[String] = [
 	"consumable_2"
 ]
 
+## Acciones básicas: no se eligen en la pantalla de Loadout y salen siempre de la definición.
+const FIXED_SLOTS: Array[String] = ["defense", "escape"]
+
 ## Tags requeridos por slot de skill
 const SLOT_REQUIRED_TAG: Dictionary = {
 	"attack_1":  "attack",
@@ -132,6 +135,27 @@ func clear_slot(slot_id: String) -> void:
 		consumable_slots[slot_id] = ""
 	else:
 		push_warning("[LoadoutState] Slot inválido: %s" % slot_id)
+
+
+## Aplica el loadout inicial de una CharacterDefinition. Solo toca los slots que vengan en
+## `defaults`; con `fixed_only` solo repone las acciones fijas.
+func apply_defaults(defaults: Dictionary, fixed_only: bool = false) -> void:
+	for slot_id in SKILL_SLOTS:
+		if defaults.has(slot_id) and (not fixed_only or slot_id in FIXED_SLOTS):
+			skill_slots[slot_id] = String(defaults[slot_id])
+	if fixed_only:
+		return
+	for slot_id in CONSUMABLE_SLOTS:
+		if defaults.has(slot_id):
+			consumable_slots[slot_id] = String(defaults[slot_id])
+
+
+## ¿No hay ninguna habilidad elegida? (las acciones fijas no cuentan)
+func has_no_chosen_skill() -> bool:
+	for slot_id in SKILL_SLOTS:
+		if not slot_id in FIXED_SLOTS and skill_slots[slot_id] != "":
+			return false
+	return true
 
 
 # ============================================

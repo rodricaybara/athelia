@@ -133,7 +133,7 @@ Hoy **no está aplicado como tema del proyecto**: los componentes se estilan por
 - Crear nodos `Button`/`Panel` «raw» en pantallas de juego nuevas.
 - Acceder a sistemas core desde componentes del Design System.
 - Definir un mismo valor en las dos familias de tokens: se usa un alias.
-Pantallas del hito migradas al Design System: tienda, inventario, Party, Loadout, árbol de habilidades, menú del jugador, pantalla de inicio y Game Over. Quedan fuera del hito Character Creation, el HUD de exploración, el combate, la narrativa y el panel de objetos del mundo (ver `estado_actual.md`).`
+Pantallas del hito migradas al Design System: tienda, inventario, Party, Loadout, árbol de habilidades, menú del jugador, pantalla de inicio y Game Over. Quedan fuera del hito Character Creation, el HUD de exploración, el combate, la narrativa y el panel de objetos del mundo (ver `estado_actual.md`).
  
 ## Cómo crear un nuevo componente
  

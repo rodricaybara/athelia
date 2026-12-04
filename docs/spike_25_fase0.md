@@ -2,6 +2,8 @@
 
 **Fecha:** 2026-12-03 · **Modo:** solo lectura. No se ha tocado el proyecto ni se ha ejecutado el juego: todo sale de leer el código de `C:\Users\familia\Documents\athelia`. Lo marcado **«por comprobar»** es una deducción que conviene confirmar en partida.
 
+**Revisión:** incorpora `docs/ia_combate_legado_para_rediseno.md` (§8) y corrige un error mío sobre `request_cycle_target()`.
+
 **Falta:** la captura a 1152×648 con 8 enemigos no ha llegado (tampoco los adjuntos; los ficheros los he leído de la carpeta).
 
 ## 0. Lo más importante
@@ -102,13 +104,13 @@ A 1680×1050 la arena mide unos 714 px y las 8 fichas caben.
 | A6 | Sin teclas ni coste | La arena solo pinta nombre y cooldown. F y G no existen en el InputMap |
 | A7 | Loadout vacío al empezar | `assign_skill` solo lo llama `LoadoutViewModel`, y la carga de partida restaura. Personaje nuevo = `LoadoutState` vacío (por comprobar) |
 
-El bot de IA-5c bebe «en turno, como acción gratuita»; el juego no impone el «en turno».
+El jugador automático bebe «en turno, como acción gratuita» llamando él mismo a `Inventory.request_use_item()`; el juego no impone el «en turno».
 
 ### 2.3 Foco, Tab y ratón
 
 - `UIButton` pone `FOCUS_ALL`. Tras un clic, Tab navega por la interfaz en vez de cambiar de objetivo. Confirmado en código.
 - Por lo mismo, Espacio o Intro vuelven a pulsar el botón enfocado (por comprobar).
-- **No se puede elegir objetivo con el ratón.** `request_cycle_target()` no tiene llamadores.
+- **No se puede elegir objetivo con el ratón.** El controlador no tiene `request_target(id)`; solo `request_cycle_target()`, que usa el jugador automático (`sim_player.gd`) para apuntar a base de ciclar.
 
 ### 2.4 Legibilidad e información
 
@@ -120,6 +122,7 @@ El bot de IA-5c bebe «en turno, como acción gratuita»; el juego no impone el 
 - **HUD de exploración encima (nuevo, por comprobar con la captura):** `ExplorationHUD` está en la capa 5 y no se oculta en combate; «HP / ST / G» debería verse arriba a la izquierda.
 - **Animaciones muertas:** `Combat` busca un hijo `AnimationController` en la ficha y no existe. No hay reacción al golpe, esquiva ni guardia; solo el gris al morir.
 - **Números flotantes:** `MISS` sin `tr()`, tamaños y colores sueltos; en fichas escaladas salen desplazados.
+- **RNG desde la UI (nuevo):** `damage_number.gd` usa `randf_range()` global. Ya hoy incumple la regla de no consumirlo; en el banco no se nota porque sin arena no se crean números.
 - **Otros literales:** línea divisoria, pista del anillo y fondo del `.tscn`.
 
 ### 2.5 Accesos directos y contrato MVVM
@@ -173,12 +176,12 @@ La vista actual (dos columnas) sería la primera implementación; el tablero, la
 
 | # | Decisión | Recomendación |
 |---|---|---|
-| D1 | **Alcance:** ¿solo ventana o también acciones del jugador? | **Incluir el modelo de acciones, en una subfase previa (25a):** teclas según loadout, un único punto de entrada (controlador, pociones incluidas), `defend`/`flee` como `.tres` y loadout inicial desde datos. En los `.tres`, solo la declaración (nombre, tags, coste); `DefenseModule` y `EscapeModule` siguen igual. Sin esto se maqueta sobre botones que no dicen la verdad |
-| D2 | **Poción** | Acción gratuita, solo en tu fase de selección, nunca caído, **una por turno**. El límite es regla nueva: el bot de 5c bebe como mucho en turno, pero conviene revisar que coincide |
-| D3 | **Vista intercambiable** | Sí, ya en este spike, incluido sacar de `Combat` los números y la búsqueda de fichas. No diseñar nada de casillas ni distancias todavía |
-| D4 | **Resoluciones y topes** | 1152×648 mínimo, 1680×1050 referencia, 8 enemigos. **Dime qué significa «3 aliados»:** jugador + 2 (mi recomendación) o jugador + 3, que es lo que permite `MAX_PARTY_SIZE = 3`. Con 8 enemigos, repartir en más columnas antes que encoger (en Spike 8 elegiste encoger frente a scroll) |
-| D5 | **Información enemiga** | Estado aparente (sano / herido / malherido) en vez de PV exactos, condiciones visibles, moral y nombre numerado. Es lo mismo que «ve» la IA y `Combat` ya lo ofrece (`get_hp_state`, `get_visible_conditions`). La alternativa es conservar los números |
-| D6 | **Fin de combate** | Resumen dentro de la ventana con «Continuar», a partir de `combat_result_ready`, también antes de Game Over. Hay que aplazar el cambio de escena: el estado ya es `VICTORY`/`DEFEAT` en ese momento y otros oyentes actúan en la misma emisión, así que el resumen debe trabajar sobre una copia |
+| D1 | **Alcance:** ¿solo ventana o también acciones del jugador? | **Incluir el modelo de acciones, en una subfase previa (25a):** teclas según loadout, un único punto de entrada en el controlador (`request_skill()`, que el jugador automático ya usa, más uno para pociones), `defend`/`flee` como `.tres` y loadout inicial desde datos. En los `.tres`, solo la declaración (nombre, tags), **sin coste ni cooldown**; `DefenseModule` y `EscapeModule` siguen igual. Sin esto se maqueta sobre botones que no dicen la verdad |
+| D2 | **Poción** | Acción gratuita, solo en tu fase de selección, nunca caído, **una por turno**. El límite va en el punto de entrada, y `sim_player.gd` debe pasar por él en el mismo parche (hoy se lo saltaría) |
+| D3 | **Vista intercambiable** | Sí, ya en este spike, incluido sacar de `Combat` los números y la búsqueda de fichas. No diseñar nada de casillas ni distancias todavía. La API que lee la IA no cambia, y los números dejan de usar el RNG global |
+| D4 | **Resoluciones y topes** | 1152×648 mínimo, 1680×1050 referencia, 8 enemigos. **Dime qué significa «3 aliados»:** jugador + 2 (mi recomendación) o jugador + 3, que es lo que permite `MAX_PARTY_SIZE = 3`. Con 8 enemigos, repartir en más columnas antes que encoger (en Spike 8 elegiste encoger frente a scroll). Selector de orden **repetible por compañero** |
+| D5 | **Información enemiga** | Estado aparente (sano / herido / malherido) en vez de PV exactos, condiciones visibles, moral y nombre numerado. La moral solo donde el perfil la tenga (bandidos y soldados; lobos, Mira y jugador no). Es lo mismo que «ve» la IA y `Combat` ya lo ofrece (`get_hp_state`, `get_visible_conditions`). La alternativa es conservar los números |
+| D6 | **Fin de combate** | Resumen dentro de la ventana con «Continuar», a partir de `combat_result_ready`, también antes de Game Over. Hay que aplazar el cambio de escena: el estado ya es `VICTORY`/`DEFEAT` en ese momento y otros oyentes actúan en la misma emisión, así que el resumen debe trabajar sobre una copia. No mover el orden `combat_result_ready` → `combat_ended`, sin `await` posterior; sin arena o a escala de presentación 0 no espera clic. Dar un método público en `SceneOrchestrator`. Decidir ahí si el golpe letal cuenta para progresión |
 | D7 | **Ratón y foco** | Clic en la ficha para elegir objetivo, Tab se mantiene, botones con `FOCUS_NONE` |
 | D8 | **Limpieza** | Borrar `combat_hud.gd`/`.tscn` tras buscar referencias en todo el proyecto |
 
@@ -198,4 +201,35 @@ Orden propuesto: **25a** acciones → **25b** separación de la vista y eventos 
 - `combat_hud.gd` figura como vivo en `estado_actual.md` y `athelia_referencia_sistemas.md`.
 - «El panel accede a `EventBus`»: no lo hace.
 - «Las teclas F y G muestran etiqueta»: en la arena no se muestra ninguna tecla.
-- `estado_actual.md` aún da IA-5c como siguiente paso, aunque el informe de cierre ya está en el proyecto.
+- Documento de legado, §2.5: el jugador automático no emite `combat_action_requested`; llama a `request_skill()` y `request_cycle_target()` del controlador, que es quien la emite.
+- Documento de legado, §3: en `test/` veo **14** pruebas `ia*_test.tscn`, no 15.
+- Documento de legado, §7: los dos parches de `estado_actual.md` ya están aplicados.
+
+## 8. Lo que impone o aporta el legado de la IA
+
+### 8.1 Reglas para todo el spike
+
+| Regla | Comprobación en código |
+|---|---|
+| La UI no consume el RNG global ni el de IA | **Hoy se incumple** en `damage_number.gd` |
+| Las esperas respetan `GameLoop.presentation_time_scale` | El ejecutor lo pone a 0 desde sus datos |
+| El combate funciona sin arena | **Confirmado:** el ejecutor solo instancia `SCENE_COMBAT` |
+| No cambiar firma ni contenido de la API pública de `Combat` que lee la IA | Si cambia, sube `AI_VERSION` y se repite la línea base |
+| Orden `combat_result_ready` → `combat_ended` | Afecta a D6 |
+
+La IA no anuncia intenciones: decide y actúa en el mismo momento, así que la maqueta no puede prometer un aviso de «va a atacar». El selector de orden no debe prometer que `protect` protege.
+
+### 8.2 `defend` y el jugador automático
+
+- El bot **ya usa** `skill.combat.defend` como reserva: está en `SPECIAL_ACTIONS` y se da por disponible sin mirar `Skills`.
+- Si el 25a le pone coste o cooldown, o lo saca de `SPECIAL_ACTIONS`, cambia la conducta de la reserva. Con coste 0 y sin cooldown debería quedar igual (por comprobar).
+- Huir: la política tiene `flee: false`.
+
+### 8.3 Criterio de aceptación por subfase
+
+- Pasar `.\test\run_ia_tests.ps1` completo al cerrar cada subfase.
+- Tras 25a, repetir `c5_chain` (cadena, N = 300, semillas 1000..1299, `attack_weakest`; referencia 79,0 % y 12,2 rondas). Si las reglas quedan equivalentes para el bot, espero el mismo resultado; una desviación hay que explicarla antes de seguir.
+- `config_hash` puede cambiar al añadir los `.tres`; entonces se comparan desenlaces y se anota.
+- En 25b y 25c (solo UI) no debe moverse ni un número.
+- Reescribir el bloque F de `ia4b_test` contra el contrato nuevo de la vista y adaptar `ia3b_test` si el selector pasa a ser por compañero.
+- IA-6 sigue pospuesta: este spike no afina nada de la IA.

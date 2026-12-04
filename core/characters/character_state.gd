@@ -95,6 +95,7 @@ func _init(def: CharacterDefinition):
 		skill_values = {}
 		
 	loadout = LoadoutState.new()
+	loadout.apply_defaults(definition.starting_loadout)
 	
 	print("[CharacterState] Created for '%s'" % definition.id)
 
@@ -338,5 +339,9 @@ func load_save_state(save_data: Dictionary) -> void:
 	if save_data.has("loadout"):
 		loadout = LoadoutState.new()
 		loadout.load_save_state(save_data["loadout"])
+		# Las acciones fijas salen de la definición; una partida guardada sin Loadout
+		# configurado recibe el inicial completo.
+		if definition:
+			loadout.apply_defaults(definition.starting_loadout, not loadout.has_no_chosen_skill())
 	# TODO: Deserializar equipped_modifiers si es necesario
 	

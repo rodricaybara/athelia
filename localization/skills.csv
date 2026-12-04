@@ -51,3 +51,7 @@ SKILL_COMPANION_DEFEND_NAME,Defend,Defenderse
 SKILL_COMPANION_DEFEND_DESC,"Takes cover and takes half damage until her next turn.","Se cubre y recibe la mitad de daño hasta su próximo turno."
 SKILL_COMPANION_RECOVER_NAME,Catch breath,Recuperar aliento
 SKILL_COMPANION_RECOVER_DESC,Recovers 20 stamina.,Recupera 20 de aguante.
+SKILL_DEFEND_NAME,Defend,Defender
+SKILL_DEFEND_DESC,"Until your next turn, most of the damage you take drains stamina instead. Uses your turn.","Hasta tu próximo turno, la mayor parte del daño que recibas gasta aguante. Consume el turno."
+SKILL_FLEE_NAME,Flee,Huir
+SKILL_FLEE_DESC,"Enemies act first; at your next turn you escape if you have enough stamina. Uses your turn.","Los enemigos actúan antes; en tu próximo turno escapas si te queda aguante suficiente. Consume el turno."

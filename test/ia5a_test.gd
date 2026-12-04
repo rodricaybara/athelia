@@ -203,6 +203,14 @@ func _test_c_runner_and_variants() -> void:
 					ids = outcome.get("combat_enemy_ids", [])
 			if ids.is_empty():
 				problems.append("%s: el encuentro real no tiene enemigos" % scenario_id)
+		elif kind == "chain":
+			var steps: Array = scenario.get("steps", [])
+			if steps.is_empty():
+				problems.append("%s: cadena sin pasos" % scenario_id)
+			for step in steps:
+				var step_kind: String = String((scenarios.get(String(step), {}) as Dictionary).get("kind", ""))
+				if not step_kind in ["synthetic", "real"]:
+					problems.append("%s: paso inválido %s" % [scenario_id, str(step)])
 		else:
 			problems.append("%s: kind desconocido" % scenario_id)
 	_check(not scenarios.is_empty() and problems.is_empty(), "todos los escenarios son resolubles %s" % str(problems))
@@ -356,7 +364,7 @@ func _write_text(path: String, text: String) -> void:
 
 func _test_e_contracts() -> void:
 	print("-- E: contratos del banco")
-	_check(CombatTelemetry.AI_VERSION == "0.5.1", "AI_VERSION = 0.5.1")
+	_check(CombatTelemetry.AI_VERSION == "0.6.0", "AI_VERSION = 0.6.0")
 	_check(_read("res://docs/ai_changelog.md").contains("0.5.1"), "ai_changelog.md recoge la 0.5.1")
 
 	var tool_files: Array[String] = _source_files(["res://test/tools"], PackedStringArray(["gd"]))

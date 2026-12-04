@@ -26,7 +26,7 @@ Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_archit
 
 ## IA de combate
 
-Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. IA-4: `docs/ia_combate_ia4_spec.md` (informes `docs/ia_combate_ia4a_informe.md`, `ia4b`, `ia4c`; specs `docs/ia_combate_ia4b_spec.md`, `ia4c`). IA-3: `docs/ia_combate_ia3_spec.md` (informes `docs/ia_combate_ia3a_informe.md`, `ia3b`, `ia3c`; specs `docs/ia_combate_ia3b_spec.md`, `ia3c`). IA-2: `docs/ia_combate_ia2_spec.md` (informes `docs/ia_combate_ia2a_informe.md`, `ia2b`). IA-1: `docs/ia_combate_ia1_spec.md` (subfases: `docs/ia_combate_ia1b_spec.md`, `docs/ia_combate_ia1c_spec.md`; informes `docs/ia_combate_ia1a_informe.md`, `ia1b`, `ia1c`). Prerrequisitos de motor: `ia_combate_ia0_plan.md`. Fase 0: `docs/ia_combate_fase0.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). IA-5: `docs/ia_combate_ia5_spec.md` (informes: `docs/ia_combate_ia5a_informe.md`, `docs/ia_combate_ia5b_informe.md` y `docs/ia_combate_ia5c_informe.md`).
+Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
 
 | Fase | Contenido | Estado |
 |---|---|---|

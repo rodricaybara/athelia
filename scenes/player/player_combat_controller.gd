@@ -4,7 +4,9 @@ extends Node
 ## Debe ser hijo de un nodo Player en la escena
 ##
 ## Responsabilidades POST-REFACTOR:
-## - Capturar input de habilidades (teclas 1-3, Q, E, R)
+## - Capturar input de los slots del loadout (teclas 1-3, Q, E, R, F, G)
+## - Ser la entrada única de las acciones del protagonista (teclas, botones y jugador de pruebas)
+## - Aplicar la regla de consumibles: uno por turno, solo en su turno y en pie
 ## - Gestionar targeting de enemigos (Tab para cambiar)
 ## - Validar acciones según fase actual
 ## - Emitir eventos de acción del jugador
@@ -20,14 +22,14 @@ extends Node
 ## - Event-driven: emite combat_action_requested
 ## - Reactivo: escucha turn_phase_changed para habilitar/deshabilitar UI
 ##
-## InputMap esperado (Project Settings → Input Map):
-##   combat_attack_1 → 1   (ataque ligero)
-##   combat_attack_2 → 2   (ataque pesado)
-##   combat_attack_3 → 3   (ataque especial)
-##   combat_dodge    → Q
-##   combat_defense  → E
-##   combat_scape    → R
-##   cycle_target    → Tab
+## InputMap esperado (Project Settings → Input Map). Qué hace cada tecla lo dice el loadout.
+##   combat_attack_1..3  → 1, 2, 3
+##   combat_dodge        → Q
+##   combat_defense      → E
+##   combat_scape        → R
+##   combat_consumable_1 → F
+##   combat_consumable_2 → G
+##   cycle_target        → Tab
 
 # ============================================
 # CONFIGURACIÓN
@@ -36,15 +38,16 @@ extends Node
 ## ID de la entidad del jugador (debe coincidir con registro en sistemas)
 @export var player_id: String = "player"
 
-## Mapeo de actions (InputMap) a skill IDs.
-## Los nombres de action deben coincidir exactamente con Project Settings → Input Map.
-@export var skill_hotkeys: Dictionary = {
-	"combat_attack_1": "skill.attack.light",
-	"combat_attack_2": "skill.attack.heavy",
-	"combat_attack_3": "skill.attack.stunning_blow",
-	"combat_dodge":    "skill.combat.dodge",
-	"combat_defense":  "skill.combat.defend",
-	"combat_scape":    "skill.combat.flee",
+## Acción del InputMap → slot del loadout.
+const SLOT_ACTIONS: Dictionary = {
+	"combat_attack_1":     "attack_1",
+	"combat_attack_2":     "attack_2",
+	"combat_attack_3":     "attack_3",
+	"combat_dodge":        "dodge",
+	"combat_defense":      "defense",
+	"combat_scape":        "escape",
+	"combat_consumable_1": "consumable_1",
+	"combat_consumable_2": "consumable_2",
 }
 
 ## Skills que son acciones especiales: no necesitan target y tienen flujo propio
@@ -65,6 +68,9 @@ var available_targets: Array[String] = []
 
 ## Flag: ¿está el input habilitado?
 var input_enabled: bool = false
+
+## ¿Ya se ha usado un consumible en este turno?
+var _item_used_this_turn: bool = false
 
 # ============================================
 # REFERENCIAS
@@ -92,7 +98,7 @@ func _ready():
 		push_error("[PlayerCombatController] EventBus autoload not found!")
 
 	# Verificar que las actions del InputMap existen
-	for action_name in skill_hotkeys.keys():
+	for action_name in SLOT_ACTIONS.keys():
 		if not InputMap.has_action(action_name):
 			push_warning("[PlayerCombatController] InputMap action not found: '%s'" % action_name)
 
@@ -124,11 +130,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	# Usar habilidades con teclas de combate
-	for action_name in skill_hotkeys.keys():
-		if event.is_action_pressed(action_name):
-			var skill_id: String = skill_hotkeys[action_name]
-			_request_skill_use(skill_id)
+	# Usar el contenido de un slot del loadout
+	for action_name in SLOT_ACTIONS.keys():
+		if InputMap.has_action(action_name) and event.is_action_pressed(action_name):
+			request_slot(SLOT_ACTIONS[action_name])
 			get_viewport().set_input_as_handled()
 			return
 
@@ -232,6 +237,10 @@ func _request_special_action(skill_id: String) -> void:
 
 func _on_turn_phase_changed(new_phase) -> void:
 	match new_phase:
+		GameLoopSystem.TurnPhase.PLAYER_TURN_START:
+			_set_input_enabled(false)
+			_set_item_used(false)
+
 		GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT:
 			_set_input_enabled(true)
 			print("[PlayerCombatController] Input enabled — awaiting player action")
@@ -251,6 +260,7 @@ func _on_turn_phase_changed(new_phase) -> void:
 
 func _on_combat_started(_participants: Array) -> void:
 	print("[PlayerCombatController] Combat started")
+	_set_item_used(false)
 	_update_available_targets()
 
 	if not available_targets.is_empty():
@@ -291,9 +301,59 @@ func is_input_enabled() -> bool:
 	return input_enabled
 
 
+func _set_item_used(used: bool) -> void:
+	_item_used_this_turn = used
+	EventBus.combat_item_availability_changed.emit(not used)
+
+
 # ============================================
-# API PÚBLICA (para UI y combat_test_scene)
+# API PÚBLICA (para UI, pruebas y combat_test_scene)
 # ============================================
+
+## Entrada única de teclas y botones: usa lo que haya en el slot del loadout.
+func request_slot(slot_id: String) -> void:
+	if not input_enabled:
+		print("[PlayerCombatController] Input disabled, cannot use slot %s" % slot_id)
+		return
+	var state: CharacterState = Characters.get_character_state(player_id)
+	if state == null:
+		return
+	var is_consumable: bool = slot_id in LoadoutState.CONSUMABLE_SLOTS
+	var content_id: String = state.loadout.get_consumable(slot_id) if is_consumable else state.loadout.get_skill(slot_id)
+	if content_id.is_empty():
+		print("[PlayerCombatController] Slot vacío: %s" % slot_id)
+		return
+	if is_consumable:
+		request_item(content_id)
+	else:
+		request_skill(content_id)
+
+
+## ¿Puede usar ahora un consumible? Su turno, en pie y ninguno usado todavía en el turno.
+func can_use_item() -> bool:
+	return input_enabled and not _item_used_this_turn \
+		and game_loop.get_current_phase() == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT \
+		and Resources.get_resource_amount(player_id, "health") > 0.0
+
+
+## Usa un consumible sin gastar el turno. Devuelve true si se ha consumido.
+func request_item(item_id: String) -> bool:
+	if not can_use_item():
+		print("[PlayerCombatController] No puede usar %s ahora (uno por turno, en tu turno y en pie)" % item_id)
+		return false
+	var definition: ItemDefinition = Items.get_item(item_id)
+	if definition == null or definition.item_type != "CONSUMABLE":
+		return false
+	var before: int = Inventory.get_item_quantity(player_id, item_id)
+	if before <= 0:
+		print("[PlayerCombatController] No quedan unidades de %s" % item_id)
+		return false
+	Inventory.request_use_item(player_id, item_id)
+	if Inventory.get_item_quantity(player_id, item_id) >= before:
+		return false
+	_set_item_used(true)
+	return true
+
 
 func request_skill(skill_id: String) -> void:
 	if not input_enabled:

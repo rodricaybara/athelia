@@ -263,7 +263,7 @@ func _test_e_telemetry() -> void:
 
 func _test_f_contracts() -> void:
 	print("-- F: contratos")
-	_check(CombatTelemetry.AI_VERSION == "0.5.1", "AI_VERSION es 0.5.0")
+	_check(CombatTelemetry.AI_VERSION == "0.6.0", "AI_VERSION es 0.6.0")
 	var enemy: String = FileAccess.get_file_as_string("res://core/combat/enemy_ai.gd")
 	var runner: String = FileAccess.get_file_as_string("res://core/ai/ai_decision_runner.gd")
 	_check(runner.contains("CombatAI.decide(") and enemy.contains("_runner.decide_and_act()") and not enemy.contains("TargetPicker.pick(") and not enemy.contains("attack_skill_id"), "EnemyAI decide con CombatAI (vía AIDecisionRunner), sin skill fija")

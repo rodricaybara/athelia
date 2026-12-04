@@ -24,4 +24,12 @@ starting_skill_values = {
 "skill.exploration.stealth": 60,
 "skill.exploration.track": 50
 }
+starting_loadout = {
+"attack_1": "skill.attack.light",
+"attack_2": "skill.attack.heavy",
+"attack_3": "skill.attack.power_strike",
+"defense": "skill.combat.defend",
+"dodge": "skill.combat.dodge",
+"escape": "skill.combat.flee"
+}
 metadata/_custom_type_script = "uid://cmvsxyq5sohf4"

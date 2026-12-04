@@ -34,6 +34,7 @@ athelia/
 │   │   └── enemy_ai.gd              # IA de enemigos (extends Node; se carga por ruta, sin class_name activo); solo escucha su turno y delega en AIDecisionRunner (IA-3a)
 │   │
 │   ├── ai/                          # infraestructura de la IA de combate (IA-1)
+│   │   ├── combat_run_overrides.gd  # CombatRunOverrides: estáticos ai_seed, combat_seed, run_label y max_files que fija el banco de pruebas; por defecto no cambian nada (IA-5a)
 │   │   ├── ai_scales.gd             # AIScales: lee data/ai/ai_scales.json (IA-0c)
 │   │   ├── behavior_profile.gd      # BehaviorProfile (Resource): perfil de comportamiento + validate() (IA-1a)
 │   │   ├── behavior_profile_registry.gd  # BehaviorProfileRegistry: carga recursiva, caché y perfil seguro (IA-1a)
@@ -277,6 +278,8 @@ athelia/
 │   ├── ia4a_test.gd / .tscn         # IA-4a: modelo de moral, estados, SHAKEN, huida, tracker, telemetría y contratos (69 comprobaciones)
 │   ├── ia4b_test.gd / .tscn         # IA-4b: huida y moral en la arena, líneas de defender y recuperar, localización y contratos (33 comprobaciones)
 │   ├── ia4c_test.gd / .tscn         # IA-4c: desenlace, estados, roster, cierre, telemetría, muerte por tick y contratos (57 comprobaciones)
+│   ├── ia5a_test.gd / .tscn         # IA-5a: kill_possible observable, SimPlayer, runner, informe y contrato «el código de producción no conoce el banco» (61 comprobaciones)
+│   ├── tools/                       # banco de pruebas de combate (IA-5): sim_player.gd, combat_sim_runner.gd / .tscn, combat_report.gd, combat_report_cli.gd y data/ (combat_scenarios.json, sim_player_policy.json); salida en user://logs/combat_sim/
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
@@ -346,7 +349,7 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: plan, specs, informes por subfase) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.5.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

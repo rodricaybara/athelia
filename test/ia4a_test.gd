@@ -434,7 +434,7 @@ func _code_of(path: String) -> String:
 
 func _test_h_contracts() -> void:
 	print("-- H: contratos")
-	_check(CombatTelemetry.AI_VERSION == "0.5.1", "AI_VERSION es 0.5.0")
+	_check(CombatTelemetry.AI_VERSION == "0.6.0", "AI_VERSION es 0.6.0")
 	var impure: RegEx = RegEx.create_from_string("\\bCombat\\.|\\bResources\\.|\\bEventBus\\b|\\brand(f|i|f_range|i_range|omize)\\(|\\.rng\\b")
 	_check(impure.search(_code_of("res://core/ai/morale_model.gd")) == null, "MoraleModel es puro")
 	var private_access: RegEx = RegEx.create_from_string("[A-Za-z0-9_\\)\\]]\\._[A-Za-z]")

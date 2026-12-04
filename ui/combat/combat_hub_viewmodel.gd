@@ -78,6 +78,12 @@ var stamina_max: int = 0
 
 const PLAYER_ID: String = "player"
 
+## Tag de las acciones que no son habilidades aprendidas (Defender, Huir).
+const BASIC_ACTION_TAG: String = "basic_action"
+
+## false cuando ya se ha usado el consumible del turno.
+var _items_usable: bool = true
+
 
 # ============================================
 # CICLO DE VIDA
@@ -86,6 +92,7 @@ const PLAYER_ID: String = "player"
 func _ready() -> void:
 	EventBus.combat_started.connect(_on_combat_started)
 	EventBus.resource_changed.connect(_on_resource_changed)
+	EventBus.combat_item_availability_changed.connect(_on_item_availability_changed)
 	Skills.cooldown_started.connect(_on_cooldown_started)
 	Skills.combat_cooldowns_ticked.connect(_on_cooldowns_ticked)
 
@@ -95,6 +102,8 @@ func _exit_tree() -> void:
 		EventBus.combat_started.disconnect(_on_combat_started)
 	if EventBus.resource_changed.is_connected(_on_resource_changed):
 		EventBus.resource_changed.disconnect(_on_resource_changed)
+	if EventBus.combat_item_availability_changed.is_connected(_on_item_availability_changed):
+		EventBus.combat_item_availability_changed.disconnect(_on_item_availability_changed)
 	if Skills.cooldown_started.is_connected(_on_cooldown_started):
 		Skills.cooldown_started.disconnect(_on_cooldown_started)
 	if Skills.combat_cooldowns_ticked.is_connected(_on_cooldowns_ticked):
@@ -108,9 +117,17 @@ func _exit_tree() -> void:
 ## combat_started: (participants: Array)
 ## SkillSystem ya puso los cooldowns a 0 (se conectó antes que este nodo).
 func _on_combat_started(_participants: Array) -> void:
+	_items_usable = true
 	_refresh_slots()
 	_refresh_resources()
 	changed.emit("opened")
+
+
+## EventBus.combat_item_availability_changed: (can_use)
+func _on_item_availability_changed(can_use: bool) -> void:
+	_items_usable = can_use
+	_refresh_slots()
+	changed.emit("slots")
 
 
 ## Skills.cooldown_started: (entity_id, skill_id, duration)
@@ -180,6 +197,11 @@ func _refresh_slots() -> void:
 		data.display_name = tr(def.name_key)
 		data.stamina_cost = int(def.get_cost("stamina"))
 
+		if BASIC_ACTION_TAG in def.tags:
+			data.is_available = true
+			action_slots.append(data)
+			continue
+
 		# Skill en el loadout pero sin instancia para el jugador (p. ej. no
 		# registrada): se muestra no disponible, sin avisos en cada refresco.
 		if not Skills.has_skill(PLAYER_ID, skill_id):
@@ -219,7 +241,7 @@ func _refresh_slots() -> void:
 		var qty: int = Inventory.get_item_quantity(PLAYER_ID, item_id)
 		data.is_empty     = false
 		data.display_name  = tr(def.name_key)
-		data.is_available  = qty > 0
+		data.is_available  = qty > 0 and _items_usable
 
 		action_slots.append(data)
 

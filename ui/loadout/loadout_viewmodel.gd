@@ -22,14 +22,13 @@ extends Node
 ##   "closed"    → ocultar panel (también si open() falla)
 ##
 ## Slots fijos (Spike 20, O1): FIXED_SLOTS no se pueden elegir ni asignar
-## desde esta pantalla. Hoy solo "escape" (acción de combate). Decisión
-## provisional hasta replantear el combate.
+## desde esta pantalla. Son las acciones básicas (Defender y Huir).
 
 
 signal changed(reason: String)
 
 
-const FIXED_SLOTS: Array[String] = ["escape"]
+const FIXED_SLOTS: Array[String] = LoadoutState.FIXED_SLOTS
 
 
 # ============================================
@@ -315,8 +314,11 @@ func _refresh_slots() -> void:
 		if slot_id in FIXED_SLOTS:
 			data.is_fixed = true
 			data.is_empty = false
-			data.name_key = "LOADOUT_FIXED_ACTION"
-			data.description_key = "LOADOUT_ESCAPE_DESC"
+			var fixed_def: SkillDefinition = Skills.get_skill_definition(_loadout.get_skill(slot_id))
+			if fixed_def != null:
+				_fill_skill(data, fixed_def)
+			else:
+				data.name_key = "LOADOUT_FIXED_ACTION"
 		else:
 			var required_tag: String = _loadout.get_required_tag(slot_id)
 			if required_tag != "":
