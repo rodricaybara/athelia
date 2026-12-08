@@ -735,8 +735,56 @@ func _publish_summary() -> void:
 	if summary == null:
 		return
 	summary.improvements = _improvements.duplicate()
+	summary.loot = _take_loot()
 	summary.reveal_delay = GameLoop.presentation_delay(SUMMARY_REVEAL_DELAY)
 	changed.emit("summary")
+
+
+## Botín tirado por CombatLootSpawner en la victoria (la tirada es de core, no de la vista).
+func _take_loot() -> Array[Dictionary]:
+	var loot: Array[Dictionary] = []
+	var spawner: Node = get_node_or_null("/root/CombatLootSpawner")
+	if spawner == null:
+		return loot
+	for entry in spawner.take_rolled_loot():
+		var item_id: String = entry["item_id"]
+		var item_name: String = tr("COMBAT_SUMMARY_LOOT_GOLD")
+		if item_id != "gold":
+			var definition: ItemDefinition = Items.get_item(item_id)
+			item_name = tr(definition.name_key) if definition else item_id
+		loot.append({
+			"item_id": item_id,
+			"name": item_name,
+			"quantity": int(entry["quantity"]),
+			"state": CombatSummaryData.LOOT_PENDING,
+		})
+	return loot
+
+
+## «Recoger» de una línea del botín.
+func request_collect(index: int) -> void:
+	if summary == null or index < 0 or index >= summary.loot.size():
+		return
+	_collect(index)
+	changed.emit("summary_loot")
+
+
+## «Recoger todo»: lo que no quepa se queda en la lista como «No cabe».
+func request_collect_all() -> void:
+	if summary == null:
+		return
+	for index in summary.loot.size():
+		_collect(index)
+	changed.emit("summary_loot")
+
+
+func _collect(index: int) -> void:
+	var entry: Dictionary = summary.loot[index]
+	if entry["state"] == CombatSummaryData.LOOT_COLLECTED:
+		return
+	var spawner: Node = get_node_or_null("/root/CombatLootSpawner")
+	var delivered: bool = spawner != null and spawner.deliver(entry["item_id"], entry["quantity"])
+	entry["state"] = CombatSummaryData.LOOT_COLLECTED if delivered else CombatSummaryData.LOOT_NO_FIT
 
 
 ## «Continuar». El orquestador libera la pantalla; si no había nada pendiente (escenas de

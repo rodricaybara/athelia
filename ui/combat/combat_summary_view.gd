@@ -7,6 +7,8 @@ extends Control
 ## continue_pressed. Mientras está visible se queda con los clics y las teclas.
 
 signal continue_pressed
+signal collect_pressed(index: int)
+signal collect_all_pressed
 
 const PANEL_WIDTH: int = 720
 const BUTTON_WIDTH: int = 260
@@ -20,6 +22,11 @@ var _subtitle: Label = null
 var _scroll: ScrollContainer = null
 var _content: VBoxContainer = null
 var _button: UIButton = null
+var _collect_all_button: UIButton = null
+var _loot_box: VBoxContainer = null
+var _data: CombatSummaryData = null
+## false mientras dura la pausa del último golpe: ningún botón responde.
+var _input_enabled: bool = false
 var _tween: Tween = null
 
 
@@ -35,12 +42,26 @@ func show_summary(data: CombatSummaryData) -> void:
 	_title.text = tr("COMBAT_SUMMARY_TITLE_%s" % data.outcome.to_upper())
 	_subtitle.text = tr("COMBAT_SUMMARY_ROUNDS") % data.rounds
 	_button.text = tr("COMBAT_SUMMARY_CONTINUE")
+	_collect_all_button.text = tr("COMBAT_SUMMARY_LOOT_COLLECT_ALL")
+	_data = data
+	_input_enabled = false
 	_fill(data)
+	_update_footer()
 	_button.disabled = true
+	_collect_all_button.disabled = true
 	modulate.a = 0.0
 	visible = true
 	_queue_fit()
 	_reveal(data.reveal_delay)
+
+
+## El botín cambió (se recogió algo): se redibuja solo esa sección y el pie.
+func refresh_loot(data: CombatSummaryData) -> void:
+	_data = data
+	_fill_loot(data)
+	_update_footer()
+	_grab_default_focus()
+	_queue_fit()
 
 
 func hide_summary() -> void:
@@ -98,19 +119,20 @@ func _build() -> void:
 	_scroll.add_child(_content)
 	_content.minimum_size_changed.connect(_queue_fit)
 
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	footer.add_theme_constant_override("separation", UITokens.SPACE_LG)
+	column.add_child(footer)
+	_collect_all_button = UIButton.new()
+	_collect_all_button.variant = UIButton.Variant.SECONDARY
+	_collect_all_button.btn_size = UIButton.Size.LG
+	_collect_all_button.custom_minimum_size.x = BUTTON_WIDTH
+	footer.add_child(_collect_all_button)
+	_collect_all_button.pressed.connect(_on_collect_all_pressed)
 	_button = UIButton.new()
 	_button.btn_size = UIButton.Size.LG
 	_button.custom_minimum_size.x = BUTTON_WIDTH
-	_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(_button)
-	# Único control con foco: Tab y las flechas no salen del resumen.
-	var self_path := NodePath(".")
-	_button.focus_next = self_path
-	_button.focus_previous = self_path
-	_button.focus_neighbor_left = self_path
-	_button.focus_neighbor_right = self_path
-	_button.focus_neighbor_top = self_path
-	_button.focus_neighbor_bottom = self_path
+	footer.add_child(_button)
 	_button.pressed.connect(_on_button_pressed)
 
 
@@ -133,6 +155,10 @@ func _fill(data: CombatSummaryData) -> void:
 	_make_names_row(enemies, "COMBAT_SUMMARY_FLED", data.fled)
 	_make_names_row(enemies, "COMBAT_SUMMARY_STANDING", data.standing)
 
+	_loot_box = VBoxContainer.new()
+	_content.add_child(_loot_box)
+	_fill_loot(data)
+
 	if data.improvements.is_empty():
 		return
 	var skills: VBoxContainer = _make_section("COMBAT_SUMMARY_IMPROVEMENTS")
@@ -143,10 +169,48 @@ func _fill(data: CombatSummaryData) -> void:
 			UITokens.COLOR_SUCCESS_SOFT)
 
 
-func _make_section(title_key: String) -> VBoxContainer:
+## Sección «Botín»: una línea por objeto con su botón «Recoger», o su estado si ya no hay nada que hacer.
+func _fill_loot(data: CombatSummaryData) -> void:
+	for child in _loot_box.get_children():
+		_loot_box.remove_child(child)
+		child.queue_free()
+	if data.loot.is_empty():
+		return
+	var section: VBoxContainer = _make_section("COMBAT_SUMMARY_LOOT", _loot_box)
+	for index in data.loot.size():
+		_make_loot_row(section, data.loot[index], index)
+
+
+func _make_loot_row(section: VBoxContainer, entry: Dictionary, index: int) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UITokens.SPACE_LG)
+	section.add_child(row)
+	var left: Label = _make_label(row, UITokens.FONT_SIZE_LG, UITokens.COLOR_TEXT)
+	left.text = tr("COMBAT_SUMMARY_LOOT_LINE") % [entry["name"], entry["quantity"]]
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	match entry["state"]:
+		CombatSummaryData.LOOT_PENDING:
+			var collect := UIButton.new()
+			collect.variant = UIButton.Variant.SECONDARY
+			collect.btn_size = UIButton.Size.SM
+			collect.text = tr("COMBAT_SUMMARY_LOOT_COLLECT")
+			collect.disabled = not _input_enabled
+			row.add_child(collect)
+			# Solo con ratón: el teclado se queda en el pie (Recoger todo / Continuar).
+			collect.focus_mode = Control.FOCUS_NONE
+			collect.pressed.connect(func() -> void: collect_pressed.emit(index))
+		CombatSummaryData.LOOT_COLLECTED:
+			var done: Label = _make_label(row, UITokens.FONT_SIZE_LG, UITokens.COLOR_SUCCESS_SOFT)
+			done.text = tr("COMBAT_SUMMARY_LOOT_COLLECTED")
+		_:
+			var no_fit: Label = _make_label(row, UITokens.FONT_SIZE_LG, UITokens.COLOR_WARNING)
+			no_fit.text = tr("COMBAT_SUMMARY_LOOT_NO_FIT")
+
+
+func _make_section(title_key: String, parent: Control = null) -> VBoxContainer:
 	var section := VBoxContainer.new()
 	section.add_theme_constant_override("separation", UITokens.SPACE_XS)
-	_content.add_child(section)
+	(parent if parent != null else _content).add_child(section)
 	var title: Label = _make_label(section, UITokens.FONT_SIZE_MD, UITokens.COLOR_ACCENT)
 	title.text = tr(title_key)
 	var line := HSeparator.new()
@@ -213,11 +277,52 @@ func _reveal(delay: float) -> void:
 
 
 func _enable_button() -> void:
+	_input_enabled = true
 	_button.disabled = false
-	_button.grab_focus()
+	_collect_all_button.disabled = false
+	_fill_loot(_data)
+	_grab_default_focus()
 	_queue_fit()
+
+
+## «Recoger todo» solo si queda algo por recoger; el foco de teclado se queda entre los dos
+## botones del pie (Tab y las flechas no salen del resumen).
+func _update_footer() -> void:
+	var pending: bool = _data != null and _data.has_pending_loot()
+	_collect_all_button.visible = pending
+	# Con «Recoger todo» a la vista, Intro es suyo: el rótulo de Continuar no lo promete.
+	_button.text = tr("COMBAT_SUMMARY_CONTINUE_PLAIN" if pending else "COMBAT_SUMMARY_CONTINUE")
+	var self_path := NodePath(".")
+	var other: NodePath = _button.get_path_to(_collect_all_button) if pending else self_path
+	var back: NodePath = _collect_all_button.get_path_to(_button) if pending else self_path
+	for control: Control in [_button, _collect_all_button]:
+		control.focus_neighbor_top = self_path
+		control.focus_neighbor_bottom = self_path
+	_button.focus_neighbor_left = other
+	_button.focus_neighbor_right = other
+	_button.focus_next = other
+	_button.focus_previous = other
+	_collect_all_button.focus_neighbor_left = back
+	_collect_all_button.focus_neighbor_right = back
+	_collect_all_button.focus_next = back
+	_collect_all_button.focus_previous = back
+
+
+## Con botín pendiente, Intro recoge todo; sin él, continúa.
+func _grab_default_focus() -> void:
+	if not _input_enabled:
+		return
+	if _collect_all_button.visible:
+		_collect_all_button.grab_focus()
+	else:
+		_button.grab_focus()
+
+
+func _on_collect_all_pressed() -> void:
+	collect_all_pressed.emit()
 
 
 func _on_button_pressed() -> void:
 	_button.disabled = true
+	_collect_all_button.disabled = true
 	continue_pressed.emit()

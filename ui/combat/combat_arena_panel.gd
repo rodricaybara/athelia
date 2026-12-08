@@ -60,6 +60,8 @@ func _ready() -> void:
 	_board.combatant_hovered.connect(_on_combatant_hovered)
 	_action_bar.slot_pressed.connect(_on_slot_action_pressed)
 	_summary.continue_pressed.connect(_vm.request_continue)
+	_summary.collect_pressed.connect(_vm.request_collect)
+	_summary.collect_all_pressed.connect(_vm.request_collect_all)
 	_root.resized.connect(_on_root_resized)
 	_on_root_resized()
 
@@ -235,6 +237,8 @@ func _on_vm_changed(reason: String) -> void:
 			_render_order()
 		"summary":
 			_render_summary()
+		"summary_loot":
+			_summary.refresh_loot(_vm.summary)
 		"combat_ended":
 			_render_combat_ended()
 		"slots", "opened":

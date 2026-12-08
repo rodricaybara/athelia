@@ -2,13 +2,13 @@
 
 Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indica el spike de origen entre paréntesis (el relato completo está en `athelia_historial_spikes.md`).
 
-**Lo que ya está en otros ficheros no se repite aquí:** los antipatrones de UI (autorreferencia por `class_name`, `SceneState`, `closed` frente a `tree_exiting`, razón de `changed()` sin consumidor, panel sin tamaño fijo, `TextureRect` con `expand_mode`, contorno sobre imagen, `PanelContainer` que apila hijos, validar antes de mover, `owner_id` en el arrastre, etc.) están en `athelia_ui_architecture.md`.
+**Lo que ya está en otros ficheros no se repite aquí:** los antipatrones de UI (autorreferencia por `class_name`, `SceneState`, `closed` frente a `tree_exiting`, razón de `changed()` sin consumidor, panel sin tamaño fijo, `TextureRect` con `expand_mode`, contorno sobre imagen, `PanelContainer` que apila hijos, validar antes de mover, `owner_id` en el arrastre, `set_anchors_preset` sin offsets, azar fuera de la interfaz, etc.) están en `athelia_ui_architecture.md`.
 
 ---
 
 ## Las 15 que más evitan errores
 
-1. **Fase 0 antes de diseñar:** comprobar el código real con `Select-String` (con `-CaseSensitive` si hace falta); la documentación y las specs han descrito el código de forma incorrecta varias veces (S12, S15, S19).
+1. **Fase 0 antes de diseñar:** comprobar el código real con `Select-String` (con `-CaseSensitive` si hace falta); la documentación y las specs han descrito el código de forma incorrecta varias veces (S12, S15, S19, S25).
 2. **Una transición de `GameState` nueva se verifica contra `VALID_STATE_TRANSITIONS`:** una inválida solo hace `push_warning` y no pasa nada visible (G1, S13).
 3. **`push_warning`/`push_error` salen en Depurador → Errores, no en el Output** (S13, S16).
 4. **Un campo nuevo en una data class = declaración + `from_dict()` + registry que lo lea, todo en el mismo cambio.** Si falta una parte no hay error de compilación, falla en runtime o se ignora en silencio (S3D, G1).
@@ -18,7 +18,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 8. **Un bloque perdido al parchear un método grande falla en silencio:** todo efecto de un outcome deja una línea de log, y se comprueba por log tras parchear (S10).
 9. **Un `.csv` de localización nuevo necesita alta manual en Project Settings;** campos con comas entrecomillados; columnas `id,en,es` (excepto `menus.csv`: `id,es,en`) (S10, S15).
 10. **Una clave `tr()` usada y no presente en el CSV sale cruda:** al terminar una View, comparar sus `tr("…")` con las filas del CSV (S19).
-11. **Una `class_name` nueva no se resuelve hasta que su fichero existe:** el error sale en el consumidor, no en el fichero que falta. Los ficheros nuevos se entregan antes que los parches que los usan; si un script con `class_name` no compila, su nombre deja de resolverse en todo el proyecto («Identifier not declared» en decenas de ficheros) (G3A, S19).
+11. **Una `class_name` nueva no se resuelve hasta que su fichero existe y el editor lo ha visto:** el error sale en el consumidor, no en el fichero que falta. Los ficheros nuevos se entregan antes que los parches que los usan; si un script con `class_name` no compila, su nombre deja de resolverse en todo el proyecto («Identifier not declared» en decenas de ficheros). Tras añadir una `class_name` o un CSV, **abrir el editor una vez** antes de ejecutar las pruebas (G3A, S19, S25).
 12. **Antes de sustituir una escena de exploración, buscar quién busca `Player`/grupo `"player"` y qué hijos exige cada script compartido** (S12).
 13. **Un comentario que documenta el caso vacío no es código que lo resuelva:** comprobar por separado que el fallback existe (S8).
 14. **Dos caminos para construir el mismo evento divergen:** el segundo llama a la API pública del dueño del estado (S8).
@@ -35,10 +35,12 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Los setters de `@export` corren al cargar la escena, antes de `_ready()`:** protegerlos con `is_node_ready()` y dejar el estado inicial a `_ready()` (S15).
 - **Un aviso dentro de `_draw()` se repite en cada redibujado:** resolver fuera de `_draw()` y una vez por proceso con `static var` (S15).
 - **Los alias de constantes apuntan siempre hacia atrás** (el orden de declaración importa) (S15).
-- **Nombres de variable que sombrean propiedades de la clase base** (`scale`, `size`, `position`): error con warnings-as-errors (S12).
+- **Nombres de variable que sombrean propiedades de la clase base** (`scale`, `size`, `position`, y `text` como parámetro de una subclase de `Button`): error con warnings-as-errors (S12, S25).
 - **`reload_current_scene()` no destruye nodos añadidos a `get_tree().root`:** `ExplorationScene` y los overlays viven como hermanos de `current_scene`; hay que liberarlos explícitamente (S7).
 - **Sin `static` en funciones de autoload** (son instancias).
 - **Un `Control` vacío sin `_draw()` no pinta nada,** por bien colocado que esté (G5).
+- **Un `Control` creado por código nace con tamaño 0:** anclarlo al padre con `set_anchors_preset` no le da tamaño; hace falta `set_anchors_and_offsets_preset` (S25d).
+- **`UIButton` fuerza `FOCUS_ALL` en su `_ready()`:** un `focus_mode` que deba ser distinto se fija después de `add_child()` (S25e).
 - **Tras `queue_free()` + `await process_frame`, comprobar el estado al reanudar** (S14).
 - **Tras `queue_free()` el hijo sigue en el árbol hasta el fin del frame:** para contar filas se usa la lista propia, y se hace `remove_child()` antes (S15, S16).
 - **`user://` no es la carpeta del proyecto:** en Windows es `%APPDATA%\Godot\app_userdata\<proyecto>\` (S12).
@@ -70,6 +72,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **`ItemDefinition.item_type` es enum cerrado** (`CONSUMABLE`/`EQUIPMENT`/`MISC`): el botín sin mecánica es `MISC` (G3D).
 - **Los `.csv` de Godot resuelven claves duplicadas en silencio (gana la última).** Un borrado masivo de duplicados se hace con simulación previa, copia `.bak` y comprobando que cada fila es idéntica a su primera copia (si difiere, cambia el texto visible) (S15).
 - **Textos de habilidades en `skills.csv`** (`SKILL_<ID>_NAME`/`_DESC`); una habilidad sin sus dos claves sale como `SKILL_X_NAME` (S15).
+- **Un cambio de término visible se hace en todos los CSV que lo usan:** «aguante» → «estamina» tocó `combat.csv`, `skills.csv` e `inventory.csv`; se busca el término en todos antes de cerrar (S25d).
 - **Datos específicos de una aventura** en su propia subcarpeta (`data/characters/telmori/`, `data/items/telmori/`), salvo ítems de arma con ranura (por tipo). Localización en un CSV propio por aventura (G3B).
 - **Un fichero de iconos genéricos copia el arte;** nunca apunta a la carpeta de una aventura (G4).
 - **El kit de skills de una entidad se lee siempre de su `CharacterDefinition`;** una copia paralela se desincroniza al editar el `.tres` (G3B). Los enemigos y refuerzos también (`_get_enemy_kit()`) (IA-0d).
@@ -81,6 +84,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un id de ítem no tiene por qué coincidir con el nombre de su `.tres`:** `Items.get_item()` avisa y devuelve `null` (S19b).
 - **`AttributeResolver.resolve()` solo sirve para derivados:** con un atributo base devuelve 0.0 con aviso; para los base se usa `Characters.get_all_base_attributes()` y `get_active_modifiers()` (S22).
 - **Que un ítem declare un bono no garantiza que el motor lo aplique:** se comprueba contra los derivados antes de mostrarlo (el `+2 DES` de las botas no cambia la Iniciativa) (S22).
+- **Un dato de un registry compartido no se usa para anotar estado de un uso concreto:** el botín por bolsas de mundo modificaba la tabla de botín compartida y afectaba a todos los enemigos que la usan. Lo que cambia por uso (lo tirado, lo recogido) vive en un objeto propio del uso (`CombatLootSpawner._rolled`) y las definiciones solo se leen (S25e).
 ---
 
 ## Estado, flujo y señales
@@ -93,7 +97,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una señal global de cierre puede destruir un contexto anidado:** `SceneOrchestrator._on_dialogue_ended()` se gateó a `GameState.DIALOGUE` (G2).
 - **Instanciar una escena tarde puede dejar huérfanos a listeners que dependen de existir ANTES de un evento:** una señal emitida sin oyente se pierde, sin cola ni replay. Factorizar `_ensure_exploration_scene_instantiated()` (G1).
 - **Corregir un orden de instanciación puede exponer una trampa de reentrada:** un guard `if estado != X: transicionar_a(X)` escrito para «arrancar la escena sola» puede disparar una transición real en mitad de otra apertura; la condición correcta era `== MENU` (G1).
-- **Un dato que debe sobrevivir a una señal síncrona no se guarda en el recurso que se limpia:** `_pending_victory_scene_id` en `GameLoop`, se consume durante `combat_ended` y se descarta justo después (S13).
+- **Un dato que debe sobrevivir a una señal síncrona no se guarda en el recurso que se limpia:** `_pending_victory_scene_id` en `GameLoop`, se consume durante `combat_ended` y se descarta justo después (S13). Con el resumen de fin de combate, el orquestador lo consume en el acto y lo retiene en su `_pending_result` hasta «Continuar» (S25d).
+- **Retener una salida de estado tras un cambio ya hecho exige bloquear el input mientras tanto:** el combate acaba (`GameState` ya es el final) pero la pantalla sigue abierta; sin `GameLoop.is_input_blocked()` activo, las teclas de exploración y de overlays reaccionan a un estado que el jugador aún no ha dejado (S25d).
 - **Una escena narrativa con id inexistente abre un panel vacío sin salida:** validar el id antes de abrir y degradar a `EXPLORATION` (hecho en la ruta de victoria; guarda general pendiente) (S13).
 - **Los mensajes `State: A → B` se imprimen después de los logs del handler:** `Handling state: MENU` aparece antes que `State: DEFEAT → MENU` (S14).
 - **Reenviar una señal de un autoload a `EventBus` depende de cuántos consumidores reales tiene:** con uno basta reconectar; con varios, puente centralizado en el punto de emisión (S5).
@@ -140,7 +145,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una guarda que sale si «ya está en el estado» no puede ser la que cambia ese estado:** `_incapacitate_player()` salía siempre porque el jugador ya estaba a 0 PV y sus señales no se emitían nunca; la guarda usa un indicador por combate (IA-0a).
 - **Un reloj oculto puede sostener una regla de diseño.** La estamina se regeneraba en tiempo real (10/s): el resultado de una pulsación dependía del reloj y enmascaraba que con 0 de regeneración por ronda el jugador se quedaba sin aguante en 3-4 rondas y que un actor de IA sin estamina cuelga el turno. Al quitar un reloj, revisar los datos y los caminos de fallo que tapaba (IA-0a, IA-0b).
 - **Dentro del combate, un cooldown se avanza solo por rondas:** `SkillSystem._process` tiene que salir en modo combate, o los segundos reales descuentan además del tick por ronda (valores fraccionarios, la skill libre antes de tiempo) (IA-0b).
-- **El golpe que mata termina el combate dentro de `request_use`** (`character_died` → `GameLoop.end_combat()`): todos los oyentes de `combat_ended` corren antes de que la acción se cierre. El reseteo de cooldowns ocurre antes del `print` (sale `(cooldown 0.0 s)`, esperado) y lo que se notifica después ya no encuentra combate (el golpe letal no cuenta para progresión) (IA-0b, IA-4c).
+- **El golpe que mata termina el combate dentro de `request_use`** (`character_died` → `GameLoop.end_combat()`): todos los oyentes de `combat_ended` corren antes de que la acción se cierre. El reseteo de cooldowns ocurre antes del `print` (sale `(cooldown 0.0 s)`, esperado) y lo que se notifica después ya no encuentra combate (el golpe letal no cuenta para progresión, y por tanto no sale en las mejoras del resumen) (IA-0b, IA-4c, S25d).
 - **Un `Skill not found for entity` al terminar combate** significa que `register_entity_skills()` recibió una lista distinta a `list_known_skills()` (S3B).
 - **Una cadena multi-escena cortada antes de tiempo se delata por el `scene_id` de `narrative_scene_closed` en el log** (G3D).
 - **Dos sistemas narrativos distintos son fáciles de confundir:** `narrative_event_id` dispara `NarrativeSystem.apply_event()`, no `enter_narrative_scene()` (G3B).
@@ -157,6 +162,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un módulo de defensa debe calcular el desbordamiento antes de gastar el recurso:** si resta primero y `ResourceState` recorta a 0, el exceso nunca se detecta y la defensa absorbe gratis (IA-0d).
 - **Un dato que la IA necesita y el sistema solo tiene privado se expone con un envoltorio público mínimo, no leyendo el miembro privado:** `Combat.get_side()` y `get_combatant_ids()` envuelven `_is_ally()` y la misma lógica de `_get_opponents()`; la lógica queda duplicada y se anota para unificarla. La prueba de contrato escanea `core/ai/` buscando `\b(Combat|GameLoop|Party|Resources|Characters|Skills)\._[A-Za-z]` (IA-1a).
 - **Lo que se necesita al cerrar un combate se captura antes de `combat_ended`:** `end_combat()` vacía `participants`, `turn_order` y la ronda, y los oyentes se atienden en orden de conexión (primero los autoloads, en el orden de `project.godot`): cuando la escena escuchaba, `Combat` ya había borrado huidos y buffs y la telemetría nunca registró `fled`. El dato se construye en el dueño y se entrega en una señal anterior (`combat_result_ready`) (IA-1b, IA-4c).
+- **Lo que se sortea al ganar se sortea en core, en la señal de resultado, no al pintar:** el botín se tira en `CombatLootSpawner` al recibir `combat_result_ready` de una victoria y queda a la espera; la interfaz solo lo lee (`take_rolled_loot()`) y lo entrega. Así el azar no depende de si hay arena y el banco de pruebas es determinista; el coste es que sin arena (escala 0) no hay resumen y no se entrega nada (S25e).
 - **Un observador que escribe nunca altera lo observado:** el logger usa su propio `RandomNumberGenerator` (nunca `randi()`/`randf()` globales ni el RNG de IA), no hace `await`, no lanza excepciones y ante un fallo de escritura se desactiva con un aviso; una prueba lo verifica con la semilla global (IA-1b).
 - **Un estado que vive por combate y otro por combatiente son dos objetos:** el RNG de IA es por combate y el perfil por combatiente, así que un contexto por combate (`CombatAIContext`) reúne ambos; lo crea y libera la escena de combate, que ya spawnea cada IA (también los refuerzos) (IA-1a).
 - **Un fallo de acción tiene un único gestor y un único sitio que cierra el turno:** si `Combat` cierra el turno por su cuenta ante `INVALID_TARGET` y la IA también reintenta, el reintento llega tarde o se cierra dos veces. El gestor es la IA (`AIActionRequester`), `Combat` solo informa del fallo, y una prueba comprueba que toda acción acaba en exactamente un `combat_action_completed` (IA-1c).
@@ -234,6 +240,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un botón con ancho por fracción de pantalla (`custom_minimum_size.x` desde la View, recalculado en `size_changed`) y `SHRINK_CENTER` no depende del idioma ni del texto** (S24).
 - **Una pantalla que arranca oculta y la muestra el orquestador se previsualiza con una escena temporal en `test/`** (con una constante de idioma); la retira el propio spike (S24).
 - **`OptionButton.select()` reescribe el texto del botón:** un texto propio («Orden: X») y su tooltip se ponen después; con ids de texto, la entrada se identifica por metadato y se fija un ancho mínimo para que no baile (IA-3c).
+- **Un panel que debe resistir los clics durante un retardo se desactiva con una bandera propia (`_input_enabled`) y se reactiva a la vez que toma el foco:** deshabilitar solo los botones deja pasar Intro; el resumen de combate espera 0,8 s para que el jugador no cierre sin verlo (S25d).
+- **Un texto de botón que cambia con el estado (con o sin atajo) lleva dos claves, no una concatenación:** «Continuar (Intro)» y «Continuar» son claves distintas, porque el atajo pasa a otro botón cuando hay botín pendiente (S25e).
+- **Una sección que puede quedar vacía no aparece, o se vuelve visible con una línea explícita:** el resumen oculta «mejoras» cuando no hay ninguna y el jugador creyó que fallaba; queda como pendiente decidir la línea «Ninguna mejora» (S25d).
 ---
 
 ## Proceso y herramientas
@@ -257,7 +266,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un script de reinicio con simulación previa y copia `.bak`** antes de cualquier borrado masivo (S15).
 - **Las teclas F5-F8 son atajos del editor** (F8 detiene la ejecución, F5 la lanza): las herramientas de depuración usan otras (Insert, Inicio) (S19b).
 - **Una hipótesis de la spec se prueba con un caso que de verdad la ejerza:** la primera prueba de la 16c tenía la lanza en el jugador y funcionaba; el fallo solo aparece con ella en un compañero (S19b).
-- **Seis parches en un mismo fichero se entregan como fichero completo:** un parche mal colocado da un error de compilación en un sitio que no es el del cambio (S19b).
+- **Seis parches en un mismo fichero se entregan como fichero completo:** un parche mal colocado da un error de compilación en un sitio que no es el del cambio (S19b). Desde el Spike 25 las entregas son zips de ficheros completos con ruta relativa al proyecto (`Expand-Archive … -Force` sobre la carpeta del proyecto).
 - **Una herramienta de depuración que mete el juego en estados imposibles** (lanza prestada en un compañero tras bloquearlo en la interfaz) es la única forma de probar una corrección de compatibilidad con partidas antiguas (S19b).
 - **Un parche de un fichero lleva un único camino:** dos instrucciones solapadas (un parche con ancla y un bloque «pégalo al final») dejan constantes duplicadas. Si una ancla no coincide, se comprueba primero qué hay (`Select-String`) antes de pegar nada (S23).
 - **El editor ejecuta el juego incrustado en la pestaña Game, que solo admite modo ventana** («Embedded window only supports Windowed mode»): la pantalla completa se prueba con el juego en ventana propia o exportado (S23).
@@ -277,12 +286,13 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un registry de recursos exige que el id coincida con el nombre del fichero:** así copiar un `.tres` no crea duplicados silenciosos, y la prueba de carga usa un directorio temporal en `user://` con casos buenos y rechazados (IA-1a).
 - **Una prueba que provoca errores a propósito lo anuncia en su salida:** crear un directorio bajo un fichero o lanzar un comando inexistente deja líneas rojas en el Depurador; se marcan como esperadas para no confundirlas con fallos (IA-1b). Lo mismo las líneas `pasa el turno (...)` de `ia1c_test` (IA-1c).
 - **Un fichero entregado que «no hace nada» puede ser un fichero no copiado:** el `combat_production_scene.gd` de la entrega no estaba en la carpeta (mismo tamaño y fecha que el anterior). Antes de depurar, el `Select-String` del identificador nuevo y, si falta, comparar tamaño y fecha de modificación (IA-1b).
-- **Tras entregar un fichero por el puente del dispositivo, se re-stagea y se compara el tamaño en bytes:** la caché de outputs/staging puede servir contenido viejo (el mismo tamaño que antes delata que el commit no llegó); se espera unos segundos, se re-stagea y se vuelve a entregar con el `mtime` nuevo. Una copia staged antigua tampoco se lee sin re-stagear antes (IA-1c).
+- **Tras entregar un fichero por el puente del dispositivo, se re-stagea y se compara el tamaño en bytes:** la caché de outputs/staging puede servir contenido viejo (el mismo tamaño que antes delata que el commit no llegó); se espera unos segundos, se re-stagea y se vuelve a entregar con el `mtime` nuevo. Una copia staged antigua tampoco se lee sin re-stagear antes (IA-1c). Antes de parchear un fichero se re-stagea desde la carpeta del usuario: puede haber cambiado desde la última lectura (S25).
 - **Un valor de la spec que no discrimina el caso no sirve como prueba:** `0.0012345` frente a `0.0012346` no distinguía `full_precision`; `0.1 + 0.2` frente a `0.3` sí (IA-1b).
 - **En una prueba, una línea `[SKIP]` no es un fallo de código:** significa que no se pudo preparar el escenario (por ejemplo, no hay protagonista); se informa y se pregunta, no se da por buena (IA-1a).
 - **Un fallo de IA se fuerza con un parche marcado en el productor de la petición** (una skill inexistente o un objetivo inválido en la primera petición de un enemigo): ejercita la recuperación real de punta a punta, que una prueba con combate simulado no cubre; la validación es el log con los ids correlacionados (IA-1c).
 - **Al retirar un bloque temporal se comprueba la línea contigua:** junto con el parche se borró el comentario que servía de ancla (IA-3b).
-- **Al cambiar un contrato se vuelven a pasar las pruebas de las fases anteriores que lo tocan:** IA-1c quitó un cierre de `Combat` y `ia0c_test` quedó rota sin que se notara hasta IA-2a (IA-2a).
+- **Al cambiar un contrato se vuelven a pasar las pruebas de las fases anteriores que lo tocan:** IA-1c quitó un cierre de `Combat` y `ia0c_test` quedó rota sin que se notara hasta IA-2a (IA-2a). `.\test\run_ia_tests.ps1` ejecuta todas las `ia*_test.tscn` y se da por buena con «0 fallos» y «errores de script: 0» en cada una (S25).
+- **Una prueba de «el código de producción no conoce el banco» busca cadenas concretas** (`SimPlayer`, `CombatSimRunner`, `CombatReport`, `res://test/tools`, `combat_sim`) en `core/`, `scenes/` y `ui/`: un comentario nuevo que las nombre la rompe, así que antes de entregar se busca con `grep` esas cadenas también en los comentarios (S25e).
 - **Una prueba que comprueba un «valor por defecto» leyendo un `.tres` real se rompe cuando alguien lo rellena:** el defecto se lee en un recurso nuevo (`CharacterDefinition.new()`). Estuvo rota desde IA-1a sin que se viera (IA-2b).
 - **Una acción que depende del sorteo no se valida esperando a que salga:** se fuerza una vez con un parche marcado y se comprueba por log (`recover` no salió en una partida de 13 rondas) (IA-2b).
 - **Un modificador de la puntuación se valida en el desglose, no en lo que la IA acaba eligiendo:** el sorteo puede escoger otra candidata y la orden puede quedar sin efecto porque la candidata marcada no es pagable; se comprueban `order_applicable`, `order_reason` y `order_bonus` por candidata en el `.jsonl` (IA-3a).
@@ -291,15 +301,15 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **`user://` de este proyecto en Windows es `%APPDATA%\Godot\app_userdata\Athelia_Desa`:** `use_custom_user_dir` en `project.godot` no lo cambia; no se deduce la ruta, se comprueba (IA-4a).
 - **Para probar un método de una escena sin ejecutar su `_ready()`,** se añade un `Node` vacío al árbol y después se le asigna el script: las rutas `/root/...` funcionan y no arranca nada más (IA-3c).
 - **Para retirar un elemento de un `GridContainer` sin mover al resto, se oculta el hijo y no su envoltorio:** el envoltorio visible conserva el hueco (IA-4b).
-- **Un desbordamiento de layout calculado sobre el papel no sustituye a una captura:** se estimaron ~12 px y en pantalla se perdía media ficha o más; la resolución mínima se mira con el máximo de enemigos (IA-4b).
+- **Un desbordamiento de layout calculado sobre el papel no sustituye a una captura:** se estimaron ~12 px y en pantalla se perdía media ficha o más; la resolución mínima se mira con el máximo de enemigos (IA-4b). Lo mismo con un panel «centrado» creado por código: solo una captura (la 25d lo mostró arriba a la izquierda) distingue lo que el árbol de nodos da por bueno (S25d).
 - **Un parche temporal que sustituye todos los usos de un parámetro provoca `UNUSED_PARAMETER`:** al validar parece un aviso nuevo del cambio; se deja el parámetro en uso o se avisa al entregarlo (IA-4c).
 - **Antes de dar una cifra de un log, comprobar en el código si es previa o posterior a la mitigación:** el `damage` de `action_result` es la tirada antes de armadura; el aplicado sale de `before.target_health − after.target_health`. Una conclusión sacada del bruto fue falsa dos veces (IA-5a).
 - **Una métrica saturada deja de discriminar:** con armadura ≥ 4 las victorias valen todas 100 %; la comodidad (PV finales) sigue moviéndose. Se miden los dos y se afinan los pasos (armadura 1, 2, 4) donde cambia la curva (IA-5a).
 - **Una serie comparable usa la misma semilla por combate** (`seed-base` + índice) y un `scenario_hash` que incluya lo que varía (perfil, encuentro, orden, armadura): dos variantes se comparan combate a combate y no se mezclan por error (IA-5a).
 - **En `--headless` un `class_name` nuevo puede no resolverse** (caché de clases sin regenerar): las herramientas de `test/tools/` se enlazan con `preload` (IA-5a).
 - **Una prueba de «el código de producción no conoce el banco» busca rutas concretas** (`res://test/tools`), no `res://test/`: escenas de prueba antiguas de `scenes/` referencian scripts de `test/` y no tienen que ver (IA-5a).
-- **`skill.combat.defend` y `skill.combat.flee` no tienen `.tres`:** una prueba que exige definición para toda skill de una política los trata como acciones especiales (IA-5a).
-- **Un `Callable` por nombre de método privado de otro sistema se anota como acoplamiento:** el runner desconecta manejadores de `SceneOrchestrator` por nombre de método privado; pendiente de un método público (IA-5a).
+- **`skill.combat.defend` y `skill.combat.flee` no tenían `.tres`** hasta la 25a: una prueba que exige definición para toda skill de una política los trataba como acciones especiales (IA-5a, S25a).
+- **Un `Callable` por nombre de método privado de otro sistema se anota como acoplamiento:** el runner desconecta manejadores de `SceneOrchestrator` por nombre de método privado; pendiente de un método público (IA-5a). El nombre `SceneOrchestrator._on_combat_ended` no se renombra por eso (S25d).
 - **`apply_buff` marca `skip_first_tick`:** una prueba que quiera ver el efecto de un tick tiene que contar con el primero, que no hace nada (IA-4c).
 - **Las series de combates aislados son un techo optimista:** cada combate empieza con la salud al máximo; con el mismo equipo 96–99 % de victorias aislado frente a 27 % encadenado sin pociones. El equilibrio se mide con cadenas que arrastren la salud (IA-5b).
 - **El banco de pruebas parte del personaje real, no de uno inventado:** los atributos de referencia infravaloraban al protagonista de la partida guardada y desplazaban toda la curva; se copian de la partida (IA-5b).
@@ -307,6 +317,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Entre dos `start_combat` hay que llamar a `GameLoop.enter_exploration()`:** `end_combat("victory")` deja el estado en VICTORY. `PartyManager` revive a los companions con 1 PV en victoria o escape (IA-5b).
 - **Un parche con anclas de varias líneas o con tabuladores contados a ojo falla:** se reconstruye el fichero entero con un script y se entrega completo, o se usan anclas de una línea solo ASCII y se comprueba su unicidad antes de escribir (IA-5b).
 - **Un informe de cierre solo lleva cifras que salen de una serie citada:** las demás se remiten al `report.md` de la serie (IA-5b).
+- **Un rediseño de interfaz que no debe cambiar las reglas se prueba con la misma serie del banco antes y después:** la 25a, 25b y 25c dieron series idénticas (238/300 en la 25c); si la serie se mueve, el rediseño tocó reglas (S25).
 - **La huida por moral con sucesos acumulativos que no caducan es un suceso de final de combate:** el valor solo baja por aliados muertos, golpes grandes y salud, así que un enemigo se rompe cuando ya han caído casi todos los demás; mover el umbral cambia la probabilidad de sobrevivir hasta ese punto, no el momento de la primera huida (IA-5c).
 - **Un umbral que coincide con un escalón de penalización no cambia nada con `≤`:** `broken` 25 con 15 por aliado muerto rompía exactamente al quinto muerto; se comprueba `value_after` en `morale_change` del log antes de lanzar la serie (IA-5c).
 - **Tocar el umbral de un perfil mueve la tasa de huida de los demás** (`outnumbered`, aliados activos): cada serie mide todos los perfiles, y la tasa se calcula sobre los enemigos del perfil, no sobre sus acciones (IA-5c).

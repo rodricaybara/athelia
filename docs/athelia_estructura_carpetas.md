@@ -10,8 +10,8 @@ athelia/
 │
 ├── core/                            # Núcleo: sistemas puros sin UI
 │   ├── event_bus.gd                 # [Autoload: EventBus]
-│   ├── game_loop_system.gd          # [Autoload: GameLoop] estados globales + fases de turno
-│   ├── scene_orchestrator.gd        # [Autoload: SceneOrchestrator] overlays y escenas
+│   ├── game_loop_system.gd          # [Autoload: GameLoop] estados globales + fases de turno; bloquea la entrada mientras el resumen de combate está abierto (25d)
+│   ├── scene_orchestrator.gd        # [Autoload: SceneOrchestrator] overlays y escenas; retiene la salida del combate hasta continue_after_combat() (25d)
 │   │
 │   ├── characters/
 │   │   ├── character_system.gd      # [Autoload: Characters]
@@ -22,8 +22,8 @@ athelia/
 │   │   └── modifier_applicator.gd   # [Autoload: Modifiers]
 │   │
 │   ├── combat/
-│   │   ├── combat_system.gd         # [Autoload: Combat]
-│   │   ├── combat_loot_spawner.gd   # [Autoload: CombatLootSpawner]
+│   │   ├── combat_system.gd         # [Autoload: Combat] emite hechos (combat_feedback) y get_status_list(id); no crea números ni busca fichas (25b/25c)
+│   │   ├── combat_loot_spawner.gd   # [Autoload: CombatLootSpawner] tira el botín en core al ganar (combat_result_ready) y lo entrega con deliver(); sin bolsas de mundo (25e)
 │   │   ├── enemy_world_link.gd      # [Autoload: EnemyWorldLink] sin casos de uso reales
 │   │   ├── combat_encounter_definition.gd  # refuerzos, sorpresa, background_path
 │   │   ├── combat_result.gd         # CombatResult: CombatantStatus, desenlace y resultado del combate; estático y puro (IA-4c)
@@ -174,7 +174,9 @@ athelia/
 │   │       └── telmori/sheriff_office.png
 │   │
 │   ├── ui/
-│   │   └── inventory_categories.json  # categorías del inventario (versión 1, por prioridad)
+│   │   ├── inventory_categories.json  # categorías del inventario (versión 1, por prioridad)
+│   │   ├── combat_icons.json          # iconos de acciones y estados de la ventana de combate (25c)
+│   │   └── combat_board.json          # medidas del tablero 18×10 y de las fichas (25c)
 │   │
 │   ├── formulas/derived_attributes.json
 │   │
@@ -204,8 +206,8 @@ athelia/
 │   ├── shops/                       # blacksmith_01.tres, blacksmith_telmori.tres
 │   ├── ai/ai_scales.json            # escalas de IA de combate: umbrales, effect_value, reglas de etiquetas y magnitudes de las órdenes (provisionales hasta IA-5)
 │   ├── ai/profiles/                 # perfiles de comportamiento .tres (el id = nombre del fichero): beast, bandit, soldier, coward (IA-1a) y companion (IA-3a); valores provisionales
-│   ├── skills/                      # combat/ (melee, ranged), enemy/ (basic_attack, heavy_attack, defend, recover, flee y las dos de Mira: companion_defend, companion_recover), exploration/ (incl. search, track, stealth, tanning)
-│   └── world_objects/               # chest, loot tables
+│   ├── skills/                      # combat/ (melee, ranged), enemy/ (basic_attack, heavy_attack, defend, recover, flee y las dos de Mira: companion_defend, companion_recover), exploration/ (incl. search, track, stealth, tanning); defend y flee del jugador como .tres sin coste (25a)
+│   └── world_objects/               # chest, loot tables (la tabla de botín de combate sigue en enemy_base_drops)
 │
 ├── debug/                           # herramientas de debug (no activas en producción)
 │
@@ -233,7 +235,7 @@ athelia/
 │   ├── narrative_scenes.csv
 │   ├── narrative_scenes_telmori.csv
 │   ├── characters_telmori.csv
-│   ├── combat.csv                   # log de combate (incl. huida, moral y recuperación) y selector de orden (COMBAT_ORDER_*)
+│   ├── combat.csv                   # log de combate (incl. huida, moral y recuperación), selector de orden (COMBAT_ORDER_*) y resumen de fin de combate con botín (COMBAT_SUMMARY_*, 25d/25e); el término es «estamina»
 │   └── (cada .csv genera .en.translation y .es.translation; alta manual en Project Settings → Localization)
 │
 ├── scenes/
@@ -256,7 +258,7 @@ athelia/
 │   │   └── telmori_village/            # [obsoleto] sustituida por telmori_village.json
 │   ├── player/
 │   │   ├── player.gd / player.tscn     # [obsoleto] código muerto (los referencia test/test_shop_ui.gd)
-│   │   ├── player_combat_controller.gd # dueño del targeting y de request_skill()
+│   │   ├── player_combat_controller.gd # dueño del targeting (request_target(id)) y de request_skill(); teclas según el loadout, una poción por turno (25a/25b)
 │   │   ├── player_ui.gd / .tscn
 │   │   └── save_feedback_ui.gd / .tscn
 │   └── test/test.tscn
@@ -279,6 +281,7 @@ athelia/
 │   ├── ia4b_test.gd / .tscn         # IA-4b: huida y moral en la arena, líneas de defender y recuperar, localización y contratos (33 comprobaciones)
 │   ├── ia4c_test.gd / .tscn         # IA-4c: desenlace, estados, roster, cierre, telemetría, muerte por tick y contratos (57 comprobaciones)
 │   ├── ia5a_test.gd / .tscn         # IA-5a: kill_possible observable, SimPlayer, runner, informe y contrato «el código de producción no conoce el banco» (61 comprobaciones)
+│   ├── ia25e_test.gd / .tscn        # 25e: tirada de botín en core, solo abatidos, entrega, estados de la lista del resumen, localización y contratos (27 comprobaciones)
 │   ├── tools/                       # banco de pruebas de combate (IA-5): sim_player.gd, combat_sim_runner.gd / .tscn, combat_report.gd, combat_report_cli.gd y data/ (combat_scenarios.json, sim_player_policy.json); salida en user://logs/combat_sim/
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
@@ -287,14 +290,17 @@ athelia/
     ├── entity_animation_controller.gd
     │
     ├── combat/
-    │   ├── combat_arena_viewmodel.gd    # compone a combat_hub_viewmodel como action_menu
-    │   ├── combat_arena_panel.gd / .tscn  # pantalla de producción (OVERLAY_COMBAT_HUD)
-    │   ├── combat_hub_viewmodel.gd      # menú de 8 acciones
+    │   ├── combat_arena_viewmodel.gd    # compone a combat_hub_viewmodel como action_menu; construye el resumen y gestiona el botín (summary, summary_loot)
+    │   ├── combat_arena_panel.gd / .tscn  # pantalla de producción (OVERLAY_COMBAT_HUD): tablero 18×10, paneles flotantes en _hud y registro plegable (25c)
+    │   ├── combat_hub_viewmodel.gd      # menú de acciones según el loadout
     │   ├── combat_order_viewmodel.gd    # CombatOrderViewModel: estado del selector de orden (IA-3b)
     │   ├── combat_order_selector.gd     # CombatOrderSelector: botón y lista de órdenes (IA-3b)
+    │   ├── combat_summary_data.gd       # CombatSummaryData: datos del resumen de fin de combate, con botín (25d/25e)
+    │   ├── combat_summary_view.gd       # CombatSummaryView: capa modal del resumen; «Recoger», «Recoger todo» y «Continuar» (25d/25e)
     │   ├── combat_token_data.gd, log_entry_data.gd
+    │   ├── combat_arena_divider_line.gd # [obsoleto] sin uso desde la 25c
     │   ├── combat_hud.gd / .tscn        # solo para combat_test
-    │   └── damage_number.tscn
+    │   └── damage_number.tscn           # [obsoleto] parece no usarse (script incrustado)
     │
     ├── character_creation/          # viewmodel + screen + tscn
     ├── dialogue/                    # viewmodel, panel (.gd/.tscn), dialogue_panel_test, option_button.tscn
@@ -341,6 +347,7 @@ athelia/
         │   └── title_backdrop/      # title_backdrop.gd / .tscn: fondo + título (Spike 23; lo usan MainMenu y GameOver; title_tone ACCENT/DANGER desde el 24)
         ├── assets/
         │   ├── icons/icon_item_placeholder.png   # silueta 64×64, se tiñe con COLOR_TEXT_MUTED
+        │   ├── icons/combat/                     # iconos propios de acciones y estados de combate (25c; los enlaza data/ui/combat_icons.json)
         │   └── frames/frame_corner_64x64.png     # en uso (96×96 de reserva)
         ├── tests/                   # [test] ui_slot_drag_test.gd / .tscn
         ├── theme/main_theme.tres    # sin aplicar al proyecto
@@ -349,7 +356,7 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_maqueta.md`, `spike_25e_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

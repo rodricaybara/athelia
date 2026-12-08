@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de rediseño de interfaces cerrado)
+# Athelia — Estado actual (hito de interfaces y Spike 25 cerrados)
 
-*Actualizado: 2026-12-03, tras cerrar IA-5c (moral de bandidos y soldados, `companion.defend` de 2 turnos y series de órdenes de Mira). Siguiente: rediseño de la ventana de combate (Spike 25, numeración por confirmar). IA-6 pospuesta sin fecha (2026-12-03): se retoma tras el rediseño, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
+*Actualizado: 2026-12-08, tras cerrar el Spike 25 (rediseño de la ventana de combate: 25a acciones, 25b vista separada, 25c ventana nueva, 25d resumen de fin de combate, 25e botín). Siguiente: sin spike fijado. IA-6 (pospuesta el 2026-12-03 hasta después del rediseño) puede retomarse ahora, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -24,6 +24,18 @@ Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_archit
 
 **El hito está terminado:** las ocho pantallas usan el Design System y cumplen el contrato de `athelia_ui_architecture.md`. Lo que sigue son spikes independientes, sin orden fijado.
 
+## Spike 25 — Rediseño de la ventana de combate
+
+Informe: `docs/spike_25_informe.md`; plan y decisiones: `docs/spike_25_plan.md`; Fase 0 de la 25e: `docs/spike_25e_fase0.md`.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 25a Acciones | Teclas según loadout, entrada única en el controlador, `defend`/`flee` como `.tres` sin coste | **cerrada** (14 pruebas, serie 79,3 % y 12,2 rondas, partida) |
+| 25b Vista separada | `Combat` emite hechos (`combat_feedback`), contrato de la vista de arena, `request_target(id)` | **cerrada** (serie `c5_chain_25b` idéntica a 25a) |
+| 25c Ventana nueva | Tablero 18×10, fichas, estados, botones con icono y tecla, paneles flotantes, registro plegable | **cerrada** (serie `c5_chain_25c` idéntica, 238/300; pantalla completa y ~1152×648) |
+| 25d Fin de combate | Resumen con «Continuar» en victoria, huida y derrota; `SceneOrchestrator.continue_after_combat()`; bloqueo de entrada con el resumen abierto | **cerrada** (2026-12-08) |
+| 25e Botín | Lista en el resumen con «Recoger» y «Recoger todo»; tirada en core; sin bolsas de mundo | **cerrada** (2026-12-08), 15 pruebas en verde (`ia25e_test` 27 OK) |
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -43,6 +55,8 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5a | `kill_possible` con información observable y banco de pruebas (jugador automático, ejecutor, informe, línea base de armadura 0-12) | **cerrada** (2026-12-02), `ia5a_test` 61 OK, resto de pruebas de IA en verde y dos partidas: `docs/ia_combate_ia5a_informe.md` |
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
+
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 15 (las 14 de IA y `ia25e_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 64, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61. Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -66,18 +80,18 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - IA de combate (para IA-5): el guerrero sano nunca defiende y el bandido sano elige entre las cinco candidatas; `beast` (5) queda por debajo de `bandit` (10) en flexibilidad; jugador y Mira tienen la misma amenaza y el preferido se sortea cada turno; basta el mejor grado posible para `kill_possible` (+5) y el daño de Mira (19–26) satura la referencia 10, así que ligero y pesado puntúan igual en daño; la magnitud de las órdenes (+6) supera la flexibilidad de Mira (5); un `recover` parcial compite y recibe `survival_bonus`; el bloque F de `ia2a_test` fija flexibilidad 15. De IA-3a: la orden `defensive` (+6) apenas cambia decisiones; Mira se estanca en 22,5 de estamina y deja de poder usar el ataque pesado; con tres niveles de `hp_state` y `threat` las órdenes empatan a menudo.
 - IA de combate (IA-5c, para IA-6): `protect` solo bonifica el último atacante del protagonista, que rota cada ronda, y empeora los resultados al subirla; la orden útil sería `protect_ally` (skills sobre aliados, reservada) o un rediseño. `recover` queda como relleno de `defensive` cuando `defend` está en cooldown. El daño recibido por combate está sesgado por la supervivencia (comparar por ronda). `skip_first_tick` se escribe en `apply_buff` y `_expire_turn_buffs` no lo lee, y los comentarios de `combat_system.gd` (líneas ≈ 63 y 1530) dicen que `expires_on: "turn"` expira al inicio del turno del jugador cuando el código lo expira al inicio del turno de la propia entidad. Con N ≈ 300 el banco solo distingue diferencias de unos 7 puntos de victorias.
 - IA de combate (IA-3b): `kill_possible` ya usa solo información observable (corregido en IA-5a, `AI_VERSION` 0.5.1). El aviso de «sin efecto» (naranja, pequeño) se lee poco sobre el mapa; el selector solo cubre un companion.
-- UI de combate (para su rediseño): Tab no cambia de objetivo tras pulsar un botón de acción, que se queda con el foco (arreglo: `focus_mode = FOCUS_NONE`); el texto de las acciones desactivadas no se lee. De IA-4b (2026-12-01, decidido dejarlo para el rediseño): a 1152×648 con 8 enemigos la fila superior de fichas queda casi fuera de pantalla (hipótesis sin verificar: `_rescale_enemy_tokens()` mide una columna ya agrandada por las propias fichas y no las encoge); el diseño visual de la huida y de la moral; los enemigos con el mismo nombre no se distinguen; el registro no avisa cuando un combatiente de IA pierde la guardia. De IA-4c: las líneas de la huida del último enemigo y del golpe letal no llegan a verse porque la arena se cierra (pausa o resumen de fin de combate).
+- UI de combate (tras el Spike 25): la ventana nueva sustituyó a la de las notas anteriores (fichas casi fuera de pantalla con 8 enemigos a 1152×648, Tab sin cambiar de objetivo tras un botón, Defender y Huir solo por teclado); se validó a pantalla completa y a ~1152×648, pero el caso de 8 enemigos no se registró: volver a mirarlo si se prueba. Pendiente de lo que el rediseño dejó: la lista de objetivos no se actualiza al llegar un refuerzo hasta que muere o huye alguien o se pulsa una ficha; `ui/combat/damage_number.tscn` (con script incrustado) parece no usarse; `combat_arena_divider_line.gd` ya no se usa; tras atacar, las pociones pueden mostrar «Usada» hasta el turno siguiente; el resumen no muestra «Ninguna mejora» cuando no hay habilidades mejoradas (la sección simplemente no sale); los enemigos con el mismo nombre se distinguen por el sufijo (L1, G2…); el registro no avisa cuando un combatiente de IA pierde la guardia; las líneas de la huida del último enemigo y del golpe letal pueden no llegar a verse porque la arena se cierra.
+- Combate/Loadout (revisar contra el código tras la 25a, que dio `.tres` sin coste a `defend`/`flee` y puso las teclas según el loadout): el combate solo lee el loadout del jugador (`PLAYER_ID`); sin skill COMBAT con tag `escape`; preselección de Defender/Esquiva/Huida; `SLOT_KEYBIND_LABEL` vive en `CombatHudViewModel` (moverlo a un sitio compartido); la tarjeta de Huida del Loadout dice «Acción de combate».
+- Botín (Spike 25e): `Inventory.add_item` no valida capacidad, así que «No cabe» solo salta si falla el alta; no existe límite de mochila (peso o huecos); solo hay una tabla (`enemy_base_drops`: 10 de oro y poción de vida al 40 % por abatido); los refuerzos no sueltan botín (no están en las definiciones del encuentro); sin arena o con `presentation_time_scale` 0 (simulador y pruebas) no se entrega botín; `EventBus.combat_loot_bag_spawned` sigue declarada sin emisor ni oyentes. La lista de objetos de mundo (bolsas) como idea quedó descartada para el combate.
 - Localización: sin entrada en CSV las claves `..._weak_desc` de las variantes débiles Telmori ni `character_enemy_base_name`.
 - Avisos del Depurador anteriores a la IA: `Skill value -5 clamped to 0` (`skill_roller.gd:109`) en una tirada narrativa; `REDUNDANT_AWAIT` en `ia0d_test.gd:54`; `INTEGER_DIVISION` en `skill_roller.gd:142` y `148`; `CONFUSABLE_LOCAL_DECLARATION` en `save_system.gd:497`; `UNUSED_PARAMETER` en `modifier_applicator.gd:123`. Los enemigos muertos siguen registrados en `Skills` hasta acabar el combate y el log anuncia sus cooldowns.
 - Progresión de habilidades (observado en una partida de validación de IA-2a, sin investigar): el log dice `effective_value: 60 + 5 (attrs) = 65` y a continuación `threshold 68` (y 84 frente a 88; en IA-3a, 82 frente a 86).
-- Progresión (IA-4c): el golpe que termina el combate no cuenta, porque `notify_skill_outcome` llega después de `combat_ended`.
-- Narrativa (IA-4c): `combat_result_ready` solo lo consume la telemetría; las escenas aún no reaccionan a quién murió o huyó.
+- Progresión (IA-4c, vigente tras el Spike 25): el golpe que termina el combate no cuenta, porque `notify_skill_outcome` llega después de `combat_ended`. Corregirlo cambia reglas y puede mover la línea base.
+- Narrativa (IA-4c): `combat_result_ready` solo lo consumen la telemetría, el spawner de botín y el ViewModel de la arena (para el resumen); las escenas aún no reaccionan a quién murió o huyó.
 - Equilibrio de combate (IA-5b, cerrado con alcance reducido): armadura inicial 3 (1/1/1) y poción de 50 PV; la cadena gana el 82,3 % con una poción por personaje y el 27,3 % sin pociones. Sin hacer (5b-2): `combat_regen_per_round`, conversión de cooldown, `threat_thresholds` y fracción de `costly`. Los combates duran 11–13 rondas; el golpe pesado del grupo sale 2-3 veces por combate (límite de estamina); Mira casi nunca defiende ni se recupera. Con IA-0b además: valor de `combat_regen_per_round` (10 por defecto) y conversión de cooldown (`int()`); el umbral de huida del jugador es `20 + 10 × enemigos` de estamina (80 contra 6, 50 contra 3), así que huir de un grupo grande es muy difícil o imposible (comprobar la estamina máxima real al ajustar).
-- Combate/Loadout (replantear con el combate): `skill.combat.defend`/`flee` sin `.tres`; ids hardcodeados en el controlador (`combat_defense` → defend, `combat_scape` → flee, `SPECIAL_ACTIONS`); sin skill COMBAT con tag `escape`; el HUD muestra vacíos los slots de Defensa y Huida con el loadout actual (la tarjeta de Huida del Loadout dice «Acción de combate»); preselección de Defender/Esquiva/Huida; el combate solo lee el loadout del jugador (`PLAYER_ID`); `SLOT_KEYBIND_LABEL` vive en `CombatHudViewModel` (moverlo a un sitio compartido).
 - Una skill aprendida con requisitos no cumplidos se puede asignar y sale atenuada en el HUD; la lista del Loadout no muestra disponibilidad.
 - `fireball` (tags `magic`, `ranged`) no es asignable a ningún slot (ya sin coste de `focus`: la magia no está diseñada).
 - Teclas F y G de consumibles sin acción en el InputMap (la etiqueta se muestra igualmente).
-- `CombatLootSpawner.spawn_pending_loot()` solo se llama desde `scenes/exploration/exploration_test.gd`, y `combat_loot_bag_spawned` solo lo escucha esa escena de prueba: el botín no aparece en producción ni hay quién cree la bolsa visible. Decidir dónde se llama en el flujo real (al volver a exploración tras la escena de victoria) y quién la crea. No depende de la IA de combate.
 - `ItemCharacterIntegration` es código muerto (el autoload `Bridge` es `item_character_bridge.gd`).
 - `PartyManager._register_in_systems()` conserva un acceso privado (`_entity_skills.get(...).keys()`): falta un listador público en `SkillSystem`.
 - Las mejoras de habilidad (`skill_values`) de los companions no se guardan (detectado en IA-3c).
@@ -120,7 +134,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Literales de color: `dialogue_panel.tscn:30` (`Color(0,0,0,1)`), `loading_screen.tscn:25`, y constantes y `modulate` en `world_object_interaction_panel` (vestigial).
 - `interactive_scene_view.gd:78` crea `UIButton.new()` en vez de instanciar `ui_button.tscn`.
 - `narrative_scene_panel.gd:118` llama a `Dialogue.start_dialogue()` desde la View (su docstring dice lo contrario).
-- `combat_hud.gd` y `combat_arena_panel.gd` acceden a `Characters`, `Inventory` y `EventBus` directamente (UI de combate, fuera del hito).
+- `combat_hud.gd` y `combat_arena_panel.gd` acceden a `Characters`, `Inventory` y `EventBus` directamente (UI de combate, fuera del hito; comprobar si el rediseño del Spike 25 lo mantiene).
 
 **Limpieza (barrido final)**
 - Candidatos a borrar: `exploration_tutorial`, `exploration_test`, `exploration_test_bak` (+ su `StateDebugLabel`), `exploration_telmori_village` (+ líneas comentadas de `SCENE_EXPLORATION`), `player.gd`/`player.tscn` (bloqueado por `test/test_shop_ui.gd`), `combat_test.tscn`/`combat_hud.tscn` si se deja de usar.
@@ -132,7 +146,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Duplicado `damage_number.tscn` (`ui\` y `ui\combat\`); doble `create_shop_snapshot` y `print` de depuración en la tienda.
 - Fuga de la instancia de `SCENE_COMBAT` en `SceneOrchestrator` (mitigada localmente en `combat_production_scene.gd`).
 - `docs/athelia_estructura_proyecto_actualizado.md`: nombre antiguo del documento de estructura (el vigente es `athelia_estructura_carpetas.md`).
-- Fuera del hito, para el final: CharacterCreation (6 offsets fijos y fondo gris plano sin el estilo del hito), HUD de exploración, combate (`UICombatToken` de tamaño fijo), `main_theme.tres` sin aplicar (fuentes y tema sin decidir), comentario erróneo en `interactive_scene_view.gd:15`.
+- Fuera del hito, para el final: CharacterCreation (6 offsets fijos y fondo gris plano sin el estilo del hito), HUD de exploración, `main_theme.tres` sin aplicar (fuentes y tema sin decidir), comentario erróneo en `interactive_scene_view.gd:15`. (`UICombatToken` de tamaño fijo: comprobar si la ventana nueva lo sigue usando.)
 - Decisión cerrada: F9/quickload en sesión activa queda no operativo; no se vuelve a tratar.
 
 ## Sin validar en partida (no es trabajo de código)
@@ -160,3 +174,4 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - **IA-4b:** línea «empieza a flaquear» en pantalla (no se llegó a mirar); retícula al huir el objetivo actual; combate siguiente o refuerzo sin huecos; líneas de recuperar (aliento y salud, solo cubiertas por `ia4b_test`).
 - **IA-5a/5b:** `lair_stealth` encadenado, caso de una sola poción y golpe de poder del jugador automático (las series de órdenes de Mira y la poción en turno se hicieron en 5c); método público en `SceneOrchestrator` para quitar el acoplamiento del runner; partidas guardadas con piezas equipadas bajan a armadura 3.
 - **IA-4c:** muerte por tick y protagonista caído por tick (ningún contenido aplica `bleeding`; solo `ia4c_test`), refuerzos en el resultado y huida con Mira incapacitada.
+- **Spike 25:** resumen con muchas líneas de mejoras de habilidad o de botín (scroll del panel); botín con una tabla distinta de `enemy_base_drops`; un objeto que `Inventory.add_item` rechace (estado «No cabe», solo cubierto por `ia25e_test`); segundo combate seguido tras recoger botín.

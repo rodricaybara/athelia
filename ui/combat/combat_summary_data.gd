@@ -16,5 +16,19 @@ var fled: Array[String] = []
 var standing: Array[String] = []
 ## [{name: String, skill_name: String, old_value: int, new_value: int}]
 var improvements: Array[Dictionary] = []
+## Botín de la victoria: [{item_id: String, name: String, quantity: int, state: String}]
+## con state en LOOT_PENDING / LOOT_COLLECTED / LOOT_NO_FIT. Lo que quede sin recoger al
+## pulsar «Continuar» se pierde.
+const LOOT_PENDING: String = "pending"
+const LOOT_COLLECTED: String = "collected"
+const LOOT_NO_FIT: String = "no_fit"
+var loot: Array[Dictionary] = []
 ## Pausa antes de mostrarlo, ya escalada, para que se vea el último golpe.
 var reveal_delay: float = 0.0
+
+
+func has_pending_loot() -> bool:
+	for entry in loot:
+		if entry["state"] == LOOT_PENDING:
+			return true
+	return false

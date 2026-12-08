@@ -25,6 +25,7 @@ cada spike vive en `athelia_historial_spikes.md` y en `docs/spike_N.md`.
 - **La View no decide nada.** Renderiza el estado del ViewModel y traduce input en llamadas al ViewModel.
 - **El ViewModel no renderiza nada.** Gestiona estado, coordina sistemas y expone datos listos para pintar.
 - **Los sistemas core son invisibles para la View.** `Inventory`, `Equipment`, `Characters`, `Resources`, `Dialogue`, `Party`… nunca se tocan desde el `.gd` de la View.
+- **El azar no vive en la interfaz.** Ni la View ni el ViewModel consumen RNG: lo que se sortea (botín, tiradas) se resuelve en core y la interfaz solo lo presenta (Spike 25e).
 ---
  
 ## Patrón MVVM simplificado
@@ -208,7 +209,7 @@ func open() -> void:
 4. **Crear el `.tscn`** con `%UniqueNames`; sin lógica en el inspector. Si puede mostrar texto largo real, anclar el contenedor raíz a un tamaño explícito desde el principio.
 5. **Implementar la View** (`nombre_panel.gd`) según el contrato.
 6. **Registrar en `SceneOrchestrator`** si es overlay (`const OVERLAY_X := "res://ui/..."` + handler o `open_X()`). Si necesita su propio `GameState`, el `id` de datos viaja por `_pending_context` (`GameLoop.request_state_change(state, {"id": ...})`) y se lee en `_on_game_state_changed()` igual que `dialogue_id`/`shop_id`.
-7. **Claves de localización** en el `.csv` de la pantalla (alta manual en Project Settings → Localization → Translations).
+7. **Claves de localización** en el `.csv` de la pantalla (alta manual en Project Settings → Localization → Translations; tras crear un `class_name` o un CSV nuevo, abrir el editor una vez antes de ejecutar las pruebas).
 ---
  
 ## Reglas que no se rompen
@@ -240,6 +241,8 @@ func open() -> void:
 | Un cálculo de presentación que comparten dos pantallas vive en un helper (`ItemDetailBuilder`), no en un ViewModel | Sin duplicar, y sin referencia circular entre ViewModels |
 | Una operación compuesta valida todo antes de mover nada y revierte si falla | `Equipment` e `Inventory` son independientes |
 | Una señal global de cierre se protege por el `GameState` de origen | Si algo abre esa pantalla como sub-overlay, la señal global destruiría el contexto anidado (p. ej. `_on_dialogue_ended()` solo actúa en `GameState.DIALOGUE`) |
+| Ni la View ni el ViewModel consumen RNG: lo sorteado se resuelve en core y la interfaz lo presenta | Una tirada en la interfaz depende del orden de pintado y rompe el determinismo del banco de pruebas (botín, Spike 25e) |
+| Un ViewModel no modifica una definición compartida de un registry (`Resource` de `Characters`, `Items`…) para anotar estado de un uso concreto | Todos los que la comparten ven el cambio |
  
 ---
  
@@ -260,7 +263,7 @@ func _on_slot_clicked(item_id: String) -> void:
  
 ### ❌ La View construye su propio payload de evento
  
-`combat_arena_panel.gd` armaba a mano `player_action_requested` (hoy `combat_action_requested`) sin `"target"`, saltándose `PlayerCombatController`, único dueño del objetivo actual (error «No target specified»). Si un dato derivado ya tiene un dueño único, cualquier punto de entrada nuevo llama a su API pública (`controller.request_skill(skill_id)`); nunca reconstruye el estado por su cuenta.
+`combat_arena_panel.gd` armaba a mano `player_action_requested` (hoy `combat_action_requested`) sin `"target"`, saltándose `PlayerCombatController`, único dueño del objetivo actual (error «No target specified»). Si un dato derivado ya tiene un dueño único, cualquier punto de entrada nuevo llama a su API pública (`controller.request_skill(skill_id)`, `request_target(id)`); nunca reconstruye el estado por su cuenta.
  
 Relacionado: el orden de conexión de dos nodos distintos a la misma señal no está garantizado. Quien necesita el estado ya resuelto de otro nodo en el mismo instante lo consulta directamente (`get_current_target()`), no se fía de recibir su señal derivada a tiempo.
 
@@ -296,8 +299,8 @@ func request_equip_drop(slot_id, item_id, target_entity, from_entity):
  
 ### ❌ Dar por buena una escritura que devuelve `true`
 
-`Inventory.add_item` devuelve `true` en tres casos que pierden datos: el destino ya tiene un ítem **no apilable** (sobrescribe la instancia), la pila supera `max_stack` (recorta) y el ítem lleva `custom_state` (el destino nace sin él). Como `_transfer_item` solo hace rollback si recibe `false`, nunca se dispara. La pre-validación va en el ViewModel antes de mover nada (`existing.can_stack_with(source)` y `existing.quantity + qty <= max_stack`), y tras mover se comprueba la cantidad resultante.
-
+`Inventory.add_item` devuelve `true` en tres casos que pierden datos: el destino ya tiene un ítem **no apilable** (sobrescribe la instancia), la pila supera `max_stack` (recorta) y el ítem lleva `custom_state` (el destino nace sin él). Como `_transfer_item` solo hace rollback si recibe `false`, nunca se dispara. La pre-validación va en el ViewModel antes de mover nada (`existing.can_stack_with(source)` y `existing.quantity + qty <= max_stack`), y tras mover se comprueba la cantidad resultante. (El botín del resumen de combate usa `CombatLootSpawner.deliver()`, que no valida capacidad: el estado «No cabe» solo salta si el alta falla.)
+ 
 ### ❌ Deducir el origen de un arrastre buscando el ítem en los inventarios
  
 ```gdscript
@@ -317,7 +320,7 @@ El componente del DS no interpreta `owner_id` ni accede a sistemas: lo transport
 La vista antigua del Loadout guardaba `_selected_slot_id`, lo limpiaba tras una asignación rechazada **sin repintar** (la pantalla seguía mostrando la selección vieja) y vaciaba un slot con un segundo clic sobre él, sin aviso. Correcto: `selected_slot_id` es estado público del ViewModel, solo cambia con `request_select_slot()` y se anuncia con `changed("selection")`; un error no limpia la selección; vaciar es un botón explícito («Vaciar slot»), y un clic en el slot seleccionado solo deselecciona.
 
 Si el clic nace en un nodo que el repintado va a destruir (tarjetas de la lista), el repintado se **difiere** (`call_deferred`): liberar el nodo desde su propia señal de clic corrompe el procesado del evento.
-
+ 
 ### ❌ Flag implícito de estado
  
 ```gdscript
@@ -362,7 +365,7 @@ Cae en el `_:` por defecto: solo un `push_warning`, y la pantalla no se actualiz
  
 ### ❌ Botón con foco en una pantalla que usa Tab u otras teclas de navegación
 
-Un botón pulsado con el ratón conserva el foco y Godot gasta Tab en pasar al siguiente antes de `_unhandled_input`. En pantallas con atajos así, `focus_mode = FOCUS_NONE`; con `UIButton` se fija **después** de `add_child()`, porque su `_ready()` pone `FOCUS_ALL`.
+Un botón pulsado con el ratón conserva el foco y Godot gasta Tab en pasar al siguiente antes de `_unhandled_input`. En pantallas con atajos así, `focus_mode = FOCUS_NONE`; con `UIButton` se fija **después** de `add_child()`, porque su `_ready()` pone `FOCUS_ALL`. Un botón de una lista que no debe robar el foco al botón por defecto (los «Recoger» del resumen de combate) también va con `FOCUS_NONE`. Y un parámetro de una subclase de `Button` no se llama `text` (sombrea la propiedad).
 
 ### ❌ Overlay/subpantalla anidable sin señal `closed` propia
  
@@ -389,6 +392,20 @@ Ninguna pantalla del proyecto se auto-libera en su cierre (solo `visible = false
  
 `UICombatToken` ancla sus hijos con desplazamientos absolutos calculados para 96×144 (`BASE_SIZE`). Forzar un `.size` menor descoloca el contenido. Correcto: un `Control` envoltorio que el `Container` redimensiona, y `.scale` sobre el componente, que nunca cambia de tamaño real.
  
+### ❌ Rellenar el padre con `set_anchors_preset(PRESET_FULL_RECT)`
+
+```gdscript
+# MAL: cambia las anclas pero conserva el tamaño actual; un Control creado por
+# código nace con tamaño 0 y se queda en una esquina (el resumen de combate salió
+# arriba a la izquierda y con las secciones vacías)
+panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+# BIEN: anclas y offsets a la vez
+panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+```
+
+Vale para cualquier `Control` creado por código que deba llenar a su padre (velo, `CenterContainer`, vista a pantalla completa). Se ve con la pantalla abierta, no en el Output.
+
 ### ❌ Centrar un panel de tamaño variable con `set_anchors_and_offsets_preset(…, PRESET_MODE_MINSIZE)`
 
 ```gdscript
@@ -552,7 +569,8 @@ Reglas comunes:
 | CharacterCreation | `character_creation_viewmodel.gd` / `character_creation_screen.gd` | Roll-and-assign de atributos (2 pools, 1 reroll), nombre, resumen `RichTextLabel`+BBCode. Interacción por clic. Kit de skills leído de `player_new.tres`; `AdventureStarter.apply()` da companions y kit al confirmar. |
 | PlayerMenu | `player_menu_viewmodel.gd` / `player_menu_screen.gd` (+ `player_menu_row.gd`, `PlayerMenuRow`) | `Backdrop` + `Frame` (`UIPanel` OVERLAY con marco, fracción 0,9, tope 1400×820). Cabecera con el nombre del personaje (texto libre, sin `tr()`) y X; fila de tres `UIButton` LG (Loadout, Inventario, Habilidades, con el atajo leído del InputMap); tres paneles: Recursos (`UIResourceBar` de vida y estamina con «actual / máx» y oro), Atributos (derivados y base con valor efectivo, tooltip «Base X, modificadores +Y», verde si suma y rojo si resta) y Efectos activos (nombre `PLAYER_MENU_BUFF_<ID>` con respaldo al id crudo, tiempo en segundos y barra fina). Filas `PlayerMenuRow` actualizadas en sitio. Razones de `changed`: `opened/attributes/resources/buffs/buff_times/open_loadout/open_inventory/open_skill_tree/closed`. Recursos agrupados una vez por frame; un `Timer` de 0,5 s del ViewModel sondea `active_states` mientras está abierto. Gestiona Loadout/Inventory/SkillTree como subpantallas hijas propias (`_open_subscreen`, exige `closed`); `SceneOrchestrator` no interviene en esa navegación. Textos `PLAYER_MENU_*` (`player_menu.csv`, 14 claves). |
 | NarrativeScene | `narrative_scene_viewmodel.gd` / `narrative_scene_panel.gd` | Fondo `SceneImage` a pantalla completa (`IGNORE_SIZE` + `KEEP_ASPECT_COVERED`) y `UIPanel` con marco en el tercio inferior (`grow_vertical = BEGIN`). Opciones con tirada opcional (`SkillRoller`, 5 grados), tiradas acumulativas (`"streak_progress"`), progresión narrativa y agregación de grupo. Razones además: `open_inventory`/`open_party`/`open_player_menu`. Sub-overlays (Inventory, Party, PlayerMenu, Diálogo) gestionados por el propio panel (`_open_sub_overlay`/`_close_sub_overlay`, nunca vía `SceneOrchestrator`, cuyo `_current_overlay` apunta al panel narrativo); solo el de Diálogo reengancha (`_sub_overlay_is_dialogue` → `resume_after_dialogue()`). `_apply_outcome()` resuelve en orden: flag → otorgar ítem → quitar ítem → otorgar recurso → `dialogue_id` (retorno temprano) → combate (registra enemigos antes de `start_combat`) → `next_scene_id`. Cierre desacoplado por `EventBus.narrative_scene_closed`. |
-| CombatArena | `combat_arena_viewmodel.gd` (+ `combat_hub_viewmodel.gd` como `action_menu`) / `combat_arena_panel.gd` | Pantalla de combate de producción (`OVERLAY_COMBAT_HUD`). Fichas dinámicas (`combat_tokens`), log narrado (`log_entries`, 4 categorías con fuente de señal propia) y menú de 8 acciones. Se conecta a `Resources.resource_changed` directamente. Fondo por encuentro (`background_path`, razón `"background"`). Nombres resueltos con fallback a `tr(CharacterDefinition.name_key)`. Columna enemiga con envoltorio + `.scale` (ver antipatrón). Acciones delegadas en `PlayerCombatController.request_skill()`. Selector de orden (IA-3b): `CombatOrderViewModel` (`combat_order_viewmodel.gd`, hijo `order`, razón `"order"`) y `CombatOrderSelector` (`combat_order_selector.gd`, por código, bajo la ficha del companion, botones `FOCUS_NONE`). Huida (IA-4b): con `enemy_fled` el ViewModel marca `has_fled` (razón `"tokens"`) y la View oculta la ficha conservando su hueco; la moral solo se cuenta en el registro. Limitaciones conocidas, todas para el rediseño (Spike 25, Fase 0 en `docs/spike_25_fase0.md`): con 8 enemigos a 1152×648 la fila superior queda casi fuera de pantalla; Tab no cambia de objetivo tras pulsar un botón; Defender y Huir solo por teclado. Lo que no debe romper el rediseño: `docs/ia_combate_legado_para_rediseno.md`. |
+| CombatArena | `combat_arena_viewmodel.gd` (+ `combat_hub_viewmodel.gd` como `action_menu`, `combat_order_viewmodel.gd` como `order`) / `combat_arena_panel.gd` | Pantalla de combate de producción (`OVERLAY_COMBAT_HUD`), rehecha en el Spike 25 (informe `docs/spike_25_informe.md`): tablero con fichas de aliados y enemigos y sus estados, botones de acción con icono y tecla (según el loadout), paneles flotantes en un nodo `_hud` y registro plegable narrado desde los hechos de `Combat` (`combat_feedback`), sin que la View arme nada: las acciones van por `PlayerCombatController.request_skill()` y el objetivo por `request_target(id)`. Se conecta a `Resources.resource_changed` directamente. Fondo por encuentro (`background_path`, razón `"background"`). Nombres resueltos con fallback a `tr(CharacterDefinition.name_key)`; los enemigos con el mismo nombre se distinguen por sufijo. Selector de orden (IA-3b): `CombatOrderViewModel` (razón `"order"`) y `CombatOrderSelector` (por código, bajo la ficha del companion, botones `FOCUS_NONE`). Huida (IA-4b): con `enemy_fled` el ViewModel marca `has_fled` (razón `"tokens"`) y la View oculta la ficha conservando su hueco; la moral solo se cuenta en el registro. **Resumen de fin de combate:** ver la fila siguiente; es el último hijo de la View, por encima de `_hud`. Razones propias del resumen: `"summary"` y `"summary_loot"`. Lo que no debe romper el rediseño: `docs/ia_combate_legado_para_rediseno.md`. |
+| CombatSummary | `combat_summary_data.gd` (datos) y `combat_summary_view.gd` / hijo de `CombatArenaPanel`; lo publica `CombatArenaViewModel` | Capa modal sobre la arena al terminar el combate (victoria, huida, derrota). `CombatSummaryData` (`RefCounted`): `outcome`, `rounds`, `party`, `defeated`, `fled`, `standing`, `improvements`, `loot` (`{item_id, name, quantity, state}` con `LOOT_PENDING`/`LOOT_COLLECTED`/`LOOT_NO_FIT`), `reveal_delay`, `has_pending_loot()`. El ViewModel lo construye al recibir `combat_ended` (diferido) y lo publica con `changed("summary")`; durante el retardo de 0,8 s los botones están desactivados (`_input_enabled`) y luego «Continuar» toma el foco (Intro). Secciones: resultado, grupo, enemigos, mejoras de habilidad (solo si las hay) y botín; velo `COLOR_SUMMARY_DIM`, panel `COLOR_SUMMARY_PANEL`, titular `FONT_SIZE_HEADLINE` (40). Botín: cada línea con «Recoger» (`FOCUS_NONE`; tras recogerla pasa a «Recogido» en verde, o «No cabe» en aviso), y «Recoger todo (Intro)» en el pie solo si queda algo pendiente; con pendientes «Continuar» pierde el atajo de Intro. Señales de la View: `continue_pressed`, `collect_pressed(index)`, `collect_all_pressed`; el panel de arena las traduce en `request_continue()`, `request_collect(index)` y `request_collect_all()`. `"summary_loot"` repinta solo el botín y el pie (`refresh_loot()`), no el resumen entero. El ViewModel nunca sortea: lee lo tirado de `CombatLootSpawner.take_rolled_loot()` y entrega con `spawner.deliver()`. Todos los elementos de la View llenan su padre con `set_anchors_and_offsets_preset(PRESET_FULL_RECT)` (ver antipatrón). Textos `COMBAT_SUMMARY_*` (`combat.csv`). Prueba: `test/ia25e_test.tscn` (27). |
 | InteractiveScene | `interactive_scene_viewmodel.gd` / `interactive_scene_view.gd` | Vista **permanente** del mapa de puntos de interés. Ver siguiente sección. |
 | Loadout | `loadout_viewmodel.gd` / `loadout_screen.gd` (+ `loadout_card.gd`, `LoadoutCard`) | `Backdrop` + `Frame` (`UIPanel` OVERLAY con marco, tope 1400×820). Izquierda: slots agrupados en Ataque / Defensa / Consumibles (habilidades como `LoadoutCard` de dos líneas, etiqueta del slot + tecla arriba y nombre debajo; consumibles como `UISlot` de 64 px con la tecla en la etiqueta). Derecha: lista de candidatos del slot seleccionado (compatibles por tag, no asignados en otro slot; «asignada aquí» si ya está en este), cajetín de detalle (costes, requisito o «sirve para», cantidad; «Vaciar slot» solo si muestra el contenido del slot seleccionado) y línea de feedback fija (token `COLOR_DANGER_SOFT`, `Timer` de 2,5 s). El slot `escape` es fijo (`FIXED_SLOTS`): tarjeta «Acción de combate», no seleccionable. Clic para seleccionar y clic para asignar (arrastre previsto). Estado en el ViewModel (`selected_slot_id`, `groups`, `slots`, `candidates`); entrega **claves** de localización y la View traduce. Razones: `opened/selection/slots/error/closed`. Teclas leídas de `CombatHudViewModel.SLOT_KEYBIND_LABEL`. Esc cierra (`ui_cancel`), `closed` sin auto-liberarse. Textos `LOADOUT_*` (`loadout.csv`, 41 claves). |
 | SkillTree | `skill_tree_viewmodel.gd` / `skill_tree_screen.gd` (+ `skill_card.gd`, `SkillCard`) | `Backdrop` + `Frame` (`UIPanel` OVERLAY con marco, tope 1400×820). Cabecera con selector de entidad (‹ nombre ›, vuelta circular), Comparar/Individual y cierre; pestañas de subcategoría y filtros (`UIButton`); lista por niveles de `SkillCard` (`HFlowContainer`, 260 px; cabecera de nivel solo si hay más de uno) y detalle (barra, subtítulo, descripción, costes >0, efectos, requisitos ✓/✗) con **pie fijo** (motivo de «no entrenable» + botón Entrenar, `SECONDARY` cuando está deshabilitado). Modo Comparar: rejilla habilidades × entidades por subcategoría. El ViewModel decide todo: «mejorable» = `is_unlocked and has_progression and prereqs_met`; motivo por prioridad (requisitos → profesor → sin progresión); entrena con `SkillProgression.execute_learning_session(…"PRACTICE")` y entrega `TrainResult`; entrega **claves** y la View traduce. Razones: `opened/entity_changed/tab/selection/filter_changed/mode_changed/training_done/error/closed`. Selección en sitio (sin repintar); pestañas/filtros con repintado diferido; tras entrenar se conserva el scroll. Esc cierra (`ui_cancel`), `closed` sin auto-liberarse. Textos `SKILL_TREE_*` (`skill_tree.csv`, 37 claves) + `SKILL_FILTER_*`/`SKILL_SUBCATEGORY_*`/`SKILL_EFFECT_*`… en `translations.csv`. |
