@@ -6,6 +6,7 @@ class_name CombatArenaPanel
 ## Tablero a pantalla completa y paneles flotantes anclados a las esquinas (sin escalar):
 ## cabecera arriba a la izquierda; órdenes y tarjeta de la ficha señalada arriba a la derecha;
 ## protagonista abajo a la izquierda; acciones abajo en el centro; registro abajo a la derecha.
+## Al terminar (Spike 25d) los paneles se ocultan y sale CombatSummaryView sobre el tablero.
 ##
 ## View MVVM: todo sale de CombatArenaViewModel y sus ViewModels hijos; no accede a core.
 ## Las acciones se piden a PlayerCombatController, el mismo camino que las teclas.
@@ -34,6 +35,9 @@ var _player_card: CombatUnitCard = null
 var _action_bar: CombatActionBar = null
 var _log: CombatLogView = null
 var _hovered_id: String = ""
+## Contenedor de todos los paneles flotantes: se oculta de golpe al enseñar el resumen.
+var _hud: Control = null
+var _summary: CombatSummaryView = null
 
 
 func _ready() -> void:
@@ -55,6 +59,7 @@ func _ready() -> void:
 	_board.combatant_clicked.connect(_vm.request_target)
 	_board.combatant_hovered.connect(_on_combatant_hovered)
 	_action_bar.slot_pressed.connect(_on_slot_action_pressed)
+	_summary.continue_pressed.connect(_vm.request_continue)
 	_root.resized.connect(_on_root_resized)
 	_on_root_resized()
 
@@ -65,6 +70,11 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+
+
+## SceneOrchestrator: esta ventana sabe enseñar el resumen y esperar a «Continuar».
+func can_present_result() -> bool:
+	return true
 
 
 # ============================================
@@ -89,6 +99,12 @@ func _build() -> void:
 	_board.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_board)
 
+	_hud = Control.new()
+	_hud.name = "Hud"
+	_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_hud)
+
 	_build_header()
 	_build_side_column()
 
@@ -102,6 +118,11 @@ func _build() -> void:
 
 	_log = CombatLogView.new()
 	_anchor(_log, Control.PRESET_BOTTOM_RIGHT)
+
+	# El último hijo: va por encima de todo y recibe las teclas antes que el resto.
+	_summary = CombatSummaryView.new()
+	_summary.name = "Summary"
+	_root.add_child(_summary)
 
 
 func _build_header() -> void:
@@ -141,7 +162,7 @@ func _build_side_column() -> void:
 
 ## Pega `control` a su esquina con margen; crece hacia dentro según su contenido.
 func _anchor(control: Control, preset: Control.LayoutPreset) -> void:
-	_root.add_child(control)
+	_hud.add_child(control)
 	control.set_anchors_preset(preset)
 	var margin: int = UITokens.SPACE_LG
 	var right: bool = preset in [Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_RIGHT]
@@ -212,12 +233,14 @@ func _on_vm_changed(reason: String) -> void:
 			_render_background()
 		"order":
 			_render_order()
+		"summary":
+			_render_summary()
 		"combat_ended":
 			_render_combat_ended()
 		"slots", "opened":
 			_action_bar.render(_vm.action_menu.action_slots)
 		"resources":
-			pass  # PV y aguante llegan por "tokens"
+			pass  # PV y estamina llegan por "tokens"
 		_:
 			push_warning("[CombatArenaPanel] Razón desconocida: %s" % reason)
 
@@ -330,7 +353,14 @@ func _on_slot_action_pressed(slot_id: String) -> void:
 	controller.request_slot(slot_id)
 
 
+func _render_summary() -> void:
+	_hovered_id = ""
+	_hud.visible = false
+	_summary.show_summary(_vm.summary)
+
+
 func _render_combat_ended() -> void:
+	_summary.hide_summary()
 	_board.clear()
 	_log.clear()
 	_hovered_id = ""

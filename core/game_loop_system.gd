@@ -92,6 +92,10 @@ const ROUND_END_PAUSE: float = 0.3
 
 var _is_processing: bool = false
 
+## Spike 25d — la interfaz está enseñando el resultado de un combate. Tras una huida el estado
+## ya es EXPLORATION, así que sin esto la entrada de exploración seguiría activa debajo.
+var _result_presentation: bool = false
+
 ## Índice del companion actual procesando su turno
 var _companion_turn_index: int = 0
 
@@ -220,7 +224,7 @@ func enter_post_load_state(save_manager: SaveSystem) -> void:
 		enter_exploration()
 
 func is_input_blocked() -> bool:
-	return current_game_state in [
+	return _result_presentation or current_game_state in [
 		GameState.DIALOGUE,
 		GameState.SHOP,
 		GameState.NARRATIVE_SCENE,
@@ -229,6 +233,11 @@ func is_input_blocked() -> bool:
 		GameState.VICTORY,
 		GameState.DEFEAT,
 	]
+
+## Spike 25d — la pone y la quita quien aplaza la salida del combate (SceneOrchestrator).
+func set_result_presentation(active: bool) -> void:
+	_result_presentation = active
+
 
 func get_state_name() -> String:
 	return GameState.keys()[current_game_state]

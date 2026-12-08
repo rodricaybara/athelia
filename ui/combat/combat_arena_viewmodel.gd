@@ -14,6 +14,7 @@ extends Node
 ##   "log_entry"    → una línea nueva en log_entries (la View hace append)
 ##   "feedback"     → número o aviso flotante en last_feedback (Spike 25b)
 ##   "background"   → fondo del encuentro resuelto (Grupo 4)
+##   "summary"      → combate terminado: enseñar `summary` (Spike 25d)
 ##   "combat_ended" → limpiar arena
 
 signal changed(reason: String)
@@ -41,6 +42,16 @@ const RECOVER_LOG_KEYS: Dictionary = {
 	"stamina": "LOG_RECOVER_STAMINA",
 	"health":  "LOG_RECOVER_HEALTH",
 }
+
+## Pausa antes de enseñar el resumen (se escala con presentation_delay).
+const SUMMARY_REVEAL_DELAY: float = 0.8
+
+## Resumen del combate terminado, o null mientras se combate (Spike 25d).
+var summary: CombatSummaryData = null
+
+## true desde combat_result_ready: las fichas quedan como estaban al acabar.
+var _ended: bool = false
+var _improvements: Array[Dictionary] = []
 
 ## Asalto en curso (Spike 25c).
 var round_number: int = 1
@@ -79,6 +90,8 @@ func _ready() -> void:
 
 	EventBus.combat_started.connect(_on_combat_started)
 	EventBus.combat_ended.connect(_on_combat_ended)
+	EventBus.combat_result_ready.connect(_on_combat_result_ready)
+	EventBus.skill_improved.connect(_on_skill_improved)
 	Resources.resource_changed.connect(_on_resource_changed)  # NO EventBus.resource_changed — ResourceSystem no lo reenvía (ver nota en _on_resource_changed)
 	EventBus.character_died.connect(_on_character_died)
 
@@ -130,6 +143,9 @@ func _on_combat_started(_participants: Array) -> void:
 	combat_tokens.clear()
 	log_entries.clear()
 	round_number = 1
+	summary = null
+	_ended = false
+	_improvements.clear()
 
 	combat_tokens.append(_build_token(PLAYER_ID, true))
 
@@ -397,6 +413,8 @@ func _queue_status_refresh() -> void:
 
 func _refresh_statuses() -> void:
 	_status_refresh_queued = false
+	if _ended:
+		return  # los enemigos pueden estar ya dados de baja
 	var did_change: bool = false
 	for token in combat_tokens:
 		var statuses: Array = _statuses_for(token)
@@ -478,7 +496,7 @@ func _on_enemy_morale_changed(enemy_id: String, state: StringName, _details: Dic
 ## variaciones de menos de 1 punto; sin este guard, changed("tokens")
 ## se dispara constantemente sin que se vea ningún cambio real.
 func _on_resource_changed(entity_id: String, resource_id: String, current: float, _max_value: float) -> void:
-	if resource_id != "health" and resource_id != "stamina":
+	if _ended or (resource_id != "health" and resource_id != "stamina"):
 		return
 
 	var token: CombatTokenData = _find_token(entity_id)
@@ -683,9 +701,98 @@ func _grade_key(grade: int) -> String:
 # CIERRE
 # ============================================
 
+## Llega antes de combat_ended, con los participantes aún sin limpiar: nombres y cifras se
+## copian ya, porque después los enemigos se dan de baja y los compañeros caídos reviven.
+func _on_combat_result_ready(result: Dictionary) -> void:
+	if combat_tokens.is_empty():
+		return
+	_ended = true
+	summary = _build_summary(result)
+
+
+func _on_skill_improved(entity_id: String, skill_id: String, old_value: int, new_value: int) -> void:
+	if _find_token(entity_id) == null:
+		return
+	var definition: SkillDefinition = Skills.get_skill_definition(skill_id)
+	_improvements.append({
+		"name": _display_name(entity_id),
+		"skill_name": tr(definition.name_key) if definition else skill_id,
+		"old_value": old_value,
+		"new_value": new_value,
+	})
+
+
+## El golpe final se anota y las mejoras de habilidad se tiran dentro de esta misma emisión:
+## el resumen se publica al final del frame.
 func _on_combat_ended(_result: String) -> void:
+	if summary == null:
+		_close()
+		return
+	_publish_summary.call_deferred()
+
+
+func _publish_summary() -> void:
+	if summary == null:
+		return
+	summary.improvements = _improvements.duplicate()
+	summary.reveal_delay = GameLoop.presentation_delay(SUMMARY_REVEAL_DELAY)
+	changed.emit("summary")
+
+
+## «Continuar». El orquestador libera la pantalla; si no había nada pendiente (escenas de
+## prueba sin orquestador), se limpia aquí.
+func request_continue() -> void:
+	if not SceneOrchestrator.continue_after_combat():
+		_close()
+
+
+func _close() -> void:
 	combat_tokens.clear()
 	log_entries.clear()
 	background_texture = null
 	round_number = 1
+	summary = null
+	_improvements.clear()
 	changed.emit("combat_ended")
+
+
+func _build_summary(result: Dictionary) -> CombatSummaryData:
+	var data := CombatSummaryData.new()
+	data.outcome = String(result["outcome"])
+	data.rounds = int(result["rounds"])
+
+	var statuses: Dictionary = {}
+	for entry in result["combatants"]:
+		statuses[entry["id"]] = int(entry["status"])
+
+	for token in combat_tokens:
+		var status: int = statuses.get(token.entity_id, CombatResult.CombatantStatus.ALIVE)
+		if token.is_party:
+			data.party.append(_summary_member(token, status, data.outcome, bool(result["player_rescued"])))
+			continue
+		match status:
+			CombatResult.CombatantStatus.DEAD:
+				data.defeated.append(_display_name(token.entity_id))
+			CombatResult.CombatantStatus.FLED:
+				data.fled.append(_display_name(token.entity_id))
+			_:
+				data.standing.append(_display_name(token.entity_id))
+	return data
+
+
+func _summary_member(token: CombatTokenData, status: int, outcome: String, player_rescued: bool) -> Dictionary:
+	var detail: String = ""
+	var warning: bool = true
+	if status == CombatResult.CombatantStatus.INCAPACITATED:
+		# Tras victoria o huida los caídos se levantan (PartyManager); tras derrota, no.
+		var key: String = "COMBAT_SUMMARY_DOWN" if outcome == CombatResult.OUTCOME_DEFEAT else "COMBAT_SUMMARY_REVIVED"
+		detail = tr(key)
+	elif token.entity_id == PLAYER_ID and player_rescued:
+		detail = tr("COMBAT_SUMMARY_RESCUED")
+	else:
+		warning = false
+		detail = tr("COMBAT_SUMMARY_VITALS") % [
+			int(Resources.get_resource_amount(token.entity_id, "health")), token.hp_max,
+			int(Resources.get_resource_amount(token.entity_id, "stamina")), token.stamina_max,
+		]
+	return {"name": _display_name(token.entity_id), "detail": detail, "warning": warning}

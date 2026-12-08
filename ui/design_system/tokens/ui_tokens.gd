@@ -223,6 +223,7 @@ const FONT_SIZE_LG      := 16
 const FONT_SIZE_XL      := 20
 const FONT_SIZE_TITLE   := 24
 const FONT_SIZE_DISPLAY := 64  # Spike 23: título de la pantalla de inicio
+const FONT_SIZE_HEADLINE := 40  # Spike 25d: desenlace en el resumen de combate
 
 
 # ============================================================
@@ -330,6 +331,9 @@ const COLOR_FIGURE_ENEMY: Color = Color("#4A2A24")
 const COLOR_FIGURE_HP_ENEMY: Color = Color("#C0504A")
 const COLOR_COMBAT_PANEL: Color = Color("#1A1816", 0.86)
 const COLOR_COMBAT_LOG_PANEL: Color = Color("#1A1816", 0.62)
+## Spike 25d — resumen de fin de combate: velo sobre el tablero y panel central.
+const COLOR_SUMMARY_DIM: Color = Color("#0A0908", 0.6)
+const COLOR_SUMMARY_PANEL: Color = Color("#1A1816", 0.94)
 const COLOR_ACTION_BG: Color = Color("#4A3B25")
 ## Tonos de los estados alterados; data/ui/combat_icons.json dice cuál usa cada estado.
 const STATUS_TONES: Dictionary = {

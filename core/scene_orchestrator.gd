@@ -78,6 +78,11 @@ var _overlay_layer: CanvasLayer = null
 
 var _combat_hud: Node = null
 
+## Spike 25d — desenlace pendiente mientras la ventana de combate enseña el resumen
+## ("" = nada pendiente) y escena narrativa de victoria recogida para entonces.
+var _pending_result: String = ""
+var _pending_victory_scene: String = ""
+
 ## Contexto de la última transición (shop_id, dialogue_id, etc.)
 var _pending_context: Dictionary = {}
 
@@ -193,9 +198,8 @@ func _free_session_scenes() -> void:
 		_game_over_ui.queue_free()
 	_game_over_ui = null
  
-	if _combat_hud and is_instance_valid(_combat_hud):
-		_combat_hud.queue_free()
-	_combat_hud = null
+	_clear_pending_result()
+	_free_combat_hud()
  
 	for scene_name: String in ["CombatScene", "ExplorationScene"]:
 		var node := get_tree().root.get_node_or_null(scene_name)
@@ -342,6 +346,9 @@ func _handle_shop(shop_id: String) -> void:
 
 func _handle_combat() -> void:
 	_hide_current_overlay()
+	# Por si un atajo de depuración arranca otro combate con el resumen abierto.
+	_clear_pending_result()
+	_free_combat_hud()
 
 	# Cargar escena de combate (additive)
 	var combat_scene := load(SCENE_COMBAT) as PackedScene
@@ -634,26 +641,53 @@ func _on_shop_closed(_shop_id: String) -> void:
 		game_loop.enter_exploration()
 
 
+## El nombre de este método lo usan test/ (se desconecta mientras simulan): no renombrar.
 func _on_combat_ended(result: String) -> void:
-	# Destruir CombatHud
-	if _combat_hud and is_instance_valid(_combat_hud):
-		_combat_hud.queue_free()
-	_combat_hud = null
-
 	# Limpiar escena de combate
 	var combat_node := get_tree().root.get_node_or_null("CombatScene")
 	if combat_node:
 		combat_node.queue_free()
 		print("[SceneOrchestrator] Combat scene removed")
 
+	var game_loop := get_node_or_null("/root/GameLoop") as GameLoopSystem
+	_pending_result = result
+	_pending_victory_scene = ""
+	# GameLoop vacía la escena pendiente al volver de combat_ended: hay que recogerla ya.
+	if result == "victory" and game_loop:
+		_pending_victory_scene = game_loop.consume_pending_victory_scene()
+
+	if _can_present_result(game_loop):
+		game_loop.set_result_presentation(true)
+		print("[SceneOrchestrator] Combat result '%s' on screen — waiting for the player" % result)
+		return
+
+	continue_after_combat()
+
+
+## Spike 25d — sin ventana o con la presentación a escala 0 no se espera ningún clic.
+func _can_present_result(game_loop: GameLoopSystem) -> bool:
+	if game_loop == null or game_loop.presentation_time_scale <= 0.0:
+		return false
+	if _combat_hud == null or not is_instance_valid(_combat_hud):
+		return false
+	return _combat_hud.has_method("can_present_result") and _combat_hud.can_present_result()
+
+
+## API pública (Spike 25d): cierra la ventana de combate y sigue a donde corresponda según el
+## desenlace. false si no había ningún combate pendiente de cerrar.
+func continue_after_combat() -> bool:
+	if _pending_result.is_empty():
+		return false
+
+	var result: String = _pending_result
+	var victory_scene_id: String = _pending_victory_scene
+	_clear_pending_result()
+	_free_combat_hud()
+
 	match result:
 		"victory", "escaped":
 			var game_loop := get_node_or_null("/root/GameLoop") as GameLoopSystem
 			if game_loop:
-				var victory_scene_id := ""
-				if result == "victory":
-					victory_scene_id = game_loop.consume_pending_victory_scene()
-
 				# Un id mal escrito abriría un panel vacío sin salida (softlock
 				# justo tras el combate). Si la escena no existe, degradamos
 				# al comportamiento de siempre.
@@ -670,6 +704,22 @@ func _on_combat_ended(result: String) -> void:
 					game_loop.enter_narrative_scene(victory_scene_id)
 		"defeat":
 			_show_game_over()
+
+	return true
+
+
+func _clear_pending_result() -> void:
+	_pending_result = ""
+	_pending_victory_scene = ""
+	var game_loop := get_node_or_null("/root/GameLoop") as GameLoopSystem
+	if game_loop:
+		game_loop.set_result_presentation(false)
+
+
+func _free_combat_hud() -> void:
+	if _combat_hud and is_instance_valid(_combat_hud):
+		_combat_hud.queue_free()
+	_combat_hud = null
 
 func _show_game_over() -> void:
 	_hide_current_overlay()

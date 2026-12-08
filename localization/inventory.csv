@@ -54,6 +54,6 @@ INVENTORY_MOD_RANGED_DAMAGE,Ranged damage,Daño a distancia
 INVENTORY_MOD_STRENGTH,Strength,Fuerza
 INVENTORY_MOD_DEXTERITY,Dexterity,Destreza
 INVENTORY_MOD_HEALTH_MAX,Max health,Salud máxima
-INVENTORY_MOD_STAMINA_MAX,Max stamina,Aguante máximo
+INVENTORY_MOD_STAMINA_MAX,Max stamina,Estamina máxima
 INVENTORY_BONUS_HEADER,EQUIPMENT BONUSES,BONOS DEL EQUIPO
 INVENTORY_BONUS_EMPTY,No equipment bonuses,Sin bonos de equipo
