@@ -13,16 +13,20 @@ extends Node
 ##     La asignación es libre DENTRO de cada pool, no entre pools — así se
 ##     conserva el suelo alto (mínimo 8) en supervivencia/mente.
 ##   - 1 reroll permitido, sobre el set completo (ambos pools a la vez).
+##   - La tirada inicial NO la hace el ViewModel: la View llama a
+##     request_roll_attributes() justo después de open() (Spike 26, D8).
 ##
 ## Razones de changed(reason):
 ##   "opened"                    → estado inicial, pantalla de tirada
 ##   "rolled"                    → primera tirada realizada, mostrar pools
 ##   "rerolled"                  → reroll usado, refrescar pools + deshabilitar botón
 ##   "assigned"                  → un valor fue asignado/desasignado, refrescar slots
+##   "assigning"                 → vuelta de NAMING a ASSIGNING (conserva pools y asignaciones)
 ##   "error_incomplete_assignment" → intentó continuar sin asignar los 6 atributos
 ##   "naming"                    → panel de nombre
 ##   "error_empty_name"          → intentó continuar con nombre vacío
 ##   "error_name_too_long"       → nombre supera MAX_NAME_LENGTH
+##   "error_invalid_name"        → caracteres no permitidos o espacios repetidos entre palabras
 ##   "summary"                   → panel de resumen final
 ##   "transitioning"             → deshabilitar botones, arranca la partida o vuelve al menú
 
@@ -39,7 +43,15 @@ const ALL_ATTRIBUTES: Array[String] = [
 const PLAYER_DEFINITION_ID: String = "player_new"
 const MAX_NAME_LENGTH: int = 20
 
+## Nombre válido (spike 26c): solo letras del alfabeto latino (incluye tildes, ñ, ç, ü…)
+## separadas por UN solo espacio. Sin cifras, signos ni espacios repetidos. Tras strip_edges().
+const NAME_PATTERN: String = "^\\p{Latin}+( \\p{Latin}+)*$"
+
 const STARTING_GOLD: float = 50.0
+
+## Configuración de UI (orden y derivados ocultos). Spike 26a.
+const UI_CONFIG_PATH: String = "res://data/ui/character_creation.json"
+const SUPPORTED_UI_CONFIG_SCHEMA: int = 1
 
 ## Única aventura hoy. Punto de selección futuro si hay más de una.
 const DEFAULT_ADVENTURE_ID: String = "telmori"
@@ -62,7 +74,20 @@ var assigned_attributes: Dictionary = {}
 var reroll_used: bool = false
 var character_name: String = ""
 
+## Número de la tirada en curso: 1 o 2 («Tirada X de 2»).
+var roll_number: int = 1
+
+## Ruta de la configuración de UI. Inyectable en pruebas (fijar antes de open()).
+var ui_config_path: String = UI_CONFIG_PATH
+
+var _derived_order: Array[String] = []
+var _hidden_derived: Array[String] = []
+var _derived_groups: Array[Dictionary] = []  # [{ id: String, derived: Array[String] }]
+var _ui_config_loaded: bool = false
+var _warned_derived: Dictionary = {}
+
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _name_regex: RegEx = null
 
 
 func _ready() -> void:
@@ -79,7 +104,9 @@ func open() -> void:
 	resilient_pool = []
 	assigned_attributes = {}
 	reroll_used = false
+	roll_number = 1
 	character_name = ""
+	_load_ui_config()
 	changed.emit("opened")
 
 
@@ -92,6 +119,7 @@ func request_roll_attributes() -> void:
 		push_warning("[CharacterCreationViewModel] request_roll_attributes() fuera de ROLLING")
 		return
 	_roll_pools()
+	roll_number = 1
 	state = CreationState.ASSIGNING
 	changed.emit("rolled")
 
@@ -104,6 +132,7 @@ func request_reroll() -> void:
 		push_warning("[CharacterCreationViewModel] Reroll ya utilizado")
 		return
 	reroll_used = true
+	roll_number = 2
 	assigned_attributes = {}
 	_roll_pools()
 	changed.emit("rerolled")
@@ -148,6 +177,11 @@ func is_fully_assigned() -> bool:
 	return assigned_attributes.size() == ALL_ATTRIBUTES.size()
 
 
+## ¿Se puede repetir la tirada? (la View habilita «Repetir tirada» con esto).
+func can_reroll() -> bool:
+	return state == CreationState.ASSIGNING and not reroll_used
+
+
 func request_continue_to_naming() -> void:
 	if state != CreationState.ASSIGNING:
 		return
@@ -175,8 +209,31 @@ func request_continue_to_summary() -> void:
 	if character_name.length() > MAX_NAME_LENGTH:
 		changed.emit("error_name_too_long")
 		return
+	if not is_valid_character_name(character_name):
+		changed.emit("error_invalid_name")
+		return
 	state = CreationState.SUMMARY
 	changed.emit("summary")
+
+
+## ¿Solo letras latinas separadas por un único espacio? (el texto ya viene sin espacios en los extremos)
+func is_valid_character_name(text: String) -> bool:
+	if _name_regex == null:
+		_name_regex = RegEx.new()
+		var compile_result: int = _name_regex.compile(NAME_PATTERN)
+		if compile_result != OK:
+			push_error("[CharacterCreationViewModel] No compila NAME_PATTERN")
+			_name_regex = null
+			return false
+	return _name_regex.search(text) != null
+
+
+## NAMING → ASSIGNING. Conserva pools, assigned_attributes, reroll_used y el nombre.
+func request_back_to_assigning() -> void:
+	if state != CreationState.NAMING:
+		return
+	state = CreationState.ASSIGNING
+	changed.emit("assigning")
 
 
 func request_back_to_naming() -> void:
@@ -207,6 +264,198 @@ func request_confirm_character() -> void:
 	AdventureStarter.apply(DEFAULT_ADVENTURE_ID)
 	await get_tree().process_frame
 	GameLoop.enter_exploration()
+
+
+# ============================================
+# CONSULTAS DE SOLO LECTURA (Spike 26a) — las consume la View
+# ============================================
+
+## Vista previa de los derivados visibles, en orden de data/ui/character_creation.json.
+## Una entrada por derivado: { id, value: float, pending: bool, missing: Array[String] }.
+## «pending» si falta algún atributo de su fórmula (value = 0.0, no es un valor real).
+## Valores BASE, sin equipo (D3). El cálculo es de AttributeResolver; aquí no hay fórmulas.
+func get_derived_preview() -> Array[Dictionary]:
+	var preview: Array[Dictionary] = []
+	for derived_id in _get_visible_derived_ids():
+		var missing: Array[String] = []
+		for attr_id in AttributeResolver.get_formula_attributes(derived_id):
+			if not assigned_attributes.has(attr_id):
+				missing.append(attr_id)
+		var pending: bool = not missing.is_empty()
+		var value: float = 0.0
+		if not pending:
+			value = AttributeResolver.resolve_from_attributes(assigned_attributes, derived_id)
+		preview.append({"id": derived_id, "value": value, "pending": pending, "missing": missing})
+	return preview
+
+
+## Qué depende de un atributo: { derived_ids, skill_ids, skill_name_keys }.
+##   derived_ids     → derivados visibles cuya fórmula contiene el atributo.
+##   skill_ids       → skills del kit de player_new cuyos attribute_weights lo contienen (peso > 0).
+##   skill_name_keys → { skill_id: SkillDefinition.name_key } de esas skills (la View hace tr()).
+## Ambas listas vacías = «Sin efecto mecánico por ahora» (D5).
+func get_attribute_info(attr_id: String) -> Dictionary:
+	var derived_ids: Array[String] = []
+	var skill_ids: Array[String] = []
+	var skill_name_keys: Dictionary = {}
+	if not attr_id in ALL_ATTRIBUTES:
+		push_warning("[CharacterCreationViewModel] get_attribute_info(): atributo desconocido: %s" % attr_id)
+		return {"derived_ids": derived_ids, "skill_ids": skill_ids, "skill_name_keys": skill_name_keys}
+
+	for derived_id in _get_visible_derived_ids():
+		if attr_id in AttributeResolver.get_formula_attributes(derived_id):
+			derived_ids.append(derived_id)
+
+	for skill_id in _get_kit_skill_ids():
+		var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
+		if skill_def == null:
+			continue
+		if skill_def.attribute_weights.has(attr_id) and float(skill_def.attribute_weights[attr_id]) > 0.0:
+			skill_ids.append(skill_id)
+			skill_name_keys[skill_id] = skill_def.name_key
+	return {"derived_ids": derived_ids, "skill_ids": skill_ids, "skill_name_keys": skill_name_keys}
+
+
+## Derivados visibles agrupados según «derived_groups» de data/ui/character_creation.json:
+## Array de { id: String, derived: Array[Dictionary] } (cada entrada, como en get_derived_preview()).
+## Respeta el orden del JSON; un derivado visible que ningún grupo cita va a un último grupo
+## con id "" (sin título), de modo que añadir un derivado nunca lo oculta. Grupos vacíos se omiten.
+## Spike 26c: cambio aditivo del contrato de §5.
+func get_derived_groups() -> Array[Dictionary]:
+	var by_id: Dictionary = {}
+	for entry: Dictionary in get_derived_preview():
+		by_id[entry["id"]] = entry
+	var groups: Array[Dictionary] = []
+	var placed: Dictionary = {}
+	for group: Dictionary in _derived_groups:
+		var entries: Array[Dictionary] = []
+		for derived_id: String in group["derived"]:
+			if by_id.has(derived_id) and not placed.has(derived_id):
+				entries.append(by_id[derived_id])
+				placed[derived_id] = true
+		if not entries.is_empty():
+			groups.append({"id": group["id"], "derived": entries})
+	var rest: Array[Dictionary] = []
+	for derived_id: String in by_id:
+		if not placed.has(derived_id):
+			rest.append(by_id[derived_id])
+	if not rest.is_empty():
+		groups.append({"id": "", "derived": rest})
+	return groups
+
+
+## Datos del resumen: { name, attributes, derived, derived_groups, skill_ids, skill_name_keys,
+## gear_item_ids, gear_name_keys, gold }.
+##   derived_groups → get_derived_groups() (misma información que «derived», agrupada). Spike 26c.
+##   skill_name_keys → { skill_id: SkillDefinition.name_key } (la View hace tr()). Spike 26c.
+##   gear_name_keys  → { item_id: ItemDefinition.name_key } del registro público Items (la View
+##                     hace tr()). Un id sin definición no entra en el diccionario. Spike 26c.
+## Los campos anteriores no cambian (cambio aditivo del contrato de §5, aprobado en 26c).
+func get_summary_data() -> Dictionary:
+	var gear_item_ids: Array[String] = []
+	var gear_name_keys: Dictionary = {}
+	var adventure: Dictionary = AdventureStarter.read_adventure(DEFAULT_ADVENTURE_ID)
+	var starting_gear: Dictionary = adventure.get("starting_gear", {})
+	var player_gear: Array = starting_gear.get("player", [])
+	for item_id in player_gear:
+		var id_text: String = str(item_id)
+		gear_item_ids.append(id_text)
+		if Items.has_item(id_text):
+			var item_def: ItemDefinition = Items.get_item(id_text)
+			if item_def != null:
+				gear_name_keys[id_text] = item_def.name_key
+
+	var skill_ids: Array[String] = _get_kit_skill_ids()
+	var skill_name_keys: Dictionary = {}
+	for skill_id in skill_ids:
+		var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
+		if skill_def != null:
+			skill_name_keys[skill_id] = skill_def.name_key
+
+	return {
+		"name": character_name,
+		"attributes": assigned_attributes.duplicate(),
+		"derived": get_derived_preview(),
+		"derived_groups": get_derived_groups(),
+		"skill_ids": skill_ids,
+		"skill_name_keys": skill_name_keys,
+		"gear_item_ids": gear_item_ids,
+		"gear_name_keys": gear_name_keys,
+		"gold": STARTING_GOLD,
+	}
+
+
+# ============================================
+# INTERNOS — CONFIGURACIÓN Y DATOS DE SOLO LECTURA
+# ============================================
+
+func _load_ui_config() -> void:
+	_derived_order = []
+	_hidden_derived = []
+	_derived_groups = []
+	_warned_derived = {}
+	_ui_config_loaded = true
+	if not FileAccess.file_exists(ui_config_path):
+		push_error("[CharacterCreationViewModel] No existe %s" % ui_config_path)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ui_config_path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("[CharacterCreationViewModel] JSON inválido: %s" % ui_config_path)
+		return
+	var data: Dictionary = parsed
+	if int(data.get("schema_version", 0)) != SUPPORTED_UI_CONFIG_SCHEMA:
+		push_warning("[CharacterCreationViewModel] schema_version inesperada en %s" % ui_config_path)
+	var order: Variant = data.get("derived_order", [])
+	if order is Array:
+		for derived_id in order:
+			_derived_order.append(str(derived_id))
+	var groups: Variant = data.get("derived_groups", [])
+	if groups is Array:
+		for group in groups:
+			if typeof(group) != TYPE_DICTIONARY:
+				continue
+			var ids: Array[String] = []
+			var raw_ids: Variant = group.get("derived", [])
+			if raw_ids is Array:
+				for derived_id in raw_ids:
+					ids.append(str(derived_id))
+			_derived_groups.append({"id": str(group.get("id", "")), "derived": ids})
+	var hidden: Variant = data.get("hidden_derived", [])
+	if hidden is Array:
+		for derived_id in hidden:
+			_hidden_derived.append(str(derived_id))
+
+
+## Derivados visibles y en orden: primero los de derived_order, luego el resto con
+## fórmula, nunca los ocultos. Un id de derived_order sin fórmula se ignora con aviso.
+func _get_visible_derived_ids() -> Array[String]:
+	if not _ui_config_loaded:
+		_load_ui_config()
+	var available: Array[String] = AttributeResolver.list_derived_ids()
+	var result: Array[String] = []
+	for derived_id in _derived_order:
+		if derived_id in _hidden_derived or derived_id in result:
+			continue
+		if not derived_id in available:
+			if not _warned_derived.has(derived_id):
+				_warned_derived[derived_id] = true
+				push_warning("[CharacterCreationViewModel] derived_order cita un derivado sin fórmula: %s" % derived_id)
+			continue
+		result.append(derived_id)
+	for derived_id in available:
+		if derived_id in _hidden_derived or derived_id in result:
+			continue
+		result.append(derived_id)
+	return result
+
+
+## Copia del kit de skills de player_new (nunca la referencia compartida de la definición).
+func _get_kit_skill_ids() -> Array[String]:
+	var ids: Array[String] = []
+	var definition: CharacterDefinition = Characters.get_definition(PLAYER_DEFINITION_ID)
+	if definition != null:
+		ids.append_array(definition.skills)
+	return ids
 
 
 # ============================================

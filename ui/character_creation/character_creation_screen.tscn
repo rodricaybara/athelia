@@ -4,10 +4,10 @@
 [ext_resource type="PackedScene" uid="uid://bkjn07uwfc3l0" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="1_opcu6"]
 [ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="2_n7aj1"]
 
-[node name="CharacterCreationScreen" type="CanvasLayer" unique_id=601597810]
+[node name="CharacterCreationScreen" type="CanvasLayer"]
 script = ExtResource("1_n7aj1")
 
-[node name="Root" type="Control" parent="." unique_id=684989264]
+[node name="Root" type="Control" parent="."]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -15,7 +15,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="CenterContainer" type="CenterContainer" parent="Root" unique_id=2133144358]
+[node name="Backdrop" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,176 +24,548 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="AttributeRollPanel" parent="Root/CenterContainer" unique_id=932497249 instance=ExtResource("1_opcu6")]
+[node name="ScreenMargin" type="MarginContainer" parent="Root"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 420)
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="Root/CenterContainer/AttributeRollPanel" unique_id=381674746]
-layout_mode = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer" unique_id=1272412982]
-layout_mode = 2
-
-[node name="RollTitleLabel" type="Label" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer" unique_id=1989321669]
+[node name="Layout" type="VBoxContainer" parent="Root/ScreenMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="PhysicalPoolContainer" type="HBoxContainer" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer" unique_id=51840470]
+[node name="Header" type="HBoxContainer" parent="Root/ScreenMargin/Layout"]
+layout_mode = 2
+
+[node name="BtnBackToMenu" parent="Root/ScreenMargin/Layout/Header" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+variant = 1
+
+[node name="TitleLabel" type="Label" parent="Root/ScreenMargin/Layout/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StageBox" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Header"]
+layout_mode = 2
+
+[node name="Stage1Label" type="Label" parent="Root/ScreenMargin/Layout/Header/StageBox"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="PhysChip0" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/PhysicalPoolContainer" unique_id=1659444756 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-toggle_mode = true
-
-[node name="PhysChip1" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/PhysicalPoolContainer" unique_id=2122604281 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-toggle_mode = true
-
-[node name="PhysChip2" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/PhysicalPoolContainer" unique_id=1155907297 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-toggle_mode = true
-
-[node name="ResilientPoolContainer" type="HBoxContainer" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer" unique_id=110137458]
+[node name="StageSep1" type="Label" parent="Root/ScreenMargin/Layout/Header/StageBox"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ResChip0" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/ResilientPoolContainer" unique_id=738023582 instance=ExtResource("2_n7aj1")]
+[node name="Stage2Label" type="Label" parent="Root/ScreenMargin/Layout/Header/StageBox"]
 unique_name_in_owner = true
 layout_mode = 2
-toggle_mode = true
 
-[node name="ResChip1" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/ResilientPoolContainer" unique_id=1271767408 instance=ExtResource("2_n7aj1")]
+[node name="StageSep2" type="Label" parent="Root/ScreenMargin/Layout/Header/StageBox"]
 unique_name_in_owner = true
 layout_mode = 2
-toggle_mode = true
 
-[node name="ResChip2" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/ResilientPoolContainer" unique_id=446750485 instance=ExtResource("2_n7aj1")]
+[node name="Stage3Label" type="Label" parent="Root/ScreenMargin/Layout/Header/StageBox"]
 unique_name_in_owner = true
 layout_mode = 2
-toggle_mode = true
 
-[node name="AttributeSlotsContainer" type="GridContainer" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer" unique_id=2053472594]
+[node name="Stage1Body" type="HBoxContainer" parent="Root/ScreenMargin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LeftPanel" parent="Root/ScreenMargin/Layout/Stage1Body" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+padding = 12
+
+[node name="LeftScroll" type="ScrollContainer" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="LeftBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LeftTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Step1Title" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Step1Text" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Step1Glyphs" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Step2Title" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Step2Text" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Step3Title" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Step3Text" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="BtnRerollLeft" parent="Root/ScreenMargin/Layout/Stage1Body/LeftPanel/LeftScroll/LeftBox" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2
+variant = 1
+
+[node name="CenterColumn" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StatusRow" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn"]
+layout_mode = 2
+
+[node name="RollNumberLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/StatusRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LegendBox" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/StatusRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PhysicalPanel" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+padding = 8
+
+[node name="PhysicalRow" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/PhysicalPanel"]
+layout_mode = 2
+
+[node name="PhysicalTitleBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/PhysicalPanel/PhysicalRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="PhysicalTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/PhysicalPanel/PhysicalRow/PhysicalTitleBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PhysicalNames" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/PhysicalPanel/PhysicalRow/PhysicalTitleBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="PhysicalDiceBox" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/PhysicalPanel/PhysicalRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ResilientPanel" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+padding = 8
+
+[node name="ResilientRow" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/ResilientPanel"]
+layout_mode = 2
+
+[node name="ResilientTitleBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/ResilientPanel/ResilientRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="ResilientTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/ResilientPanel/ResilientRow/ResilientTitleBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ResilientNames" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/ResilientPanel/ResilientRow/ResilientTitleBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="ResilientDiceBox" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/ResilientPanel/ResilientRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HintLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="CardsGrid" type="GridContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 columns = 3
 
-[node name="SlotStrength" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/AttributeSlotsContainer" unique_id=928751304 instance=ExtResource("2_n7aj1")]
+[node name="BottomSpacer" type="Control" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BottomPanel" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+padding = 8
+
+[node name="BottomRow" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/BottomPanel"]
+layout_mode = 2
+
+[node name="ProgressBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/BottomPanel/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="ProgressLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/BottomPanel/BottomRow/ProgressBox"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="SlotDexterity" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/AttributeSlotsContainer" unique_id=2108414531 instance=ExtResource("2_n7aj1")]
+[node name="PendingLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/BottomPanel/BottomRow/ProgressBox"]
 unique_name_in_owner = true
 layout_mode = 2
+text_overrun_behavior = 3
 
-[node name="SlotCharisma" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/AttributeSlotsContainer" unique_id=755126229 instance=ExtResource("2_n7aj1")]
+[node name="BtnRerollBottom" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/BottomPanel/BottomRow" instance=ExtResource("2_n7aj1")]
 unique_name_in_owner = true
 layout_mode = 2
-
-[node name="SlotConstitution" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/AttributeSlotsContainer" unique_id=1728378851 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="SlotIntelligence" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/AttributeSlotsContainer" unique_id=657822541 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="SlotWisdom" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer/AttributeSlotsContainer" unique_id=842949955 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="BtnRoll" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer" unique_id=482400788 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="BtnReroll" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer" unique_id=31274976 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="BtnContinueAssign" parent="Root/CenterContainer/AttributeRollPanel/MarginContainer/VBoxContainer" unique_id=250353450 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="NamePanel" parent="Root/CenterContainer" unique_id=481421928 instance=ExtResource("1_opcu6")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 420)
-layout_mode = 2
-
-[node name="MarginContainer" type="MarginContainer" parent="Root/CenterContainer/NamePanel" unique_id=994595043]
-layout_mode = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Root/CenterContainer/NamePanel/MarginContainer" unique_id=1874780531]
-layout_mode = 2
-
-[node name="NameTitleLabel" type="Label" parent="Root/CenterContainer/NamePanel/MarginContainer/VBoxContainer" unique_id=1665996459]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="NameLineEdit" type="LineEdit" parent="Root/CenterContainer/NamePanel/MarginContainer/VBoxContainer" unique_id=359118858]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="BtnContinueName" parent="Root/CenterContainer/NamePanel/MarginContainer/VBoxContainer" unique_id=497082199 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="SummaryPanel" parent="Root/CenterContainer" unique_id=358182992 instance=ExtResource("1_opcu6")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 420)
-layout_mode = 2
-
-[node name="MarginContainer" type="MarginContainer" parent="Root/CenterContainer/SummaryPanel" unique_id=2038133348]
-layout_mode = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Root/CenterContainer/SummaryPanel/MarginContainer" unique_id=2054089300]
-layout_mode = 2
-
-[node name="SummaryTitleLabel" type="Label" parent="Root/CenterContainer/SummaryPanel/MarginContainer/VBoxContainer" unique_id=1685726298]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="AttributesSummaryLabel" type="RichTextLabel" parent="Root/CenterContainer/SummaryPanel/MarginContainer/VBoxContainer" unique_id=2051483861]
-unique_name_in_owner = true
-layout_mode = 2
-bbcode_enabled = true
-fit_content = true
-
-[node name="SkillsSummaryLabel" type="RichTextLabel" parent="Root/CenterContainer/SummaryPanel/MarginContainer/VBoxContainer" unique_id=1258782586]
-unique_name_in_owner = true
-layout_mode = 2
-bbcode_enabled = true
-fit_content = true
-
-[node name="EquipmentSummaryLabel" type="RichTextLabel" parent="Root/CenterContainer/SummaryPanel/MarginContainer/VBoxContainer" unique_id=531732087]
-unique_name_in_owner = true
-layout_mode = 2
-bbcode_enabled = true
-fit_content = true
-
-[node name="BtnBackToNaming" parent="Root/CenterContainer/SummaryPanel/MarginContainer/VBoxContainer" unique_id=1876239141 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="BtnConfirm" parent="Root/CenterContainer/SummaryPanel/MarginContainer/VBoxContainer" unique_id=1890021445 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="ErrorFeedbackLabel" type="Label" parent="Root" unique_id=1981828538]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 23.0
-
-[node name="BtnBackToMenu" parent="Root" unique_id=1778306623 instance=ExtResource("2_n7aj1")]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 84.0
-offset_top = 121.0
-offset_right = 164.0
-offset_bottom = 153.0
+size_flags_vertical = 4
 variant = 1
+
+[node name="BtnContinueAssign" parent="Root/ScreenMargin/Layout/Stage1Body/CenterColumn/BottomPanel/BottomRow" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="RightColumn" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="InfoPanel" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+padding = 12
+
+[node name="InfoScroll" type="ScrollContainer" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="InfoBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="InfoHead" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox"]
+layout_mode = 2
+
+[node name="InfoBadge" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox/InfoHead"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="InfoName" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox/InfoHead"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="InfoDesc" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="InvolvedHeader" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="InvolvedTags" type="HFlowContainer" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AcceleratesHeader" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AcceleratesTags" type="HFlowContainer" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="NoEffectLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/InfoPanel/InfoScroll/InfoBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="DerivedPanel" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+padding = 12
+
+[node name="DerivedBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/DerivedPanel"]
+layout_mode = 2
+
+[node name="DerivedHeader" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/DerivedPanel/DerivedBox"]
+layout_mode = 2
+
+[node name="DerivedTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/DerivedPanel/DerivedBox/DerivedHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DerivedSubtitle" type="Label" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/DerivedPanel/DerivedBox/DerivedHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="DerivedRows" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage1Body/RightColumn/DerivedPanel/DerivedBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Stage2Body" type="CenterContainer" parent="Root/ScreenMargin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+visible = false
+
+[node name="NamePanel" parent="Root/ScreenMargin/Layout/Stage2Body" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+decorative_frame = true
+
+[node name="NameBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel"]
+layout_mode = 2
+
+[node name="NameTitleLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+[node name="NameIntroLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+[node name="NameLineEdit" type="LineEdit" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+
+[node name="NameHintLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+[node name="StageFeedbackLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+[node name="NameQuoteLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+[node name="NameButtons" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox"]
+layout_mode = 2
+alignment = 2
+
+[node name="BtnBackToAssign" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox/NameButtons" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2
+variant = 1
+
+[node name="BtnContinueName" parent="Root/ScreenMargin/Layout/Stage2Body/NamePanel/NameBox/NameButtons" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Stage3Body" type="VBoxContainer" parent="Root/ScreenMargin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+visible = false
+
+[node name="Stage3Columns" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SummaryAttrPanel" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+padding = 12
+
+[node name="SummaryAttrBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryAttrPanel"]
+layout_mode = 2
+
+[node name="SummaryAttrTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryAttrPanel/SummaryAttrBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryAttrRows" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryAttrPanel/SummaryAttrBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryIdentityPanel" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.1
+decorative_frame = true
+
+[node name="SummaryIdentityScroll" type="ScrollContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryIdentityPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="SummaryIdentityBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryIdentityPanel/SummaryIdentityScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SummaryTitleLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryIdentityPanel/SummaryIdentityScroll/SummaryIdentityBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+[node name="SummaryNameLabel" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryIdentityPanel/SummaryIdentityScroll/SummaryIdentityBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+[node name="SummaryDerivedHeader" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryIdentityPanel/SummaryIdentityScroll/SummaryIdentityBox"]
+layout_mode = 2
+
+[node name="SummaryDerivedTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryIdentityPanel/SummaryIdentityScroll/SummaryIdentityBox/SummaryDerivedHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+[node name="SummaryDerivedSubtitle" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryIdentityPanel/SummaryIdentityScroll/SummaryIdentityBox/SummaryDerivedHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryDerivedRows" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryIdentityPanel/SummaryIdentityScroll/SummaryIdentityBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryKitPanel" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+padding = 12
+
+[node name="SummaryKitScroll" type="ScrollContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="SummaryKitBox" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel/SummaryKitScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SummarySkillsTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel/SummaryKitScroll/SummaryKitBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummarySkillTags" type="HFlowContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel/SummaryKitScroll/SummaryKitBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryGearTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel/SummaryKitScroll/SummaryKitBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryGearRows" type="VBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel/SummaryKitScroll/SummaryKitBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryGoldRow" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel/SummaryKitScroll/SummaryKitBox"]
+layout_mode = 2
+
+[node name="SummaryGoldTitle" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel/SummaryKitScroll/SummaryKitBox/SummaryGoldRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+[node name="SummaryGoldValue" type="Label" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Columns/SummaryKitPanel/SummaryKitScroll/SummaryKitBox/SummaryGoldRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Stage3Bar" type="HBoxContainer" parent="Root/ScreenMargin/Layout/Stage3Body"]
+layout_mode = 2
+alignment = 2
+
+[node name="BtnBackToNaming" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Bar" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2
+variant = 1
+
+[node name="BtnConfirm" parent="Root/ScreenMargin/Layout/Stage3Body/Stage3Bar" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RerollModal" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[node name="ModalVeil" type="ColorRect" parent="Root/RerollModal"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ModalCenter" type="CenterContainer" parent="Root/RerollModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ModalPanel" parent="Root/RerollModal/ModalCenter" instance=ExtResource("1_opcu6")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ModalBox" type="VBoxContainer" parent="Root/RerollModal/ModalCenter/ModalPanel"]
+layout_mode = 2
+
+[node name="ModalTitle" type="Label" parent="Root/RerollModal/ModalCenter/ModalPanel/ModalBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="ModalText" type="Label" parent="Root/RerollModal/ModalCenter/ModalPanel/ModalBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="ModalButtons" type="HBoxContainer" parent="Root/RerollModal/ModalCenter/ModalPanel/ModalBox"]
+layout_mode = 2
+alignment = 2
+
+[node name="BtnModalCancel" parent="Root/RerollModal/ModalCenter/ModalPanel/ModalBox/ModalButtons" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2
+variant = 1
+
+[node name="BtnModalConfirm" parent="Root/RerollModal/ModalCenter/ModalPanel/ModalBox/ModalButtons" instance=ExtResource("2_n7aj1")]
+unique_name_in_owner = true
+layout_mode = 2

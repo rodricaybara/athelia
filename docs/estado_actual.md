@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces y Spike 25 cerrados)
+# Athelia — Estado actual (hito de interfaces y Spikes 25 y 26 cerrados)
 
-*Actualizado: 2026-12-08, tras cerrar el Spike 25 (rediseño de la ventana de combate: 25a acciones, 25b vista separada, 25c ventana nueva, 25d resumen de fin de combate, 25e botín). Siguiente: sin spike fijado. IA-6 (pospuesta el 2026-12-03 hasta después del rediseño) puede retomarse ahora, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
+*Actualizado: 2026-12-09, tras las fases 26a-c del Spike 26 (rediseño de Character Creation) y la 26d; validación en partida de la 26d superada el mismo día. Antes: 2026-12-08, Spike 25 cerrado (rediseño de la ventana de combate: 25a acciones, 25b vista separada, 25c ventana nueva, 25d resumen de fin de combate, 25e botín). Siguiente: sin spike fijado. IA-6 (pospuesta el 2026-12-03 hasta después del rediseño) puede retomarse ahora, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -36,6 +36,17 @@ Informe: `docs/spike_25_informe.md`; plan y decisiones: `docs/spike_25_plan.md`;
 | 25d Fin de combate | Resumen con «Continuar» en victoria, huida y derrota; `SceneOrchestrator.continue_after_combat()`; bloqueo de entrada con el resumen abierto | **cerrada** (2026-12-08) |
 | 25e Botín | Lista en el resumen con «Recoger» y «Recoger todo»; tirada en core; sin bolsas de mundo | **cerrada** (2026-12-08), 15 pruebas en verde (`ia25e_test` 27 OK) |
 
+## Spike 26 — Rediseño de Character Creation
+
+Informes: `docs/creacion_personaje_26a_informe.md`, `26b`, `26c` y de cierre `docs/creacion_personaje_informe.md`; spec vigente: `docs/creacion_personaje_spec.md`. Sin cambios de reglas, fórmulas ni flujo.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 26a Core y ViewModel | `AttributeResolver` sin entidad, `AdventureStarter.read_adventure()`, API de lectura del ViewModel, `data/ui/character_creation.json` | **cerrada** (`ia26a` en verde) |
+| 26b Etapa 1 | Layout L1 de tres columnas, `CCDie`/`CCAttributeCard`/`CCPipGlyph`, tirada automática, atenuado, modal de repetir, derivados base | **cerrada** (validada a 1152×648 ES y 1680×1050 EN) |
+| 26c Etapas 2 y 3 | Nombre A (formato letras latinas) y resumen C con datos reales; `skill_name_keys`, `gear_name_keys`, `derived_groups` | **cerrada** (validada a 1152×648; runner en verde) |
+| 26d Integración | Fase 0 del conjunto, prueba de `skill_name_keys` en `get_attribute_info`, spec y documentación al día | **cerrada** (validación en partida OK, ia26a 141; resultados en `docs/creacion_personaje_informe.md`) |
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -56,7 +67,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 15 (las 14 de IA y `ia25e_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 64, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61. Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 16 (las 14 de IA, `ia25e_test` e `ia26a_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 64, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, ia26a 141. Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -110,6 +121,14 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Capacidad de mochila: cualquier mecanismo de ampliación (premium, monedas, magia) entra por `BagCapacity`.
 - `base_damage` frente a `melee_damage` incoherentes (`steel_sword`/`iron_sword`); `amulet_strength` sin tag de slot.
 
+**Character Creation (Spike 26)**
+- Terminología en el resto de pantallas: unificar «Stamina»/«Estamina» y «Vida»/«Salud» (la creación usa Vida/Estamina en ES y Health/Stamina en EN, glosario D6; id interno `stamina`; «Resistencia» no se usa). Hay que buscar el término en todos los CSV antes de cambiarlo (`combat.csv`, `skills.csv`, `inventory.csv`, `player_menu.csv`, `party.csv`…).
+- Iconos de atributo (hoy siglas) y de habilidades y objetos del resumen, con sus tooltips: necesitan campo de icono, claves de descripción y arte final.
+- Los derivados se muestran «base, sin equipo» (D3); los modificadores de equipo no entran (ya estaba pendiente el de los modificadores `attribute.<base>`).
+- `request_back_to_menu()` entra en `TRANSITIONING` sin comprobar que `GameLoop` acepta la transición (mismo patrón que corrigió el Spike 24 en el menú y en Game Over); `CHARACTER_CREATION → MENU` es válida, así que no se ha visto fallar.
+- `character_creation_screen.tscn` conserva siete nodos con nombre único que el script no usa (`LeftBox`, `BottomPanel`, `InfoPanel`, `DerivedPanel`, `SummaryAttrPanel`, `SummaryIdentityPanel`, `SummaryKitPanel`): cosmético. `CCDie` usa `Color.TRANSPARENT` (constante del motor, no un literal de color). Una línea `print` de «Player creado» en el ViewModel es anterior al rediseño.
+- Si hace falta admitir guion o apóstrofo en los nombres, basta cambiar `NAME_PATTERN` (letras latinas, un espacio entre palabras, máximo 20).
+
 **Pantalla de inicio y opciones (Spike 23)**
 - Audio: no existe ni audio ni buses `Music`/`SFX`. Diseñarlo, crear los buses, dar estilo a los sliders y poner `OptionsPanel.SHOW_VOLUME_SLIDERS = true` (hoy `false`). La persistencia de volúmenes ya está preparada en `GameSettings`.
 - Menú de pausa / Opciones desde la partida: reutiliza `OptionsPanel`; exige orquestador y `GameLoop` (spike propio) y que cada pantalla retraduzca al cambiar de idioma.
@@ -146,7 +165,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Duplicado `damage_number.tscn` (`ui\` y `ui\combat\`); doble `create_shop_snapshot` y `print` de depuración en la tienda.
 - Fuga de la instancia de `SCENE_COMBAT` en `SceneOrchestrator` (mitigada localmente en `combat_production_scene.gd`).
 - `docs/athelia_estructura_proyecto_actualizado.md`: nombre antiguo del documento de estructura (el vigente es `athelia_estructura_carpetas.md`).
-- Fuera del hito, para el final: CharacterCreation (6 offsets fijos y fondo gris plano sin el estilo del hito), HUD de exploración, `main_theme.tres` sin aplicar (fuentes y tema sin decidir), comentario erróneo en `interactive_scene_view.gd:15`. (`UICombatToken` de tamaño fijo: comprobar si la ventana nueva lo sigue usando.)
+- Fuera del hito, para el final: HUD de exploración, `main_theme.tres` sin aplicar (fuentes y tema sin decidir), comentario erróneo en `interactive_scene_view.gd:15`. (`UICombatToken` de tamaño fijo: comprobar si la ventana nueva lo sigue usando.)
 - Decisión cerrada: F9/quickload en sesión activa queda no operativo; no se vuelve a tratar.
 
 ## Sin validar en partida (no es trabajo de código)

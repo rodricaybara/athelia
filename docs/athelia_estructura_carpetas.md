@@ -176,7 +176,8 @@ athelia/
 │   ├── ui/
 │   │   ├── inventory_categories.json  # categorías del inventario (versión 1, por prioridad)
 │   │   ├── combat_icons.json          # iconos de acciones y estados de la ventana de combate (25c)
-│   │   └── combat_board.json          # medidas del tablero 18×10 y de las fichas (25c)
+│   │   ├── combat_board.json          # medidas del tablero 18×10 y de las fichas (25c)
+│   │   └── character_creation.json    # Character Creation: derived_order, derived_groups y hidden_derived (26a/26c)
 │   │
 │   ├── formulas/derived_attributes.json
 │   │
@@ -231,7 +232,7 @@ athelia/
 │   ├── items_telmori.csv
 │   ├── world_objects.csv
 │   ├── menus.csv                    # LOADING_LABEL (las claves del menú principal pasaron a `main_menu.csv` en el 23 y las de Game Over a `game_over.csv` en el 24)  (columnas id,es,en)
-│   ├── character_creation.csv
+│   ├── character_creation.csv       # CC_* (90 claves: etapas 1-3, derivados CC_DERIVED_<ID> y grupos CC_DERIVED_GROUP_<ID>, modal; Spike 26)
 │   ├── narrative_scenes.csv
 │   ├── narrative_scenes_telmori.csv
 │   ├── characters_telmori.csv
@@ -281,6 +282,7 @@ athelia/
 │   ├── ia4b_test.gd / .tscn         # IA-4b: huida y moral en la arena, líneas de defender y recuperar, localización y contratos (33 comprobaciones)
 │   ├── ia4c_test.gd / .tscn         # IA-4c: desenlace, estados, roster, cierre, telemetría, muerte por tick y contratos (57 comprobaciones)
 │   ├── ia5a_test.gd / .tscn         # IA-5a: kill_possible observable, SimPlayer, runner, informe y contrato «el código de producción no conoce el banco» (61 comprobaciones)
+│   ├── ia26a_test.tscn              # Spike 26: ejecuta test_character_creation_viewmodel.gd (resolver sin entidad, ViewModel, resumen, formato de nombre, grupos de derivados, confirmación; 138 tras la 26c)
 │   ├── ia25e_test.gd / .tscn        # 25e: tirada de botín en core, solo abatidos, entrega, estados de la lista del resumen, localización y contratos (27 comprobaciones)
 │   ├── tools/                       # banco de pruebas de combate (IA-5): sim_player.gd, combat_sim_runner.gd / .tscn, combat_report.gd, combat_report_cli.gd y data/ (combat_scenarios.json, sim_player_policy.json); salida en user://logs/combat_sim/
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
@@ -302,7 +304,12 @@ athelia/
     │   ├── combat_hud.gd / .tscn        # solo para combat_test
     │   └── damage_number.tscn           # [obsoleto] parece no usarse (script incrustado)
     │
-    ├── character_creation/          # viewmodel + screen + tscn
+    ├── character_creation/
+    │   ├── character_creation_viewmodel.gd  # estado y API de lectura (get_derived_preview, get_derived_groups, get_attribute_info, get_summary_data, formato del nombre); Spike 26
+    │   ├── character_creation_screen.gd / .tscn  # View L1 de tres columnas con las tres etapas; sin class_name (ya existe una clase global con ese nombre)
+    │   ├── cc_die.gd                # CCDie: dado (AVAILABLE/SELECTED/ASSIGNED), local a la pantalla (26b)
+    │   ├── cc_attribute_card.gd     # CCAttributeCard: tarjeta de atributo (UNASSIGNED/ASSIGNED/TARGET/DIMMED), señal info_requested (26b)
+    │   └── cc_pip_glyph.gd          # CCPipGlyph: pictograma de dado de las instrucciones (26b)
     ├── dialogue/                    # viewmodel, panel (.gd/.tscn), dialogue_panel_test, option_button.tscn
     ├── gameover/                    # game_over_viewmodel.gd, game_over_ui.gd / .tscn (TitleBackdrop + UIButton LG)
     ├── interactive_scene/           # interactive_scene_viewmodel.gd, interactive_scene_view.gd (vista permanente, capa -1)

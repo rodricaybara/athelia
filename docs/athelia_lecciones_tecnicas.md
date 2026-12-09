@@ -62,6 +62,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Godot pasa por referencia el miembro que se usa como argumento de `emit_signal(...)`/`emit(...)`:** como las señales son síncronas, si un oyente muta ese miembro durante la emisión (un reintento anidado que pide otro `request_id`), los oyentes siguientes leen el valor ya cambiado. Se copia a una variable local antes de emitir (`var failed_request_id := _current_request_id`). El síntoma fue un log que atribuía el resultado a la petición siguiente (IA-1c).
 - **Una variable o parámetro llamado `reference` sombrea `RefCounted.reference()`** y solo avisa en Depurador → Errores al recargar el script, con las pruebas en verde (IA-2b).
 - **Una etiqueta con un `%` literal formateada con el operador `%` da «unsupported format character»:** se escribe `%%` (IA-5c).
+- **Declarar `class_name` en el script de una escena ya existente puede chocar con una clase global del mismo nombre** («Class … hides a global script class», error de parseo que impide cargar el script): al reescribir una View se conserva su cabecera y no se añade `class_name` si no lo tenía; el orquestador instancia la escena y no necesita el tipo (S26b).
 ---
 
 ## Datos, registries y localización
@@ -85,6 +86,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **`AttributeResolver.resolve()` solo sirve para derivados:** con un atributo base devuelve 0.0 con aviso; para los base se usa `Characters.get_all_base_attributes()` y `get_active_modifiers()` (S22).
 - **Que un ítem declare un bono no garantiza que el motor lo aplique:** se comprueba contra los derivados antes de mostrarlo (el `+2 DES` de las botas no cambia la Iniciativa) (S22).
 - **Un dato de un registry compartido no se usa para anotar estado de un uso concreto:** el botín por bolsas de mundo modificaba la tabla de botín compartida y afectaba a todos los enemigos que la usan. Lo que cambia por uso (lo tirado, lo recogido) vive en un objeto propio del uso (`CombatLootSpawner._rolled`) y las definiciones solo se leen (S25e).
+- **Una dependencia de nombres entre dos CSV no se deduce del id:** las claves de `skills.csv` no siguen una regla única respecto al id de la skill (`skill.attack.light` → `SKILL_ATTACK_LIGHT_NAME`, `skill.attack.power_strike` → `SKILL_POWER_STRIKE_NAME`); la View no compone claves, las pide al ViewModel (`SkillDefinition.name_key`, `get_attribute_info().skill_name_keys`) y hace `tr()` (S26b).
 ---
 
 ## Estado, flujo y señales
@@ -220,7 +222,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una View que muestra costes de recursos traduce `RESOURCE_<ID>_NAME` con fallback a `id.capitalize()`:** un recurso sin clave (`focus`) no sale crudo, pero conviene darla de alta (S20).
 - **Dos líneas (etiqueta + nombre) caben donde una sola línea con todo no:** para tarjetas anchas con dos datos, apilarlos (S20).
 - **`UIResourceBar` fija su alto mínimo en 14 px en su `_ready()`:** una barra fina se rebaja después de ese `_ready` (en el `_ready()` del padre; si la barra se añade más tarde, `bar.ready.connect(…, CONNECT_ONE_SHOT)`) (S21).
-- **Un `Label` con elipsis junto a otro `Label` expansivo se queda sin sitio (ancho mínimo 0):** los valores cortos (porcentajes, cantidades) llevan `OVERRUN_NO_TRIMMING`; el elástico es el nombre (S21).
+- **Un `Label` con elipsis junto a otro `Label` expansivo se queda sin sitio (ancho mínimo 0):** los valores cortos (porcentajes, cantidades) llevan `OVERRUN_NO_TRIMMING`; el elástico es el nombre (S21; reapareció en S26b con los valores de los derivados, que se quedaron sin ancho).
 - **Un `UIButton` `PRIMARY` deshabilitado es ilegible:** la View cambia a `SECONDARY` mientras esté deshabilitado (el arreglo de raíz está en el componente y afecta a todas las pantallas) (S21).
 - **Seleccionar no repinta:** cambiar la selección actualiza el estilo de las fichas existentes; repintar la lista pierde el scroll. Cuando hay que repintar, se guarda el scroll y se restaura tras `await get_tree().process_frame` (S21).
 - **Informar del resultado real del core, no de que la llamada no falló:** `execute_learning_session` devuelve `improved`/`roll_failed`/…; mostrar «Mejoró» tras una tirada fallida miente (S21).
@@ -243,6 +245,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un panel que debe resistir los clics durante un retardo se desactiva con una bandera propia (`_input_enabled`) y se reactiva a la vez que toma el foco:** deshabilitar solo los botones deja pasar Intro; el resumen de combate espera 0,8 s para que el jugador no cierre sin verlo (S25d).
 - **Un texto de botón que cambia con el estado (con o sin atajo) lleva dos claves, no una concatenación:** «Continuar (Intro)» y «Continuar» son claves distintas, porque el atajo pasa a otro botón cuando hay botín pendiente (S25e).
 - **Una sección que puede quedar vacía no aparece, o se vuelve visible con una línea explícita:** el resumen oculta «mejoras» cuando no hay ninguna y el jugador creyó que fallaba; queda como pendiente decidir la línea «Ninguna mejora» (S25d).
+- **Un `Label` con `autowrap` y recorte (`text_overrun_behavior`) en un contenedor sin ancho propio se queda sin texto visible** (el nombre del personaje en el resumen): para un valor que siempre debe verse se desactivan ambos en código (S26c).
+- **`UIPanel` no tiene variante con borde de color de grupo:** se sustituye su stylebox con `UITokens.make_stylebox()` **después** de su `_ready()`; nada de `StyleBoxFlat.new()` en la View (S26b).
+- **Lo que el ViewModel no guarda y la pantalla necesita para pintar vive en la View como estado de presentación,** fijado al recibir la razón que lo origina (el orden visual de los dados se fija en `rolled`/`rerolled`; el ViewModel solo conserva los dados sin asignar) (S26b).
 ---
 
 ## Proceso y herramientas
@@ -327,6 +332,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una prueba de techo (llevar un valor a un extremo, como `protect` de 8 a 20) distingue «magnitud insuficiente» de «diseño que no puede»:** si empeora de forma monótona, el problema es el diseño. Después se restaura el dato y se comprueba con `Select-String` antes de la serie siguiente (IA-5c).
 - **Con N ≈ 300 el error estándar de una tasa de victorias es ≈ 2,5 puntos y el de una diferencia entre series ≈ 3,5:** lo que queda por debajo de unos 7 puntos se apoya en el mecanismo visible en las acciones por perfil, no en la tasa (IA-5c).
 - **La carpeta de una serie es solo una etiqueta:** la orden y la configuración reales van dentro del informe (`orden de Mira: …`); si el nombre es erróneo, se anota en el informe y no se renombra el log (IA-5c).
+- **Un campo añadido al contrato de un ViewModel se prueba en cada método que lo devuelve:** `skill_name_keys` solo se comprobaba en `get_summary_data()` y no en `get_attribute_info()`; la prueba mira además que cada clave traduzca (`tr(clave) != clave`), que es lo que delata un «Falta la clave» (S26d).
+- **Tras insertar líneas en un `match` o en un bloque con tabuladores, se comprueba la indentación:** un tabulador sobrante en `_on_vm_changed` dio un parse error lejos de la edición (S26c).
 
 ---
 

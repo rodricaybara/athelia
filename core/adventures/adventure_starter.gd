@@ -14,17 +14,26 @@ const ADVENTURES_DIR: String = "res://data/adventures/"
 const SUPPORTED_SCHEMA: int = 1
 
 
-static func apply(adventure_id: String) -> bool:
+## Lee y valida el JSON de una aventura. Devuelve {} si no existe o es inválido
+## (con push_error). No aplica nada: solo lectura (Spike 26a).
+static func read_adventure(adventure_id: String) -> Dictionary:
 	var path := "%s%s.json" % [ADVENTURES_DIR, adventure_id]
 	if not FileAccess.file_exists(path):
 		push_error("[AdventureStarter] No existe %s" % path)
-		return false
+		return {}
 
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("[AdventureStarter] JSON inválido: %s" % path)
+		return {}
+	return parsed
+
+
+static func apply(adventure_id: String) -> bool:
+	var data: Dictionary = read_adventure(adventure_id)
+	if data.is_empty():
 		return false
-	var data: Dictionary = parsed
+	var path := "%s%s.json" % [ADVENTURES_DIR, adventure_id]
 
 	if int(data.get("schema_version", 0)) != SUPPORTED_SCHEMA:
 		push_warning("[AdventureStarter] schema_version inesperada en %s" % path)

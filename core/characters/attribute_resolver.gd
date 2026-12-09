@@ -256,6 +256,46 @@ static func resolve(
 
 
 # ============================================
+# API DE LECTURA SOBRE DICCIONARIOS (Spike 26a)
+# ============================================
+# Para quien necesita un valor base SIN entidad registrada (p. ej. la vista previa de
+# Character Creation). Puras, sin modificadores, sin estado.
+
+## Valor base de un derivado a partir de un Dictionary { attr_id: valor }.
+## Sin modificadores (equipo, buffs): coincide con resolve() de una entidad sin ellos.
+## Derivado desconocido → 0.0 con aviso, igual que resolve().
+static func resolve_from_attributes(attributes: Dictionary, derived_id: String) -> float:
+	_ensure_formulas_loaded()
+	if not _formulas.has(derived_id):
+		push_warning("[AttributeResolver] No formula defined for: %s" % derived_id)
+		return 0.0
+	return _evaluate_linear_combination(_formulas[derived_id], attributes)
+
+
+## Ids de todos los derivados con fórmula cargada (orden del JSON).
+static func list_derived_ids() -> Array[String]:
+	_ensure_formulas_loaded()
+	var ids: Array[String] = []
+	for key in _formulas.keys():
+		ids.append(str(key))
+	return ids
+
+
+## Atributos base que aparecen en los términos de la fórmula (sin repetidos, en orden
+## de aparición). Derivado desconocido → [].
+static func get_formula_attributes(derived_id: String) -> Array[String]:
+	_ensure_formulas_loaded()
+	var result: Array[String] = []
+	if not _formulas.has(derived_id):
+		return result
+	for term in _formulas[derived_id].get("terms", []):
+		var attr_id: String = str(term.get("attribute", ""))
+		if not attr_id.is_empty() and not attr_id in result:
+			result.append(attr_id)
+	return result
+
+
+# ============================================
 # FÓRMULAS BASE (Data-Driven desde Phase 2)
 # ============================================
 # Las fórmulas ahora se cargan desde res://data/formulas/derived_attributes.json
@@ -302,21 +342,29 @@ static func _get_base_value(state: CharacterState, derived_attr: String) -> floa
 ##   }
 ##   → result = 10.0 + (dexterity × 1.0)
 static func _resolve_linear_combination(state: CharacterState, formula: Dictionary) -> float:
-	# Valor base (constante opcional, defaults a 0.0)
-	var result = formula.get("base_constant", 0.0)
-	
-	# Sumar cada término: attribute_value × coefficient
-	var terms = formula.get("terms", [])
-	for term in terms:
-		var attr_id = term.get("attribute", "")
-		var coefficient = term.get("coefficient", 0.0)
-		
-		# Leer valor del atributo base desde CharacterState
-		var attr_value = state.get_base_attribute(attr_id)
-		
-		# Acumular: result += (attr_value × coefficient)
+	# Lee del estado solo los atributos que usa la fórmula (igual que antes) y delega
+	# el cálculo en el ayudante sobre Dictionary, que comparte con resolve_from_attributes().
+	var values: Dictionary = {}
+	for term in formula.get("terms", []):
+		var attr_id: String = str(term.get("attribute", ""))
+		values[attr_id] = state.get_base_attribute(attr_id)
+	return _evaluate_linear_combination(formula, values)
+
+
+## Ayudante puro: evalúa una fórmula 'linear_combination' leyendo los atributos de un
+## Dictionary { attr_id: valor }. Un atributo ausente cuenta 0.0 (con aviso, como
+## CharacterState.get_base_attribute()).
+static func _evaluate_linear_combination(formula: Dictionary, attributes: Dictionary) -> float:
+	var result: float = float(formula.get("base_constant", 0.0))
+	for term in formula.get("terms", []):
+		var attr_id: String = str(term.get("attribute", ""))
+		var coefficient: float = float(term.get("coefficient", 0.0))
+		var attr_value: float = 0.0
+		if attributes.has(attr_id):
+			attr_value = float(attributes[attr_id])
+		else:
+			push_warning("[AttributeResolver] Unknown attribute in formula input: %s" % attr_id)
 		result += attr_value * coefficient
-	
 	return result
 
 
