@@ -13,7 +13,7 @@ costs = {
 "stamina": 0.0
 }
 tags = Array[String](["exploration", "stealth", "sneaking"])
-base_success_rate = 30
+base_success_rate = 10
 stress_type = "PHYSICAL"
 attribute_weights = {
 "dexterity": 1.0

@@ -18,7 +18,7 @@ extends Node
 ##   │   └── ranged/
 ##   │       └── fireball.tres
 ##   └── exploration/
-##       └── sprint.tres
+##       └── search.tres
 
 ## Señales
 signal skill_used(entity_id: String, skill_id: String)
@@ -480,6 +480,31 @@ func learn_skill(entity_id: String, skill_id: String) -> bool:
 		return false
 
 	print("[SkillSystem] Learned '%s' for '%s'" % [skill_id, entity_id])
+	return true
+
+## Spike 27b — Garantiza que la entidad tenga instancia de una skill, desbloqueada,
+## SIN emitir skill_unlocked ni comprobar prerrequisitos (no es un aprendizaje: lo usa
+## SkillMaterializer para las habilidades generales, que no tienen requisitos).
+##   - Si la instancia ya existe, no la toca: devuelve su is_unlocked (como learn_skill()).
+##   - Si falta, la crea desbloqueada y devuelve true.
+##   - Devuelve false si la entidad no está registrada o la skill no existe en el catálogo.
+## Idempotente. El valor (%) NO se fija aquí: vive en CharacterSystem.
+func ensure_skill_instance(entity_id: String, skill_id: String) -> bool:
+	if not _entity_skills.has(entity_id):
+		return false
+
+	if _entity_skills[entity_id].has(skill_id):
+		var existing: SkillInstance = _entity_skills[entity_id][skill_id]
+		return existing.is_unlocked
+
+	var definition: SkillDefinition = _skill_definitions.get(skill_id) as SkillDefinition
+	if definition == null:
+		push_warning("[SkillSystem] ensure_skill_instance: skill not in catalog: %s" % skill_id)
+		return false
+
+	var instance := SkillInstance.new(definition)
+	instance.is_unlocked = true
+	_entity_skills[entity_id][skill_id] = instance
 	return true
 
 ## ¿Está desbloqueada esta skill?

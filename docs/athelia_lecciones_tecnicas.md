@@ -87,6 +87,10 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Que un ítem declare un bono no garantiza que el motor lo aplique:** se comprueba contra los derivados antes de mostrarlo (el `+2 DES` de las botas no cambia la Iniciativa) (S22).
 - **Un dato de un registry compartido no se usa para anotar estado de un uso concreto:** el botín por bolsas de mundo modificaba la tabla de botín compartida y afectaba a todos los enemigos que la usan. Lo que cambia por uso (lo tirado, lo recogido) vive en un objeto propio del uso (`CombatLootSpawner._rolled`) y las definiciones solo se leen (S25e).
 - **Una dependencia de nombres entre dos CSV no se deduce del id:** las claves de `skills.csv` no siguen una regla única respecto al id de la skill (`skill.attack.light` → `SKILL_ATTACK_LIGHT_NAME`, `skill.attack.power_strike` → `SKILL_POWER_STRIKE_NAME`); la View no compone claves, las pide al ViewModel (`SkillDefinition.name_key`, `get_attribute_info().skill_name_keys`) y hace `tr()` (S26b).
+- **Las habilidades viven en dos sitios y una materialización toca los dos:** el valor (`CharacterState.skill_values`, vía `Characters`) y la instancia (`SkillSystem`). Se escribe el valor primero y la instancia después, solo si falta cada uno, y nunca se sobrescribe un valor existente; un desajuste entre ambos da «Skill not found for entity» al terminar un combate. El materializador va en los puntos de entrada del personaje (creación, carga tras restaurar `skill_values`, alta de companion) y no en `register_entity`, que también registra enemigos (S27b).
+- **Categoría y subcategoría de `SkillDefinition` son enums cerrados:** agrupaciones nuevas (áreas) e iconos van en un JSON de UI, no en la definición (S27b).
+- **`SaveSystem.load_save_state` reemplaza `skill_values`:** todo lo que se añada por defecto se materializa después, y lo que no se guarda (los valores de los companions) vuelve a su valor base en cada carga (S27b).
+- **Un campo de datos con varias funciones se documenta con todas:** `base_success_rate` es interruptor de progresión, valor al aprender de un libro y valor inicial de materialización (S27b).
 ---
 
 ## Estado, flujo y señales
@@ -334,6 +338,12 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **La carpeta de una serie es solo una etiqueta:** la orden y la configuración reales van dentro del informe (`orden de Mira: …`); si el nombre es erróneo, se anota en el informe y no se renombra el log (IA-5c).
 - **Un campo añadido al contrato de un ViewModel se prueba en cada método que lo devuelve:** `skill_name_keys` solo se comprobaba en `get_summary_data()` y no en `get_attribute_info()`; la prueba mira además que cada clave traduzca (`tr(clave) != clave`), que es lo que delata un «Falta la clave» (S26d).
 - **Tras insertar líneas en un `match` o en un bloque con tabuladores, se comprueba la indentación:** un tabulador sobrante en `_on_vm_changed` dio un parse error lejos de la edición (S26c).
+
+- **Una prueba de integridad separa lo que falla por el cambio de lo heredado:** los datos antiguos sin uso (`wolf_test.tres`, `skill.any`) salen como informativos con la marca `[heredado]` y el resto sigue siendo un fallo; así la prueba queda en verde sin ocultar nada (S27b).
+- **Un cambio de datos sin Godot en la entrega se valida con volcados antes y después:** una herramienta vuelca valores e instancias de las entidades a `user://dumps/` en tres situaciones (personaje nuevo, partida antigua cargada, partida guardada tras el cambio) y compara que todo lo anterior sigue idéntico y solo hay añadidos. Dos volcados con la misma etiqueta y modo se pisan (S27b).
+- **El ejecutor del banco silencia el Output (`Engine.print_to_stdout = false`) hasta acabar toda la serie:** lanzado desde el editor sin argumentos parece colgado; se lanza por consola con `--label`, `--n` y `--seed-base`, y se compara `runs.jsonl` combate a combate (S27b).
+- **La serie «antes» de un cambio ya hecho se obtiene con `git stash -u` y `git stash pop`:** el stash también devuelve los ficheros borrados y retira los nuevos; se cierra el editor antes, y si falla una `class_name`, `--import` regenera la caché (S27b).
+- **La réplica de la creación del personaje del banco no pasa por los enganches nuevos:** una función añadida a `_create_player_entity` del ViewModel no está en `_create_player()` del runner; se anota qué cubre el banco y qué no (S27b).
 
 ---
 

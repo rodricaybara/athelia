@@ -78,6 +78,14 @@ func _fill_all_attributes(vm: CharacterCreationViewModel) -> void:
 			vm.request_assign_value(vm.resilient_pool[0], attr_id)
 
 
+func _count_in(ids: Array[String], kit: Array) -> int:
+	var count: int = 0
+	for skill_id in ids:
+		if skill_id in kit:
+			count += 1
+	return count
+
+
 func _ids_of(preview: Array[Dictionary]) -> Array:
 	var ids: Array = []
 	for entry in preview:
@@ -575,11 +583,21 @@ func _test_confirmar_personaje() -> void:
 		if not Skills.has_skill("player", skill_id):
 			kit_ok = false
 	_assert(definition.skills.size() == 8 and kit_ok, "Las 8 skills del kit de la definición están registradas")
+	# Spike 27b: fuera del kit solo puede haber las habilidades generales materializadas
+	# (las del JSON de áreas con materialize=true), y deben estar todas.
+	var generals: Array[String] = SkillMaterializer.get_general_skill_ids()
 	var extra: int = 0
+	var generals_ok := true
 	for skill_id in Skills.list_skills():
 		if not skill_id in definition.skills and Skills.has_skill("player", skill_id):
 			extra += 1
-	_assert(extra == 0, "Ninguna skill del catálogo fuera del kit registrada")
+			if not skill_id in generals:
+				generals_ok = false
+	for skill_id in generals:
+		if not skill_id in definition.skills and not Skills.has_skill("player", skill_id):
+			generals_ok = false
+	_assert(generals_ok, "Fuera del kit solo están registradas las generales del JSON de áreas (y todas)")
+	_assert(extra == generals.size() - _count_in(generals, definition.skills), "Nº de skills fuera del kit = generales no incluidas en el kit")
 
 	var adventure: Dictionary = AdventureStarter.read_adventure(CharacterCreationViewModel.DEFAULT_ADVENTURE_ID)
 	var gear: Dictionary = adventure["starting_gear"]

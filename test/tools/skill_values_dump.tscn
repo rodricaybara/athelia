@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cyh05nqscg1b4"]
+
+[ext_resource type="Script" uid="uid://n1hybxjo6eqj" path="res://test/tools/skill_values_dump.gd" id="1_dump"]
+
+[node name="SkillValuesDump" type="Node" unique_id=1317421021]
+script = ExtResource("1_dump")

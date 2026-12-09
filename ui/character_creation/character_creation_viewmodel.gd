@@ -530,6 +530,11 @@ func _create_player_entity() -> void:
 	elif not skills:
 		push_warning("[CharacterCreationViewModel] SkillSystem no encontrado")
 
+	# Spike 27b — habilidades generales (valor base + instancia). Fuera del if/elif de
+	# arriba a propósito: es idempotente y nunca pisa un valor existente.
+	if skills and skills.has_entity("player"):
+		SkillMaterializer.materialize("player")
+
 	if resources:
 		resources.set_resource("player", "gold", STARTING_GOLD)
 

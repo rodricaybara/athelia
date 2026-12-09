@@ -358,6 +358,12 @@ func _restore_state(save_data: SaveData) -> bool:
 		else:
 			push_warning("[SaveSystem] CharacterSystem not found — skill_values not restored")
 
+	# 3.5 Spike 27b: habilidades generales. load_save_state() REEMPLAZA skill_values, así
+	# que se completa aquí, después de restaurarlos (cubre partidas anteriores a la 27b).
+	# Fuera de los if anteriores; idempotente; nunca pisa un valor restaurado.
+	if skill_system and skill_system.has_entity("player"):
+		SkillMaterializer.materialize("player")
+
 	# 4. Estado narrativo
 	_restore_narrative_state(save_data)
 

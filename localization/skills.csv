@@ -3,18 +3,10 @@ SKILL_ENEMY_BASIC_ATTACK_NAME,Basic Attack,Ataque básico
 SKILL_ENEMY_BASIC_ATTACK_DESC,A simple strike with whatever the enemy carries.,Un golpe sencillo con lo que lleve el enemigo.
 SKILL_LOCKPICK_NAME,Lockpicking,Forzar cerraduras
 SKILL_LOCKPICK_DESC,Open locks without the proper key.,Abrir cerraduras sin la llave adecuada.
-SKILL_PERCEPTION_NAME,Perception,Percepción
-SKILL_PERCEPTION_DESC,"Notice details, sounds and dangers around you.","Advertir detalles, sonidos y peligros a tu alrededor."
 SKILL_SEARCH_NAME,Search,Buscar
 SKILL_SEARCH_DESC,Examine a place carefully for hidden things.,Examinar un lugar a fondo en busca de cosas ocultas.
-SKILL_SPRINT_NAME,Sprint,Carrera
-SKILL_SPRINT_DESC,Run at full speed over a short distance.,Correr a toda velocidad una distancia corta.
-SKILL_STEALTH_NAME,Stealth,Sigilo
-SKILL_STEALTH_DESC,Move unseen and unheard.,Moverse sin ser visto ni oído.
 SKILL_TRACK_NAME,Tracking,Rastrear
 SKILL_TRACK_DESC,Follow the trail of creatures and people.,Seguir el rastro de criaturas y personas.
-SKILL_DASH_NAME,Dash,Impulso
-SKILL_DASH_DESC,Quick burst of speed,Ráfaga rápida de velocidad
 SKILL_ATTACK_RANGED_NAME,Ranged Attack,Ataque a distancia
 SKILL_ATTACK_RANGED_DESC,A precise ranged attack using a bow or thrown weapon.,Un ataque preciso a distancia usando un arco o arma arrojadiza.
 SKILL_ATTACK_SWEEP_NAME,Sweep Attack,Ataque en barrido
@@ -55,3 +47,60 @@ SKILL_DEFEND_NAME,Defend,Defender
 SKILL_DEFEND_DESC,"Until your next turn, most of the damage you take drains stamina instead. Uses your turn.","Hasta tu próximo turno, la mayor parte del daño que recibas gasta estamina. Consume el turno."
 SKILL_FLEE_NAME,Flee,Huir
 SKILL_FLEE_DESC,"Enemies act first; at your next turn you escape if you have enough stamina. Uses your turn.","Los enemigos actúan antes; en tu próximo turno escapas si te queda estamina suficiente. Consume el turno."
+SKILL_STEALTH_NAME,Move silently,Deslizarse en silencio
+SKILL_STEALTH_DESC,Move without making a sound.,Moverse sin hacer ruido.
+SKILL_SPOT_NAME,Spot,Otear
+SKILL_SPOT_DESC,Notice distant or hidden details by sight.,Advertir detalles lejanos u ocultos con la vista.
+SKILL_GENERAL_THROW_NAME,Throw,Arrojar
+SKILL_GENERAL_THROW_DESC,Hurl objects accurately.,Arrojar objetos con puntería.
+SKILL_GENERAL_DODGE_NAME,Dodge,Esquivar
+SKILL_GENERAL_DODGE_DESC,Avoid hazards and blows through agile movement.,Evitar peligros y golpes con movimientos ágiles.
+SKILL_GENERAL_RIDE_NAME,Ride,Montar
+SKILL_GENERAL_RIDE_DESC,Control a mount and stay in the saddle.,Controlar una montura y mantenerse sobre ella.
+SKILL_GENERAL_SWIM_NAME,Swim,Nadar
+SKILL_GENERAL_SWIM_DESC,Stay afloat and move through water.,Mantenerse a flote y avanzar por el agua.
+SKILL_GENERAL_ROW_NAME,Row,Remar
+SKILL_GENERAL_ROW_DESC,Propel a boat with oars.,Impulsar una embarcación con remos.
+SKILL_GENERAL_JUMP_NAME,Jump,Saltar
+SKILL_GENERAL_JUMP_DESC,Leap over gaps and obstacles.,Saltar sobre huecos y obstáculos.
+SKILL_GENERAL_CLIMB_NAME,Climb,Trepar
+SKILL_GENERAL_CLIMB_DESC,"Scale walls, cliffs and trees.","Escalar muros, riscos y árboles."
+SKILL_GENERAL_SING_NAME,Sing,Cantar
+SKILL_GENERAL_SING_DESC,Sing and hold a tune.,Cantar y mantener la melodía.
+SKILL_GENERAL_FLUENT_SPEECH_NAME,Fluent speech,Habla fluida
+SKILL_GENERAL_FLUENT_SPEECH_DESC,Talk quickly and glibly to get your way.,Hablar con rapidez y labia para salirse con la suya.
+SKILL_GENERAL_ORATORY_NAME,Oratory,Oratoria
+SKILL_GENERAL_ORATORY_DESC,Address and sway a crowd.,Dirigirse a una multitud y convencerla.
+SKILL_GENERAL_NATIVE_LANGUAGE_NAME,Own language,Hablar idioma propio
+SKILL_GENERAL_NATIVE_LANGUAGE_DESC,Command of your own language.,Dominio de tu propia lengua.
+SKILL_GENERAL_ANIMAL_LORE_NAME,Animal lore,Conocimiento animal
+SKILL_GENERAL_ANIMAL_LORE_DESC,Knowledge of beasts and their habits.,Conocimiento de las bestias y sus costumbres.
+SKILL_GENERAL_WORLD_LORE_NAME,World lore,Conocimiento del mundo
+SKILL_GENERAL_WORLD_LORE_DESC,"Knowledge of lands, history and legends.","Conocimiento de tierras, historia y leyendas."
+SKILL_GENERAL_HUMAN_LORE_NAME,Human lore,Conocimiento humano
+SKILL_GENERAL_HUMAN_LORE_DESC,"Knowledge of peoples, customs and motives.","Conocimiento de pueblos, costumbres y motivaciones."
+SKILL_GENERAL_PLANT_LORE_NAME,Plant lore,Conocimiento vegetal
+SKILL_GENERAL_PLANT_LORE_DESC,"Knowledge of plants, herbs and their uses.","Conocimiento de plantas, hierbas y sus usos."
+SKILL_GENERAL_CRAFTING_NAME,Crafting,Fabricación
+SKILL_GENERAL_CRAFTING_DESC,Make and mend ordinary goods by hand.,Fabricar y reparar objetos corrientes a mano.
+SKILL_GENERAL_FIRST_AID_NAME,First aid,Primeros auxilios
+SKILL_GENERAL_FIRST_AID_DESC,Treat wounds and keep the injured alive.,Tratar heridas y mantener con vida a los heridos.
+SKILL_GENERAL_APPRAISE_NAME,Appraise,Valorar objetos
+SKILL_GENERAL_APPRAISE_DESC,Judge the worth and quality of objects.,Juzgar el valor y la calidad de los objetos.
+SKILL_GENERAL_INVENT_NAME,Invent,Inventar
+SKILL_GENERAL_INVENT_DESC,"Devise tools, devices and clever solutions.","Idear herramientas, artilugios y soluciones ingeniosas."
+SKILL_GENERAL_CONCEAL_NAME,Conceal,Ocultar
+SKILL_GENERAL_CONCEAL_DESC,Hide objects on yourself or in a place.,Ocultar objetos en ti o en un lugar.
+SKILL_GENERAL_SLEIGHT_OF_HAND_NAME,Sleight of hand,Trucos de manos
+SKILL_GENERAL_SLEIGHT_OF_HAND_DESC,"Palm, swap or steal small objects unnoticed.","Escamotear, cambiar o robar objetos pequeños sin ser visto."
+SKILL_GENERAL_LISTEN_NAME,Listen,Escuchar
+SKILL_GENERAL_LISTEN_DESC,Catch faint sounds and voices.,Captar sonidos y voces débiles.
+SKILL_GENERAL_HIDE_NAME,Hide,Esconderse
+SKILL_GENERAL_HIDE_DESC,Stay out of sight behind cover.,Permanecer fuera de la vista al abrigo de un escondite.
+SKILL_AREA_AGILITY_NAME,Agility,Agilidad
+SKILL_AREA_COMMUNICATION_NAME,Communication,Comunicación
+SKILL_AREA_KNOWLEDGE_NAME,Knowledge,Conocimiento
+SKILL_AREA_MANIPULATION_NAME,Manipulation,Manipulación
+SKILL_AREA_PERCEPTION_NAME,Perception,Percepción
+SKILL_AREA_STEALTH_NAME,Stealth,Sigilo
+SKILL_AREA_WEAPONS_MAGIC_NAME,Weapons and magic,Armas y magia

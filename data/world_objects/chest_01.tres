@@ -124,39 +124,6 @@ outcome_success = SubResource("OutcomeBreakingSuccess")
 outcome_failure = SubResource("OutcomeBreakingFailure")
 outcome_fumble = SubResource("OutcomeBreakingFumble")
 
-[sub_resource type="Resource" id="OutcomeBreakCritical"]
-script = ExtResource("3_iout")
-feedback_key = "INTERACTION_BREAK_OPEN_CRITICAL"
-loot_table_id = "chest_iron_normal"
-
-[sub_resource type="Resource" id="OutcomeBreakSuccess"]
-script = ExtResource("3_iout")
-feedback_key = "INTERACTION_BREAK_OPEN_SUCCESS"
-loot_table_id = "chest_iron_broken"
-
-[sub_resource type="Resource" id="OutcomeBreakFailure"]
-script = ExtResource("3_iout")
-feedback_key = "INTERACTION_BREAK_OPEN_FAILURE"
-
-[sub_resource type="Resource" id="OutcomeBreakFumble"]
-script = ExtResource("3_iout")
-feedback_key = "INTERACTION_BREAK_OPEN_FUMBLE"
-
-[sub_resource type="Resource" id="InteractionBreakOpen"]
-script = ExtResource("2_idef")
-id = "break_open"
-label_key = "INTERACTION_BREAK_OPEN_LABEL"
-description_key = "INTERACTION_BREAK_OPEN_DESC"
-required_skill = "skill.exploration.brute_force"
-stamina_cost = 10.0
-required_flags = Array[String](["lock_broken"])
-consumed_flags = Array[String](["lock_broken"])
-produced_flags = Array[String](["opened"])
-outcome_critical = SubResource("OutcomeBreakCritical")
-outcome_success = SubResource("OutcomeBreakSuccess")
-outcome_failure = SubResource("OutcomeBreakFailure")
-outcome_fumble = SubResource("OutcomeBreakFumble")
-
 [sub_resource type="Resource" id="OutcomeInspectCritical"]
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_INSPECT_CRITICAL"
@@ -193,4 +160,4 @@ id = "chest_01"
 display_name_key = "WORLD_OBJECT_CHEST_IRON_NAME"
 description_key = "WORLD_OBJECT_CHEST_IRON_DESC"
 initial_flags = Array[String](["locked"])
-interactions = Array[ExtResource("2_idef")]([SubResource("InteractionForceIntact"), SubResource("InteractionForceDamaged"), SubResource("InteractionForceBreaking"), SubResource("InteractionBreakOpen"), SubResource("InteractionInspect")])
+interactions = Array[ExtResource("2_idef")]([SubResource("InteractionForceIntact"), SubResource("InteractionForceDamaged"), SubResource("InteractionForceBreaking"), SubResource("InteractionInspect")])

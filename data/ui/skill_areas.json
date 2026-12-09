@@ -1,0 +1,87 @@
+{
+	"schema_version": 1,
+	"areas": [
+		{
+			"id": "agility",
+			"name_key": "SKILL_AREA_AGILITY_NAME",
+			"order": 10,
+			"materialize": true,
+			"skills": [
+				{ "skill_id": "skill.general.throw" },
+				{ "skill_id": "skill.general.dodge" },
+				{ "skill_id": "skill.general.ride" },
+				{ "skill_id": "skill.general.swim" },
+				{ "skill_id": "skill.general.row" },
+				{ "skill_id": "skill.general.jump" },
+				{ "skill_id": "skill.general.climb" }
+			]
+		},
+		{
+			"id": "communication",
+			"name_key": "SKILL_AREA_COMMUNICATION_NAME",
+			"order": 20,
+			"materialize": true,
+			"skills": [
+				{ "skill_id": "skill.general.sing" },
+				{ "skill_id": "skill.general.fluent_speech" },
+				{ "skill_id": "skill.general.oratory" },
+				{ "skill_id": "skill.general.native_language" }
+			]
+		},
+		{
+			"id": "knowledge",
+			"name_key": "SKILL_AREA_KNOWLEDGE_NAME",
+			"order": 30,
+			"materialize": true,
+			"skills": [
+				{ "skill_id": "skill.general.animal_lore" },
+				{ "skill_id": "skill.general.world_lore" },
+				{ "skill_id": "skill.general.human_lore" },
+				{ "skill_id": "skill.general.plant_lore" },
+				{ "skill_id": "skill.general.crafting" },
+				{ "skill_id": "skill.general.first_aid" },
+				{ "skill_id": "skill.general.appraise" }
+			]
+		},
+		{
+			"id": "manipulation",
+			"name_key": "SKILL_AREA_MANIPULATION_NAME",
+			"order": 40,
+			"materialize": true,
+			"skills": [
+				{ "skill_id": "skill.general.invent" },
+				{ "skill_id": "skill.general.conceal" },
+				{ "skill_id": "skill.general.sleight_of_hand" }
+			]
+		},
+		{
+			"id": "perception",
+			"name_key": "SKILL_AREA_PERCEPTION_NAME",
+			"order": 50,
+			"materialize": true,
+			"skills": [
+				{ "skill_id": "skill.exploration.search" },
+				{ "skill_id": "skill.general.listen" },
+				{ "skill_id": "skill.exploration.perception" },
+				{ "skill_id": "skill.exploration.track" }
+			]
+		},
+		{
+			"id": "stealth",
+			"name_key": "SKILL_AREA_STEALTH_NAME",
+			"order": 60,
+			"materialize": true,
+			"skills": [
+				{ "skill_id": "skill.exploration.stealth" },
+				{ "skill_id": "skill.general.hide" }
+			]
+		},
+		{
+			"id": "weapons_magic",
+			"name_key": "SKILL_AREA_WEAPONS_MAGIC_NAME",
+			"order": 70,
+			"materialize": false,
+			"skills": []
+		}
+	]
+}

@@ -255,7 +255,13 @@ Estos parámetros controlan si la habilidad puede mejorar con el uso y cómo lo 
 ### `base_success_rate`
 **Tipo:** `int` — **Rango:** `0–100` — **Default:** `0`
 
-Valor inicial de la habilidad al registrar al personaje, expresado como porcentaje de éxito (0–100). Este es el valor que subirá con la práctica, los libros y los entrenadores.
+Porcentaje de éxito (0–100) con **tres funciones** (corregido en el Spike 27b; antes se documentaba como «valor inicial al registrar al personaje», y `register_entity_skills()` nunca escribió valores):
+
+1. **Interruptor de progresión:** `> 0` ⇒ la skill puede mejorar (ticks, tirada de mejora, aprendizaje, Entrenar).
+2. **Valor por defecto al aprender por libro** (`ItemCharacterBridge._learn_new_skill`), si el `learning_data` no trae `initial_value`.
+3. **Valor inicial de materialización** de las habilidades generales: `SkillMaterializer` escribe este valor en `skill_values` de un personaje al que le falte, sin pisar nunca uno existente. Para el resto de habilidades el valor inicial de un personaje sale de `CharacterDefinition.starting_skill_values`.
+
+Es el valor que subirá con la práctica, los libros y los entrenadores.
 
 Determina además la dificultad de mejorar mediante la **tirada inversa**: cuanto más alto es el valor, más difícil es que la tirada lo supere y por tanto más difícil mejorar.
 
@@ -266,7 +272,7 @@ Determina además la dificultad de mejorar mediante la **tirada inversa**: cuant
 | Habilidad difícil de dominar (ataque pesado) | `25` |
 | Habilidad estándar (ataque básico) | `40` |
 | Habilidad de apoyo (esquiva) | `50` |
-| Habilidad innata (sprinting) | `60` |
+| Habilidad innata | `60` |
 
 ---
 

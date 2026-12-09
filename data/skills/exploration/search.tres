@@ -13,7 +13,7 @@ costs = {
 "stamina": 0.0
 }
 tags = Array[String](["exploration", "search", "spotting"])
-base_success_rate = 35
+base_success_rate = 25
 stress_type = "MENTAL"
 attribute_weights = {
 "intelligence": 0.7,

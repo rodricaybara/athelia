@@ -225,6 +225,11 @@ func _register_in_systems(companion_id: String, definition_id: String) -> bool:
 		else:
 			print("[PartyManager] '%s' already in SkillSystem — skipping" % companion_id)
  
+	# Spike 27b — habilidades generales (valor base + instancia). Fuera del if de arriba:
+	# idempotente, y cubre tanto join_party como la carga de partida.
+	if skills_node and skills_node.has_entity(companion_id):
+		SkillMaterializer.materialize(companion_id)
+
 	var inventory: Node = get_node_or_null("/root/Inventory")
 	if inventory:
 		inventory.register_entity(companion_id)

@@ -5,15 +5,15 @@
 [resource]
 script = ExtResource("1_skill_def")
 id = "skill.exploration.perception"
-name_key = "SKILL_PERCEPTION_NAME"
-description_key = "SKILL_PERCEPTION_DESC"
+name_key = "SKILL_SPOT_NAME"
+description_key = "SKILL_SPOT_DESC"
 category = "MENTAL"
 subcategory = "EXPLORATION"
 costs = {
 "stamina": 0.0
 }
 tags = Array[String](["exploration", "perception", "awareness"])
-base_success_rate = 40
+base_success_rate = 25
 stress_type = "MENTAL"
 attribute_weights = {
 "intelligence": 0.4,

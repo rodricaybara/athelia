@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces y Spikes 25 y 26 cerrados)
+# Athelia — Estado actual (hito de interfaces y Spikes 25, 26 y 27b cerrados)
 
-*Actualizado: 2026-12-09, tras las fases 26a-c del Spike 26 (rediseño de Character Creation) y la 26d; validación en partida de la 26d superada el mismo día. Antes: 2026-12-08, Spike 25 cerrado (rediseño de la ventana de combate: 25a acciones, 25b vista separada, 25c ventana nueva, 25d resumen de fin de combate, 25e botín). Siguiente: sin spike fijado. IA-6 (pospuesta el 2026-12-03 hasta después del rediseño) puede retomarse ahora, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
+*Actualizado: 2026-12-09, tras el Spike 27b (datos y core de la ventana de habilidades, sin UI; informe `docs/habilidades_27b_informe.md`) y las fases 26a-c del Spike 26 (rediseño de Character Creation) y la 26d; validación en partida de la 26d superada el mismo día. Antes: 2026-12-08, Spike 25 cerrado (rediseño de la ventana de combate: 25a acciones, 25b vista separada, 25c ventana nueva, 25d resumen de fin de combate, 25e botín). Siguiente: sin spike fijado. IA-6 (pospuesta el 2026-12-03 hasta después del rediseño) puede retomarse ahora, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -46,6 +46,17 @@ Informes: `docs/creacion_personaje_26a_informe.md`, `26b`, `26c` y de cierre `do
 | 26b Etapa 1 | Layout L1 de tres columnas, `CCDie`/`CCAttributeCard`/`CCPipGlyph`, tirada automática, atenuado, modal de repetir, derivados base | **cerrada** (validada a 1152×648 ES y 1680×1050 EN) |
 | 26c Etapas 2 y 3 | Nombre A (formato letras latinas) y resumen C con datos reales; `skill_name_keys`, `gear_name_keys`, `derived_groups` | **cerrada** (validada a 1152×648; runner en verde) |
 | 26d Integración | Fase 0 del conjunto, prueba de `skill_name_keys` en `get_attribute_info`, spec y documentación al día | **cerrada** (validación en partida OK, ia26a 141; resultados en `docs/creacion_personaje_informe.md`) |
+
+## Spike 27 — Ventana de habilidades
+
+Spec vigente: `docs/habilidades_ventana_spec.md`. Informes: `docs/habilidades_27a_informe.md` y `docs/habilidades_27b_informe.md`.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 27a Fase 0 y spec | Código real, decisiones y spec de la ventana | **cerrada** |
+| 27b Datos y core (sin UI) | 27 habilidades generales (23 `.tres` nuevos + 4 reutilizados), `data/ui/skill_areas.json`, `SkillMaterializer` y `SkillSystem.ensure_skill_instance()`, enganches en creación, carga y party, prueba de integridad, retirada de `sprint`, `dash` y `brute_force` | **cerrada** (2026-12-09): integridad 20 OK; volcados antes/después idénticos salvo añadidos; banco de combate (250 combates) idéntico. Sin ejecutar: prueba de extensibilidad (verificación estática en el informe) |
+| 27b-2 Companions | Guardar los `skill_values` de los companions (hoy Mira recibe las generales a valor base en cada carga y pierde sus mejoras) | pendiente |
+| 27c Ventana | Interfaz por áreas con iconos sobre `skill_areas.json` | pendiente |
 
 ## IA de combate
 
@@ -105,7 +116,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Teclas F y G de consumibles sin acción en el InputMap (la etiqueta se muestra igualmente).
 - `ItemCharacterIntegration` es código muerto (el autoload `Bridge` es `item_character_bridge.gd`).
 - `PartyManager._register_in_systems()` conserva un acceso privado (`_entity_skills.get(...).keys()`): falta un listador público en `SkillSystem`.
-- Las mejoras de habilidad (`skill_values`) de los companions no se guardan (detectado en IA-3c).
+- Las mejoras de habilidad (`skill_values`) de los companions no se guardan (detectado en IA-3c; **27b-2**). Desde la 27b Mira recibe cada vez las 23 generales a valor base al cargar.
 - `equip_item` ignora el slot de destino; motivos de `equip_failed`/`item_use_failed` en texto libre en inglés (hace falta código de motivo).
 - Una poción se consume aunque no tenga efecto (puente de ítems).
 - Los modificadores `attribute.<base>` no afectan a los derivados (`_resolve_linear_combination` lee `state.get_base_attribute()`); el menú del jugador muestra el bono declarado (Spike 22). Arreglarlo es un cambio de motor con spike propio.
@@ -120,6 +131,12 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Un `NarrativeScene` con id inexistente abre un panel vacío sin salida desde cualquier origen (solo se protegió la ruta de victoria).
 - Capacidad de mochila: cualquier mecanismo de ampliación (premium, monedas, magia) entra por `BagCapacity`.
 - `base_damage` frente a `melee_damage` incoherentes (`steel_sword`/`iron_sword`); `amulet_strength` sin tag de slot.
+
+**Habilidades generales (Spike 27b)**
+- Decisiones abiertas del informe `docs/habilidades_27b_informe.md` (8 numeradas): tabla «Comparar» con las 27 habilidades NONE hasta la 27c, nombres «Esquivar» (general) y «Esquiva» (técnica de combate), `chest_01` sin salida tras `lock_broken` (se retiró `break_open` con `brute_force`; claves `INTERACTION_BREAK_OPEN_*` sin uso), `scenes/player/player.gd` y `player_ui.gd` con el dash inerte (solo la escena heredada `scenes/test/test.tscn`), banco de combate cuya réplica de creación del jugador no llama al materializador, y subcategoría NONE de las nuevas.
+- Datos heredados sin uso que la prueba de integridad marca como informativos: `wolf_test.tres` (id `wolf_gray`, kit `bite`/`howl` inexistentes), `loot_bag_01.tres` (`required_skill = "skill.any"`) y `player_base.tres`.
+- Prueba de extensibilidad (añadir una general solo con datos) sin ejecutar; el materializador no contiene ids fijos.
+- Mira y el protagonista de partidas antiguas reciben las generales al cargar (valores existentes intactos).
 
 **Character Creation (Spike 26)**
 - Terminología en el resto de pantallas: unificar «Stamina»/«Estamina» y «Vida»/«Salud» (la creación usa Vida/Estamina en ES y Health/Stamina en EN, glosario D6; id interno `stamina`; «Resistencia» no se usa). Hay que buscar el término en todos los CSV antes de cambiarlo (`combat.csv`, `skills.csv`, `inventory.csv`, `player_menu.csv`, `party.csv`…).
