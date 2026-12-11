@@ -1,20 +1,20 @@
 [gd_scene format=3 uid="uid://cx0jh211jmkgq"]
 
 [ext_resource type="Script" uid="uid://cwbm6appokxyq" path="res://ui/gameover/game_over_ui.gd" id="1_awjrc"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/title_backdrop/title_backdrop.tscn" id="2_backdrop"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
+[ext_resource type="PackedScene" uid="uid://o4qsdw7bjbbe" path="res://ui/design_system/components/title_backdrop/title_backdrop.tscn" id="2_backdrop"]
+[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
 
-[node name="GameOverUi" type="CanvasLayer"]
+[node name="GameOverUi" type="CanvasLayer" unique_id=445564287]
 layer = 100
 script = ExtResource("1_awjrc")
 
-[node name="Backdrop" parent="." instance=ExtResource("2_backdrop")]
+[node name="Backdrop" parent="." unique_id=1477326385 instance=ExtResource("2_backdrop")]
 unique_name_in_owner = true
 mouse_filter = 0
-title_top_fraction = 0.28
 title_tone = 1
+title_top_fraction = 0.28
 
-[node name="ContentBox" type="VBoxContainer" parent="."]
+[node name="ContentBox" type="VBoxContainer" parent="." unique_id=387741413]
 unique_name_in_owner = true
 anchors_preset = -1
 anchor_left = 0.5
@@ -24,12 +24,12 @@ anchor_bottom = 0.6
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="MessageLabel" type="Label" parent="ContentBox"]
+[node name="MessageLabel" type="Label" parent="ContentBox" unique_id=871246332]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="ReturnToMenuButton" parent="ContentBox" instance=ExtResource("3_button")]
+[node name="ReturnToMenuButton" parent="ContentBox" unique_id=1790536230 instance=ExtResource("3_button")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4

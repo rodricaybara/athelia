@@ -1,27 +1,25 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c0tk3av3dicg5"]
 
-[ext_resource type="Script" path="res://ui/inventory/inventory_ui.gd" id="1_ui"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="2_panel"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
+[ext_resource type="Script" uid="uid://cgl5dp5gte4yn" path="res://ui/inventory/inventory_ui.gd" id="1_ui"]
+[ext_resource type="PackedScene" uid="uid://bkjn07uwfc3l0" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="2_panel"]
+[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
 [ext_resource type="PackedScene" path="res://ui/inventory/item_detail_panel.tscn" id="4_detail"]
-[ext_resource type="PackedScene" path="res://ui/inventory/feedback_popup.tscn" id="5_popup"]
+[ext_resource type="PackedScene" uid="uid://dvmoqj848soxh" path="res://ui/inventory/feedback_popup.tscn" id="5_popup"]
 
-[node name="InventoryUi" type="CanvasLayer"]
+[node name="InventoryUi" type="CanvasLayer" unique_id=460581697]
 layer = 10
 script = ExtResource("1_ui")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1421496355]
 unique_name_in_owner = true
-layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Frame" parent="." instance=ExtResource("2_panel")]
+[node name="Frame" parent="." unique_id=1264379928 instance=ExtResource("2_panel")]
 unique_name_in_owner = true
-layout_mode = 3
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -37,89 +35,89 @@ variant = 2
 padding = 16
 decorative_frame = true
 
-[node name="Root" type="VBoxContainer" parent="Frame"]
+[node name="Root" type="VBoxContainer" parent="Frame" unique_id=617225287]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Header" type="HBoxContainer" parent="Frame/Root"]
+[node name="Header" type="HBoxContainer" parent="Frame/Root" unique_id=514147217]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="Frame/Root/Header"]
+[node name="TitleLabel" type="Label" parent="Frame/Root/Header" unique_id=1738586313]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Spacer" type="Control" parent="Frame/Root/Header"]
+[node name="Spacer" type="Control" parent="Frame/Root/Header" unique_id=1972834178]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="GoldLabel" type="Label" parent="Frame/Root/Header"]
+[node name="GoldLabel" type="Label" parent="Frame/Root/Header" unique_id=1446790179]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="WeightLabel" type="Label" parent="Frame/Root/Header"]
+[node name="WeightLabel" type="Label" parent="Frame/Root/Header" unique_id=2094241796]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="SlotsLabel" type="Label" parent="Frame/Root/Header"]
+[node name="SlotsLabel" type="Label" parent="Frame/Root/Header" unique_id=1794992170]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="CloseButton" parent="Frame/Root/Header" instance=ExtResource("3_button")]
+[node name="CloseButton" parent="Frame/Root/Header" unique_id=1401730042 instance=ExtResource("3_button")]
 unique_name_in_owner = true
 layout_mode = 2
+text = "X"
 variant = 3
 min_square = 32
-text = "X"
 
-[node name="Content" type="HBoxContainer" parent="Frame/Root"]
+[node name="Content" type="HBoxContainer" parent="Frame/Root" unique_id=1690551370]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="EquipColumn" type="VBoxContainer" parent="Frame/Root/Content"]
+[node name="EquipColumn" type="VBoxContainer" parent="Frame/Root/Content" unique_id=2140514668]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="EquipHeader" type="Label" parent="Frame/Root/Content/EquipColumn"]
+[node name="EquipHeader" type="Label" parent="Frame/Root/Content/EquipColumn" unique_id=669606184]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="EquipList" type="VBoxContainer" parent="Frame/Root/Content/EquipColumn"]
+[node name="EquipList" type="VBoxContainer" parent="Frame/Root/Content/EquipColumn" unique_id=1325975929]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BagColumn" type="VBoxContainer" parent="Frame/Root/Content"]
+[node name="BagColumn" type="VBoxContainer" parent="Frame/Root/Content" unique_id=963012087]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.42
 theme_override_constants/separation = 8
 
-[node name="CategoryTabs" type="HFlowContainer" parent="Frame/Root/Content/BagColumn"]
+[node name="CategoryTabs" type="HFlowContainer" parent="Frame/Root/Content/BagColumn" unique_id=1726211406]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 
-[node name="BagScroll" type="ScrollContainer" parent="Frame/Root/Content/BagColumn"]
+[node name="BagScroll" type="ScrollContainer" parent="Frame/Root/Content/BagColumn" unique_id=1053498398]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="BagGrid" type="GridContainer" parent="Frame/Root/Content/BagColumn/BagScroll"]
+[node name="BagGrid" type="GridContainer" parent="Frame/Root/Content/BagColumn/BagScroll" unique_id=164301124]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 5
 
-[node name="EmptyCategoryLabel" type="Label" parent="Frame/Root/Content/BagColumn"]
+[node name="EmptyCategoryLabel" type="Label" parent="Frame/Root/Content/BagColumn" unique_id=708704993]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -128,52 +126,51 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="RightColumn" type="VBoxContainer" parent="Frame/Root/Content"]
+[node name="RightColumn" type="VBoxContainer" parent="Frame/Root/Content" unique_id=930105059]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.58
 theme_override_constants/separation = 8
 
-[node name="DetailPanel" parent="Frame/Root/Content/RightColumn" instance=ExtResource("4_detail")]
+[node name="DetailPanel" parent="Frame/Root/Content/RightColumn" unique_id=1011436071 instance=ExtResource("4_detail")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="BonusBlock" parent="Frame/Root/Content/RightColumn" instance=ExtResource("2_panel")]
+[node name="BonusBlock" parent="Frame/Root/Content/RightColumn" unique_id=1196467708 instance=ExtResource("2_panel")]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 padding = 8
 
-[node name="BonusBox" type="VBoxContainer" parent="Frame/Root/Content/RightColumn/BonusBlock"]
+[node name="BonusBox" type="VBoxContainer" parent="Frame/Root/Content/RightColumn/BonusBlock" unique_id=1609197350]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="BonusHeader" type="Label" parent="Frame/Root/Content/RightColumn/BonusBlock/BonusBox"]
+[node name="BonusHeader" type="Label" parent="Frame/Root/Content/RightColumn/BonusBlock/BonusBox" unique_id=671212389]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BonusFlow" type="HFlowContainer" parent="Frame/Root/Content/RightColumn/BonusBlock/BonusBox"]
+[node name="BonusFlow" type="HFlowContainer" parent="Frame/Root/Content/RightColumn/BonusBlock/BonusBox" unique_id=1831339462]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 2
 
-[node name="BonusEmptyLabel" type="Label" parent="Frame/Root/Content/RightColumn/BonusBlock/BonusBox"]
+[node name="BonusEmptyLabel" type="Label" parent="Frame/Root/Content/RightColumn/BonusBlock/BonusBox" unique_id=2095845916]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="StatsBlock" parent="Frame/Root/Content/RightColumn" instance=ExtResource("2_panel")]
+[node name="StatsBlock" parent="Frame/Root/Content/RightColumn" unique_id=1679721012 instance=ExtResource("2_panel")]
 custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
 padding = 8
 
-[node name="StatsGrid" type="HBoxContainer" parent="Frame/Root/Content/RightColumn/StatsBlock"]
+[node name="StatsGrid" type="HBoxContainer" parent="Frame/Root/Content/RightColumn/StatsBlock" unique_id=1450748144]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="FeedbackPopup" parent="." instance=ExtResource("5_popup")]
+[node name="FeedbackPopup" parent="." unique_id=1764742883 instance=ExtResource("5_popup")]
 unique_name_in_owner = true
-layout_mode = 3
 anchors_preset = -1
 anchor_left = 0.5
 anchor_top = 0.9

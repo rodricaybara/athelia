@@ -8,6 +8,8 @@ anchors_preset = 0
 
 [node name="UiRadialGauge" parent="." unique_id=342763391 instance=ExtResource("1_h6cnm")]
 layout_mode = 0
+offset_right = 64.0
+offset_bottom = 64.0
 progress = 0.61
 
 [node name="UiRadialGauge2" parent="." unique_id=1686186124 instance=ExtResource("1_h6cnm")]

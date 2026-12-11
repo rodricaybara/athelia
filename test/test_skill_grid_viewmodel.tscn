@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://d0jcmvq3kdcsm"]
+
+[ext_resource type="Script" uid="uid://eixqmuu24f48" path="res://test/test_skill_grid_viewmodel.gd" id="1_test"]
+
+[node name="TestSkillGridViewModel" type="Node" unique_id=1208496154]
+script = ExtResource("1_test")

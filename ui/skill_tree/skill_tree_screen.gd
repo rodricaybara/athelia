@@ -38,6 +38,11 @@ const COMPARISON_NAME_MIN_WIDTH: int = 180
 const COMPARISON_BAR_MIN_WIDTH: int = 80
 const COMPARISON_BAR_HEIGHT: int = 6
 const COMPARISON_PCT_MIN_WIDTH: int = 48
+## Rejilla (27c): lado del icono y alto de la barra de detalle según el ancho del marco.
+const GRID_ICON_PX_COMPACT: int = 40
+const GRID_ICON_PX_WIDE: int = 48
+const GRID_BAR_HEIGHT_COMPACT: int = 92
+const GRID_BAR_HEIGHT_WIDE: int = 120
 
 
 @onready var backdrop: ColorRect = %Backdrop
@@ -67,6 +72,16 @@ const COMPARISON_PCT_MIN_WIDTH: int = 48
 @onready var comparison_panel: Control = %ComparisonPanel
 @onready var comparison_grid: GridContainer = %ComparisonGrid
 @onready var feedback_timer: Timer = %FeedbackTimer
+@onready var grid_panel: Control = %GridPanel
+@onready var skill_grid: SkillGridView = %SkillGrid
+@onready var grid_detail: Control = %GridDetail
+@onready var grid_detail_icon_box: PanelContainer = %GridDetailIconBox
+@onready var grid_detail_icon: TextureRect = %GridDetailIcon
+@onready var grid_detail_initials: Label = %GridDetailInitials
+@onready var grid_detail_name: Label = %GridDetailName
+@onready var grid_detail_tag: Label = %GridDetailTag
+@onready var grid_detail_pct: Label = %GridDetailPct
+@onready var grid_detail_desc: Label = %GridDetailDesc
 
 
 var _vm: SkillTreeViewModel = null
@@ -75,6 +90,9 @@ var _vm: SkillTreeViewModel = null
 var _cards: Dictionary = {}
 var _render_pending: bool = false
 var _keep_scroll: bool = true
+## Celda enfocada con el teclado (solo presentación): el detalle la muestra mientras tenga el
+## foco; vacío = se muestra la seleccionada.
+var _grid_detail_id: String = ""
 
 
 # ============================================
@@ -96,6 +114,9 @@ func _ready() -> void:
 	next_button.pressed.connect(func() -> void: _vm.request_step_entity(1))
 	compare_button.pressed.connect(func() -> void: _vm.request_toggle_comparison_mode())
 	train_button.pressed.connect(func() -> void: _vm.request_train_selected_skill())
+	skill_grid.skill_pressed.connect(func(skill_id: String) -> void: _vm.request_select_grid_skill(skill_id))
+	skill_grid.skill_focused.connect(_on_grid_skill_focused)
+	skill_grid.focus_cleared.connect(_on_grid_focus_cleared)
 	feedback_timer.timeout.connect(_hide_feedback)
 
 	get_viewport().size_changed.connect(_update_frame_rect)
@@ -128,13 +149,29 @@ func _on_vm_changed(reason: String) -> void:
 	match reason:
 		"opened":
 			_hide_feedback()
+			_grid_detail_id = ""
 			_render_all()
 			_update_frame_rect()
+			_render_grid()
 			visible = true
+			if _vm.view_mode == SkillTreeViewModel.ViewMode.GRID:
+				skill_grid.focus_first()
 		"entity_changed":
 			# Los botones < > son nodos fijos: no se destruyen al repintar.
 			_hide_feedback()
+			_grid_detail_id = ""
 			_render_all()
+			_render_grid()
+		"view_mode":
+			_hide_feedback()
+			_render_all()
+			_render_grid()
+			if _vm.view_mode == SkillTreeViewModel.ViewMode.GRID:
+				skill_grid.focus_first()
+		"grid":
+			_render_grid()
+		"grid_values":
+			_apply_grid_values()
 		"tab", "filter_changed":
 			# Diferido: el clic viene de un botón de la barra que vamos a destruir.
 			_hide_feedback()
@@ -144,6 +181,7 @@ func _on_vm_changed(reason: String) -> void:
 			_hide_feedback()
 			_refresh_card_selection()
 			_render_detail()
+			_render_grid_selection()
 		"training_done":
 			if _vm.train_result != null:
 				_show_train_result(_vm.train_result)
@@ -205,16 +243,19 @@ func _render_header() -> void:
 	var has_party: bool = _vm.entities.size() > 1
 	entity_box.visible = has_party and not _vm.comparison_mode
 	compare_button.text = tr("SKILL_TREE_MODE_INDIVIDUAL") if _vm.comparison_mode else tr("SKILL_TREE_MODE_PARTY")
-	compare_button.visible = has_party
+	var list_view: bool = _vm.view_mode == SkillTreeViewModel.ViewMode.LIST
+	compare_button.visible = has_party and list_view
 
 
 ## Individual: pestañas + rejilla + detalle. Comparar: solo la tabla.
 func _render_mode() -> void:
+	var grid_view: bool = _vm.view_mode == SkillTreeViewModel.ViewMode.GRID
 	var individual: bool = not _vm.comparison_mode
-	nav_row.visible = individual
-	skill_scroll.visible = individual
-	detail_panel.visible = individual
-	comparison_panel.visible = not individual
+	grid_panel.visible = grid_view
+	nav_row.visible = individual and not grid_view
+	skill_scroll.visible = individual and not grid_view
+	detail_panel.visible = individual and not grid_view
+	comparison_panel.visible = not individual and not grid_view
 
 
 func _render_tabs() -> void:
@@ -599,6 +640,108 @@ func _thin_comparison_bar(bar: UIResourceBar) -> void:
 
 
 # ============================================
+# REJILLA (27c)
+# ============================================
+
+## Reconstruye la rejilla desde los bloques del ViewModel. Conserva el foco si lo tenía.
+func _render_grid() -> void:
+	var focused_id: String = skill_grid.get_focused_id()
+	var blocks: Array[Dictionary] = []
+	for block: SkillTreeViewModel.GridBlock in _vm.grid_blocks:
+		var cells: Array[Dictionary] = []
+		for cell: SkillTreeViewModel.GridCell in block.cells:
+			cells.append(_grid_cell_dict(cell))
+		blocks.append({ "id": block.block_id, "kind": block.kind, "title": tr(block.name_key), "cells": cells })
+	skill_grid.build(blocks)
+	skill_grid.set_selected(_vm.selected_grid_id)
+	_render_grid_detail()
+	if focused_id != "" and _vm.view_mode == SkillTreeViewModel.ViewMode.GRID:
+		skill_grid.focus_cell.call_deferred(focused_id)
+
+
+func _grid_cell_dict(cell: SkillTreeViewModel.GridCell) -> Dictionary:
+	var name_text: String = tr(cell.name_key)
+	var pct_text: String = "—" if cell.locked else "%d %%" % cell.value
+	var tooltip: String = "%s · %s" % [name_text, pct_text]
+	if cell.technique:
+		tooltip += " · " + tr("SKILL_TREE_TECHNIQUE_TAG")
+	return {
+		"id": cell.skill_id,
+		"initials": _initials(name_text),
+		"pct": pct_text,
+		"locked": cell.locked,
+		"tooltip": tooltip,
+		"icon": cell.icon,
+	}
+
+
+## Siglas provisionales (sin arte): dos iniciales si hay varias palabras, dos letras si no.
+func _initials(text: String) -> String:
+	var words: PackedStringArray = text.replace("(", " ").replace(")", " ").split(" ", false)
+	if words.is_empty():
+		return "?"
+	if words.size() > 1:
+		return (words[0].substr(0, 1) + words[1].substr(0, 1)).to_upper()
+	return words[0].substr(0, 2).to_upper()
+
+
+## Cambio de valores en sitio: no se repinta la rejilla ni se pierde selección ni foco.
+func _apply_grid_values() -> void:
+	for skill_id in _vm.grid_changed_ids:
+		var cell: SkillTreeViewModel.GridCell = _vm.grid_cell(skill_id)
+		if cell != null:
+			skill_grid.update_cell(_grid_cell_dict(cell))
+	_render_grid_detail()
+
+
+func _render_grid_selection() -> void:
+	skill_grid.set_selected(_vm.selected_grid_id)
+	_render_grid_detail()
+
+
+## Detalle MÍNIMO (27c): icono, nombre, % y descripción. Muestra la celda con el foco del
+## teclado; si el foco no está en la rejilla, la seleccionada.
+func _render_grid_detail() -> void:
+	var shown_id: String = _grid_detail_id if _grid_detail_id != "" else _vm.selected_grid_id
+	var cell: SkillTreeViewModel.GridCell = _vm.grid_cell(shown_id)
+	var has_cell: bool = cell != null
+	grid_detail_icon_box.visible = has_cell
+	grid_detail_pct.visible = has_cell
+	grid_detail_desc.visible = has_cell
+	grid_detail_tag.visible = has_cell and cell.technique
+	if not has_cell:
+		grid_detail_name.text = tr("SKILL_TREE_SELECT_HINT")
+		return
+
+	var name_text: String = tr(cell.name_key)
+	grid_detail_name.text = name_text
+	grid_detail_pct.text = "—" if cell.locked else "%d %%" % cell.value
+	grid_detail_tag.text = tr("SKILL_TREE_TECHNIQUE_TAG")
+	grid_detail_desc.text = _translate_or_empty(cell.description_key)
+	grid_detail_icon.texture = cell.icon
+	grid_detail_icon.visible = cell.icon != null
+	grid_detail_initials.text = _initials(name_text)
+	grid_detail_initials.visible = cell.icon == null
+
+
+func _on_grid_skill_focused(skill_id: String) -> void:
+	_grid_detail_id = skill_id
+	_render_grid_detail()
+
+
+func _on_grid_focus_cleared() -> void:
+	_grid_detail_id = ""
+	_render_grid_detail()
+
+
+## Cambio de idioma en caliente: retraduce cabecera, lista, rejilla y detalle sin cerrar la pantalla.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _vm != null and visible:
+		_render_all()
+		_render_grid()
+
+
+# ============================================
 # INPUT → INTENCIONES
 # ============================================
 
@@ -688,6 +831,15 @@ func _style_static() -> void:
 	_style_label(reason_title, UITokens.FONT_SIZE_MD, UITokens.TEXT_PRIMARY)
 	_style_label(reason_hint, UITokens.FONT_SIZE_SM, UITokens.TEXT_SECONDARY)
 	_style_label(feedback_label, UITokens.FONT_SIZE_MD, UITokens.COLOR_DANGER_SOFT)
+	_style_label(grid_detail_name, UITokens.FONT_SIZE_XL, UITokens.TEXT_PRIMARY)
+	_style_label(grid_detail_tag, UITokens.FONT_SIZE_SM, UITokens.COLOR_ACCENT)
+	# TEXT_GOLD: porcentaje del panel lateral (mismo uso que detail_pct).
+	_style_label(grid_detail_pct, UITokens.FONT_SIZE_XL, UITokens.TEXT_GOLD)
+	_style_label(grid_detail_desc, UITokens.FONT_SIZE_MD, UITokens.TEXT_PRIMARY)
+	_style_label(grid_detail_initials, UITokens.FONT_SIZE_LG, UITokens.TEXT_SECONDARY)
+	grid_detail_icon_box.add_theme_stylebox_override("panel", UITokens.make_stylebox(
+		UITokens.COLOR_SLOT_OCCUPIED, UITokens.COLOR_SLOT_OCCUPIED_BORDER, UITokens.BORDER_WIDTH,
+		UITokens.BORDER_RADIUS_SM, UITokens.SPACE_XS))
 
 	detail_header.add_theme_stylebox_override("panel", UITokens.make_stylebox(
 		UITokens.COLOR_PANEL, UITokens.COLOR_BORDER, UITokens.BORDER_WIDTH, 0, UITokens.SPACE_MD))
@@ -720,3 +872,9 @@ func _update_frame_rect() -> void:
 	frame.offset_bottom = target.y / 2.0
 	var detail_width: int = DETAIL_WIDTH_WIDE if target.x >= FRAME_WIDE_MIN_WIDTH else DETAIL_WIDTH_NARROW
 	detail_panel.custom_minimum_size.x = detail_width
+	var wide_frame: bool = target.x >= FRAME_WIDE_MIN_WIDTH
+	skill_grid.set_metrics(
+		GRID_ICON_PX_WIDE if wide_frame else GRID_ICON_PX_COMPACT,
+		UITokens.FONT_SIZE_MD if wide_frame else UITokens.FONT_SIZE_SM,
+		UITokens.FONT_SIZE_LG if wide_frame else UITokens.FONT_SIZE_MD)
+	grid_detail.custom_minimum_size.y = GRID_BAR_HEIGHT_WIDE if wide_frame else GRID_BAR_HEIGHT_COMPACT

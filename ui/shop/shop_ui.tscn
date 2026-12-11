@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bsfal2a0ho2qo" path="res://ui/shop/shop_ui.gd" id="1_kmvet"]
 [ext_resource type="PackedScene" uid="uid://bkjn07uwfc3l0" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="2_uoi74"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_btn01"]
+[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_btn01"]
 
 [node name="ShopUi" type="CanvasLayer" unique_id=872390202]
 script = ExtResource("1_kmvet")

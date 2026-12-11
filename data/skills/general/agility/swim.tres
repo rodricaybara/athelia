@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SkillDefinition" format=3]
+[gd_resource type="Resource" script_class="SkillDefinition" format=3 uid="uid://bbh5l44d47hyh"]
 
 [ext_resource type="Script" uid="uid://jr1m7twgsql0" path="res://core/skills/skill_definition.gd" id="1_skill_def"]
 
@@ -7,13 +7,11 @@ script = ExtResource("1_skill_def")
 id = "skill.general.swim"
 name_key = "SKILL_GENERAL_SWIM_NAME"
 description_key = "SKILL_GENERAL_SWIM_DESC"
-category = "PHYSICAL"
 costs = {
 "stamina": 0.0
 }
 tags = Array[String](["general", "agility"])
 base_success_rate = 15
-stress_type = "PHYSICAL"
 attribute_weights = {
 "constitution": 0.5,
 "dexterity": 0.5

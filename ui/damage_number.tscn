@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://damage_number_scene"]
+[gd_scene format=3 uid="uid://cdttcqmp0ry1s"]
 
-[ext_resource type="Script" path="res://ui/damage_number.gd" id="1_damage_number_script"]
+[ext_resource type="Script" uid="uid://cioq2qb0semyc" path="res://ui/damage_number.gd" id="1_damage_number_script"]
 
-[node name="DamageNumber" type="Label"]
+[node name="DamageNumber" type="Label" unique_id=790973747]
 offset_right = 100.0
 offset_bottom = 40.0
 text = "999"

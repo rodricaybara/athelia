@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SkillDefinition" format=3]
+[gd_resource type="Resource" script_class="SkillDefinition" format=3 uid="uid://blqo1jt6ff6mi"]
 
 [ext_resource type="Script" uid="uid://jr1m7twgsql0" path="res://core/skills/skill_definition.gd" id="1_skill_def"]
 
@@ -10,7 +10,6 @@ description_key = "SKILL_ENEMY_RECOVER_DESC"
 mode = "COMBAT"
 subcategory = "ENEMY"
 base_cooldown = 2.0
-target_type = "SELF"
 effects = [{
 "resource_id": "stamina",
 "type": "RESTORE",

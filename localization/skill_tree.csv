@@ -36,3 +36,7 @@ SKILL_TREE_ERROR_CHALLENGE_TOO_LOW,Already mastered — find a better trainer,Ya
 SKILL_TREE_ERROR_UNKNOWN,Unknown error,Error desconocido
 SKILL_BUFF_EVASION,Evasion,Evasión
 SKILL_BUFF_GUARANTEED_HIT,Guaranteed hit,Golpe garantizado
+SKILL_TREE_VIEW_GRID,Grid,Cuadrícula
+SKILL_TREE_VIEW_LIST,List,Lista
+SKILL_TREE_TECHNIQUE_TAG,Combat technique,Técnica de combate
+SKILL_TREE_GRID_OTHER,Other skills,Otras habilidades

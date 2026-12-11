@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" uid="uid://b0ba1c76munax" path="res://ui/party/party_ui.gd" id="1_ui"]
 [ext_resource type="PackedScene" uid="uid://bkjn07uwfc3l0" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="2_panel"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
-[ext_resource type="PackedScene" path="res://ui/inventory/feedback_popup.tscn" id="4_popup"]
+[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
+[ext_resource type="PackedScene" uid="uid://dvmoqj848soxh" path="res://ui/inventory/feedback_popup.tscn" id="4_popup"]
 [ext_resource type="PackedScene" uid="uid://bs8afk483jga6" path="res://ui/design_system/components/ui_resource_bar/ui_resource_bar.tscn" id="5_bar"]
-[ext_resource type="PackedScene" path="res://ui/inventory/item_detail_panel.tscn" id="6_detail"]
+[ext_resource type="PackedScene" uid="uid://nsc0458bu0i1" path="res://ui/inventory/item_detail_panel.tscn" id="6_detail"]
 
 [node name="PartyUi" type="CanvasLayer" unique_id=1287271810]
 layer = 10

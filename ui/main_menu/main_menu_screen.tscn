@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://jr1soh0askvt"]
 
 [ext_resource type="Script" uid="uid://fmafn6i4g0oh" path="res://ui/main_menu/main_menu_screen.gd" id="1_pp6s7"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/title_backdrop/title_backdrop.tscn" id="2_backdrop"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
+[ext_resource type="PackedScene" uid="uid://o4qsdw7bjbbe" path="res://ui/design_system/components/title_backdrop/title_backdrop.tscn" id="2_backdrop"]
+[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
 [ext_resource type="PackedScene" uid="uid://bkjn07uwfc3l0" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="4_panel"]
 [ext_resource type="PackedScene" path="res://ui/options/options_panel.tscn" id="5_options"]
 

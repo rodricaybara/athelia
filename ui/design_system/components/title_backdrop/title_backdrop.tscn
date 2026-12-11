@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://o4qsdw7bjbbe"]
 
-[ext_resource type="Script" path="res://ui/design_system/components/title_backdrop/title_backdrop.gd" id="1_tb"]
+[ext_resource type="Script" uid="uid://dwqh08k2sumxi" path="res://ui/design_system/components/title_backdrop/title_backdrop.gd" id="1_tb"]
 
-[node name="TitleBackdrop" type="Control"]
+[node name="TitleBackdrop" type="Control" unique_id=897473366]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,7 +12,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_tb")
 
-[node name="BaseRect" type="ColorRect" parent="."]
+[node name="BaseRect" type="ColorRect" parent="." unique_id=929272398]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -22,7 +22,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="BackgroundImage" type="TextureRect" parent="."]
+[node name="BackgroundImage" type="TextureRect" parent="." unique_id=869940212]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -35,7 +35,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Scrim" type="ColorRect" parent="."]
+[node name="Scrim" type="ColorRect" parent="." unique_id=1749567984]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -46,11 +46,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TitleLabel" type="Label" parent="."]
+[node name="TitleLabel" type="Label" parent="." unique_id=625430445]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
+offset_bottom = 23.0
 grow_horizontal = 2
-mouse_filter = 2
 horizontal_alignment = 1

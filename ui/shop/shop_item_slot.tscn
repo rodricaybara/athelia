@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cjs3lxiywaunh"]
 
 [ext_resource type="Script" uid="uid://cgept8t0nxkb5" path="res://ui/shop/shop_item_slot.gd" id="1_jqldf"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="2_c8h20"]
+[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="2_c8h20"]
 
 [node name="ShopItemSlot" type="PanelContainer" unique_id=845283208]
 custom_minimum_size = Vector2(120, 140)

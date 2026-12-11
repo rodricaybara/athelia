@@ -274,6 +274,7 @@ func get_save_state() -> Dictionary:
 			"default_order": String(get_default_order(companion_id)),
 			"resources":     Resources.get_save_state(companion_id),
 			"skills":        Skills.get_save_state(companion_id) if get_node_or_null("/root/Skills") else {},
+			"skill_values":  Characters.get_all_skill_values(companion_id),   # 27b-2 (clave opcional)
 			"inventory":     Inventory.get_save_state(companion_id) if get_node_or_null("/root/Inventory") else {},
 			"equipment":     Equipment.get_save_state(companion_id) if get_node_or_null("/root/Equipment") else {},
 		})
@@ -316,6 +317,16 @@ func load_save_state(save_data: Dictionary) -> void:
 		var skills_node: Node = get_node_or_null("/root/Skills")
 		if skills_node and not skills_data.is_empty():
 			skills_node.load_save_state(companion_id, skills_data)
+
+		# Spike 27b-2 — valores de habilidad guardados (clave opcional). Fusionan sobre lo que
+		# ya dejó _register_in_systems (definición + generales); los guardados ganan.
+		# Sin la clave (partidas anteriores) no se ejecuta nada: carga como antes.
+		var skill_values_data: Dictionary = member_data.get("skill_values", {})
+		if not skill_values_data.is_empty():
+			var restored_count: int = Characters.restore_skill_values(companion_id, skill_values_data)
+			print("[PartyManager] '%s': %d skill_values restaurados" % [companion_id, restored_count])
+			if skills_node and skills_node.has_entity(companion_id):
+				SkillMaterializer.materialize(companion_id)   # solo rellena lo que falte (+0 esperado)
 
 		var inventory_data: Dictionary = member_data.get("inventory", {})
 		var inventory: Node = get_node_or_null("/root/Inventory")

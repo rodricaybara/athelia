@@ -168,6 +168,23 @@ func _check_areas_and_generals() -> void:
 	_assert(unknown.is_empty(), "Toda habilidad citada en el JSON existe %s" % str(unknown))
 	_assert(twice.is_empty(), "Ninguna habilidad aparece en dos áreas %s" % str(twice))
 
+	# 27c: `known_filter` (opcional) define qué skills de combate de la entidad entran en «Armas y magia».
+	var bad_filters: Array[String] = []
+	for area: Dictionary in areas:
+		if not area.has("known_filter"):
+			continue
+		var area_name: String = str(area.get("id", ""))
+		var filter_value: Variant = area["known_filter"]
+		if typeof(filter_value) != TYPE_DICTIONARY:
+			bad_filters.append("%s: known_filter debe ser un objeto" % area_name)
+			continue
+		var filter: Dictionary = filter_value
+		if not str(filter.get("mode", "")) in ["COMBAT", "EXPLORATION", "DIALOGUE", "NARRATIVE"]:
+			bad_filters.append("%s: known_filter.mode '%s' no válido" % [area_name, filter.get("mode", "")])
+		if typeof(filter.get("hide_subcategories", [])) != TYPE_ARRAY:
+			bad_filters.append("%s: known_filter.hide_subcategories debe ser una lista" % area_name)
+	_assert(bad_filters.is_empty(), "known_filter bien formado %s" % str(bad_filters))
+
 	var generals: Array[String] = SkillMaterializer.get_general_skill_ids()
 	var bad_general: Array[String] = []
 	for skill_id: String in generals:

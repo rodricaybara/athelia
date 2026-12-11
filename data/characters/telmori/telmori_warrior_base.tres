@@ -27,7 +27,7 @@ starting_skill_values = {
 "skill.enemy.heavy_attack": 55
 }
 inventory_slots = 10
+loot_table_id = "enemy_base_drops"
 behavior_profile_id = &"soldier"
 threat_hint = "high"
-loot_table_id = "enemy_base_drops"
 equipment_slots = Array[String]([])

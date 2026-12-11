@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CharacterDefinition" format=3 uid="uid://companion_base_001"]
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3 uid="uid://cp16uevol1158"]
 
 [ext_resource type="Script" uid="uid://cmvsxyq5sohf4" path="res://core/characters/character_definition.gd" id="1_char_def"]
 
@@ -15,12 +15,6 @@ base_attributes = {
 "strength": 11,
 "wisdom": 10
 }
-starting_resources = {
-"focus": 0,
-"gold": 0,
-"health": 30,
-"stamina": 20
-}
 skills = Array[String](["skill.attack.light"])
 starting_skill_values = {
 "skill.attack.light": 35
@@ -28,5 +22,3 @@ starting_skill_values = {
 inventory_slots = 15
 behavior_profile_id = &"companion"
 default_order = &"attack_weakest"
-loot_table_id = ""
-equipment_slots = Array[String](["head", "body", "hands", "feet", "weapon", "shield"])

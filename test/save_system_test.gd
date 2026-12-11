@@ -66,6 +66,9 @@ func _run_all_tests() -> void:
 	# Bloque 4 — Defensive restore
 	_test_restore_empty_skill_values()
 
+	# Bloque 5 — Compañeros (Spike 27b-2)
+	_test_companion_skill_values()
+
 	_print_summary()
 
 
@@ -324,6 +327,101 @@ func _test_restore_empty_skill_values() -> void:
 		"T10 — skill_values vacío en restore: valor existente no se sobrescribe",
 		value_after == value_before
 	)
+
+
+# ============================================
+# TEST RUNNER
+# ============================================
+
+# ============================================
+# BLOQUE 5 — COMPAÑEROS (Spike 27b-2)
+# ============================================
+
+const COMPANION_ID: String            = "companion_mira"
+const COMPANION_TEST_SKILL: String    = "skill.attack.light"
+const COMPANION_UNKNOWN_SKILL: String = "skill.no.existe"
+
+
+func _find_member(party_state: Dictionary, companion_id: String) -> Dictionary:
+	for member: Dictionary in party_state.get("party_members", []):
+		if str(member.get("companion_id", "")) == companion_id:
+			return member
+	return {}
+
+
+func _same_values(a: Dictionary, b: Dictionary) -> bool:
+	if a.size() != b.size():
+		return false
+	for key: Variant in a.keys():
+		if not b.has(key) or int(a[key]) != int(b[key]):
+			return false
+	return true
+
+
+func _test_companion_skill_values() -> void:
+	_print_section("COMPAÑEROS (27b-2)")
+
+	if Party.is_in_party(COMPANION_ID):
+		Party.leave_party(COMPANION_ID)
+	var joined: bool = Party.join_party(COMPANION_ID)
+	_assert("T11 — Mira se une al grupo (precondición)", joined)
+	if not joined:
+		return
+
+	var base_value: int = Characters.get_skill_value(COMPANION_ID, COMPANION_TEST_SKILL)
+	var improved: int = base_value + 7
+	Characters.set_skill_value(COMPANION_ID, COMPANION_TEST_SKILL, improved)
+	var instances_before: int = Skills.get_save_state(COMPANION_ID).size()
+
+	# T12 — el guardado incluye skill_values con la mejora
+	var state_a: Dictionary = Party.get_save_state()
+	var member_a: Dictionary = _find_member(state_a, COMPANION_ID)
+	var saved_values: Dictionary = member_a.get("skill_values", {})
+	_assert("T12 — get_save_state incluye skill_values del compañero con la mejora",
+		saved_values.has(COMPANION_TEST_SKILL) and int(saved_values[COMPANION_TEST_SKILL]) == improved)
+
+	# T13 — ida y vuelta por JSON (los números vuelven como float) y carga
+	var json_state: Dictionary = JSON.parse_string(JSON.stringify(state_a))
+	Party.load_save_state(json_state)
+	_assert("T13 — tras JSON y carga, la mejora persiste",
+		Characters.get_skill_value(COMPANION_ID, COMPANION_TEST_SKILL) == improved)
+
+	# T14 — guardar → cargar → guardar: sin cambios, sin duplicados, materializador +0
+	var member_b: Dictionary = _find_member(Party.get_save_state(), COMPANION_ID)
+	_assert("T14a — segundo guardado con los mismos skill_values",
+		_same_values(saved_values, member_b.get("skill_values", {})))
+	_assert("T14b — mismas instancias de habilidad (sin duplicados ni pérdidas)",
+		Skills.get_save_state(COMPANION_ID).size() == instances_before)
+	var again: Dictionary = SkillMaterializer.materialize(COMPANION_ID)
+	_assert("T14c — el materializador añade +0 valores y +0 instancias",
+		again["values_added"] == 0 and again["instances_added"] == 0)
+
+	# T15 — formato anterior (sin la clave): carga con los valores de la definición
+	var old_state: Dictionary = state_a.duplicate(true)
+	_find_member(old_state, COMPANION_ID).erase("skill_values")
+	Party.load_save_state(old_state)
+	_assert("T15 — partida sin la clave: valor de la definición, sin error",
+		Characters.get_skill_value(COMPANION_ID, COMPANION_TEST_SKILL) == base_value)
+
+	# T16 — id fuera del catálogo: se ignora, no queda un valor sin instancia
+	var tampered: Dictionary = state_a.duplicate(true)
+	_find_member(tampered, COMPANION_ID)["skill_values"][COMPANION_UNKNOWN_SKILL] = 50
+	Party.load_save_state(tampered)
+	_assert("T16 — un id fuera del catálogo no se restaura",
+		not Characters.get_all_skill_values(COMPANION_ID).has(COMPANION_UNKNOWN_SKILL))
+
+	# T17 — compañero que se une de nuevo: definición + generales (las mejoras no sobreviven)
+	Party.leave_party(COMPANION_ID)
+	Party.join_party(COMPANION_ID)
+	var values_now: Dictionary = Characters.get_all_skill_values(COMPANION_ID)
+	var generals_ok: bool = true
+	for skill_id: String in SkillMaterializer.get_general_skill_ids():
+		if not values_now.has(skill_id):
+			generals_ok = false
+	_assert("T17 — al volver a unirse: valor de la definición y todas las generales",
+		Characters.get_skill_value(COMPANION_ID, COMPANION_TEST_SKILL) == base_value and generals_ok)
+
+	Party.leave_party(COMPANION_ID)
 
 
 # ============================================

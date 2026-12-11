@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SkillDefinition" format=3]
+[gd_resource type="Resource" script_class="SkillDefinition" format=3 uid="uid://cpapry6wj6m06"]
 
 [ext_resource type="Script" uid="uid://jr1m7twgsql0" path="res://core/skills/skill_definition.gd" id="1_skill_def"]
 
@@ -13,7 +13,6 @@ costs = {
 "stamina": 10.0
 }
 base_cooldown = 2.0
-target_type = "SELF"
 effects = [{
 "buff_type": "damage_reduction",
 "duration": 1,

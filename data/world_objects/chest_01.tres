@@ -9,11 +9,6 @@ script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_CRITICAL"
 loot_table_id = "chest_iron_rich"
 
-[sub_resource type="Resource" id="OutcomeIntactSuccess"]
-script = ExtResource("3_iout")
-feedback_key = "INTERACTION_FORCE_LOCK_SUCCESS"
-loot_table_id = "chest_iron_normal"
-
 [sub_resource type="Resource" id="OutcomeIntactFailure"]
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_FAILURE_INTACT"
@@ -22,6 +17,11 @@ feedback_key = "INTERACTION_FORCE_LOCK_FAILURE_INTACT"
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_FUMBLE_INTACT"
 narrative_event_id = "evt.trap_triggered"
+
+[sub_resource type="Resource" id="OutcomeIntactSuccess"]
+script = ExtResource("3_iout")
+feedback_key = "INTERACTION_FORCE_LOCK_SUCCESS"
+loot_table_id = "chest_iron_normal"
 
 [sub_resource type="Resource" id="InteractionForceIntact"]
 script = ExtResource("2_idef")
@@ -49,11 +49,6 @@ script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_CRITICAL"
 loot_table_id = "chest_iron_rich"
 
-[sub_resource type="Resource" id="OutcomeDamagedSuccess"]
-script = ExtResource("3_iout")
-feedback_key = "INTERACTION_FORCE_LOCK_SUCCESS"
-loot_table_id = "chest_iron_normal"
-
 [sub_resource type="Resource" id="OutcomeDamagedFailure"]
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_FAILURE_DAMAGED"
@@ -62,6 +57,11 @@ feedback_key = "INTERACTION_FORCE_LOCK_FAILURE_DAMAGED"
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_FUMBLE_DAMAGED"
 narrative_event_id = "evt.trap_triggered"
+
+[sub_resource type="Resource" id="OutcomeDamagedSuccess"]
+script = ExtResource("3_iout")
+feedback_key = "INTERACTION_FORCE_LOCK_SUCCESS"
+loot_table_id = "chest_iron_normal"
 
 [sub_resource type="Resource" id="InteractionForceDamaged"]
 script = ExtResource("2_idef")
@@ -89,11 +89,6 @@ script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_CRITICAL"
 loot_table_id = "chest_iron_rich"
 
-[sub_resource type="Resource" id="OutcomeBreakingSuccess"]
-script = ExtResource("3_iout")
-feedback_key = "INTERACTION_FORCE_LOCK_SUCCESS"
-loot_table_id = "chest_iron_normal"
-
 [sub_resource type="Resource" id="OutcomeBreakingFailure"]
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_FAILURE_BREAKING"
@@ -102,6 +97,11 @@ feedback_key = "INTERACTION_FORCE_LOCK_FAILURE_BREAKING"
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_FORCE_LOCK_FUMBLE_BREAKING"
 narrative_event_id = "evt.trap_triggered"
+
+[sub_resource type="Resource" id="OutcomeBreakingSuccess"]
+script = ExtResource("3_iout")
+feedback_key = "INTERACTION_FORCE_LOCK_SUCCESS"
+loot_table_id = "chest_iron_normal"
 
 [sub_resource type="Resource" id="InteractionForceBreaking"]
 script = ExtResource("2_idef")
@@ -129,11 +129,6 @@ script = ExtResource("3_iout")
 feedback_key = "INTERACTION_INSPECT_CRITICAL"
 revealed_info_key = "LORE_CHEST_01_INSPECT_FULL"
 
-[sub_resource type="Resource" id="OutcomeInspectSuccess"]
-script = ExtResource("3_iout")
-feedback_key = "INTERACTION_INSPECT_SUCCESS"
-revealed_info_key = "LORE_CHEST_01_INSPECT_BASIC"
-
 [sub_resource type="Resource" id="OutcomeInspectFailure"]
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_INSPECT_FAILURE"
@@ -141,6 +136,11 @@ feedback_key = "INTERACTION_INSPECT_FAILURE"
 [sub_resource type="Resource" id="OutcomeInspectFumble"]
 script = ExtResource("3_iout")
 feedback_key = "INTERACTION_INSPECT_FUMBLE"
+
+[sub_resource type="Resource" id="OutcomeInspectSuccess"]
+script = ExtResource("3_iout")
+feedback_key = "INTERACTION_INSPECT_SUCCESS"
+revealed_info_key = "LORE_CHEST_01_INSPECT_BASIC"
 
 [sub_resource type="Resource" id="InteractionInspect"]
 script = ExtResource("2_idef")

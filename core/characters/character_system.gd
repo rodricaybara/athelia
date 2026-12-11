@@ -344,6 +344,27 @@ func get_all_skill_values(entity_id: String) -> Dictionary:
 	return state.skill_values.duplicate() if state else {}
 
 
+## Spike 27b-2 — Restaura valores guardados sobre los actuales. FUSIONA: los de `values`
+## ganan y lo que no venga se conserva. Ignora (con print) los ids que no estén en el
+## catálogo de Skills, para no crear valores sin instancia. Convierte a int (JSON da floats).
+## No materializa ni toca instancias. Devuelve cuántos valores restauró.
+func restore_skill_values(entity_id: String, values: Dictionary) -> int:
+	var state: CharacterState = get_character_state(entity_id)
+	if state == null:
+		return 0
+
+	var skills_node: Node = get_node_or_null("/root/Skills")
+	var restored: int = 0
+	for key: Variant in values.keys():
+		var skill_id: String = str(key)
+		if skills_node and not skills_node.list_skills().has(skill_id):
+			print("[CharacterSystem] restore_skill_values: '%s' no está en el catálogo — ignorado (%s)" % [skill_id, entity_id])
+			continue
+		state.set_skill_value(skill_id, int(values[key]))
+		restored += 1
+	return restored
+
+
 # ============================================
 # MODIFICADORES
 # ============================================

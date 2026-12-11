@@ -1,14 +1,14 @@
 [gd_scene format=3 uid="uid://b5moq16235vkl"]
 
 [ext_resource type="Script" uid="uid://cunyo5eon83m3" path="res://ui/loadout/loadout_screen.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="2_panel"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
+[ext_resource type="PackedScene" uid="uid://bkjn07uwfc3l0" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="2_panel"]
+[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
 
-[node name="LoadoutScreen" type="CanvasLayer"]
+[node name="LoadoutScreen" type="CanvasLayer" unique_id=1989636651]
 layer = 10
 script = ExtResource("1_script")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1691489270]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
@@ -16,7 +16,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Frame" parent="." instance=ExtResource("2_panel")]
+[node name="Frame" parent="." unique_id=1219704713 instance=ExtResource("2_panel")]
 unique_name_in_owner = true
 anchors_preset = 8
 anchor_left = 0.5
@@ -33,110 +33,110 @@ variant = 2
 padding = 16
 decorative_frame = true
 
-[node name="Root" type="VBoxContainer" parent="Frame"]
+[node name="Root" type="VBoxContainer" parent="Frame" unique_id=615104175]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Header" type="HBoxContainer" parent="Frame/Root"]
+[node name="Header" type="HBoxContainer" parent="Frame/Root" unique_id=1781430008]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="Frame/Root/Header"]
+[node name="TitleLabel" type="Label" parent="Frame/Root/Header" unique_id=1635083971]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Spacer" type="Control" parent="Frame/Root/Header"]
+[node name="Spacer" type="Control" parent="Frame/Root/Header" unique_id=266615870]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="CloseButton" parent="Frame/Root/Header" instance=ExtResource("3_button")]
+[node name="CloseButton" parent="Frame/Root/Header" unique_id=925670360 instance=ExtResource("3_button")]
 unique_name_in_owner = true
 layout_mode = 2
+text = "X"
 variant = 3
 min_square = 32
-text = "X"
 
-[node name="Content" type="HBoxContainer" parent="Frame/Root"]
+[node name="Content" type="HBoxContainer" parent="Frame/Root" unique_id=2002943597]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="SlotsScroll" type="ScrollContainer" parent="Frame/Root/Content"]
+[node name="SlotsScroll" type="ScrollContainer" parent="Frame/Root/Content" unique_id=1380434969]
 layout_mode = 2
 size_flags_horizontal = 3
 horizontal_scroll_mode = 0
 
-[node name="SlotsBox" type="VBoxContainer" parent="Frame/Root/Content/SlotsScroll"]
+[node name="SlotsBox" type="VBoxContainer" parent="Frame/Root/Content/SlotsScroll" unique_id=154487982]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="RightColumn" type="VBoxContainer" parent="Frame/Root/Content"]
+[node name="RightColumn" type="VBoxContainer" parent="Frame/Root/Content" unique_id=1047046063]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="ListHeader" type="Label" parent="Frame/Root/Content/RightColumn"]
+[node name="ListHeader" type="Label" parent="Frame/Root/Content/RightColumn" unique_id=1531293788]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ListMessage" type="Label" parent="Frame/Root/Content/RightColumn"]
+[node name="ListMessage" type="Label" parent="Frame/Root/Content/RightColumn" unique_id=1508174367]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="ListScroll" type="ScrollContainer" parent="Frame/Root/Content/RightColumn"]
+[node name="ListScroll" type="ScrollContainer" parent="Frame/Root/Content/RightColumn" unique_id=170835898]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="ListBox" type="VBoxContainer" parent="Frame/Root/Content/RightColumn/ListScroll"]
+[node name="ListBox" type="VBoxContainer" parent="Frame/Root/Content/RightColumn/ListScroll" unique_id=1485694976]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="DetailPanel" parent="Frame/Root/Content/RightColumn" instance=ExtResource("2_panel")]
+[node name="DetailPanel" parent="Frame/Root/Content/RightColumn" unique_id=1734854458 instance=ExtResource("2_panel")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 132)
 layout_mode = 2
 padding = 12
 
-[node name="DetailBox" type="VBoxContainer" parent="Frame/Root/Content/RightColumn/DetailPanel"]
+[node name="DetailBox" type="VBoxContainer" parent="Frame/Root/Content/RightColumn/DetailPanel" unique_id=1414407853]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="DetailName" type="Label" parent="Frame/Root/Content/RightColumn/DetailPanel/DetailBox"]
+[node name="DetailName" type="Label" parent="Frame/Root/Content/RightColumn/DetailPanel/DetailBox" unique_id=190630861]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="DetailMeta" type="Label" parent="Frame/Root/Content/RightColumn/DetailPanel/DetailBox"]
+[node name="DetailMeta" type="Label" parent="Frame/Root/Content/RightColumn/DetailPanel/DetailBox" unique_id=957056004]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="DetailDesc" type="Label" parent="Frame/Root/Content/RightColumn/DetailPanel/DetailBox"]
+[node name="DetailDesc" type="Label" parent="Frame/Root/Content/RightColumn/DetailPanel/DetailBox" unique_id=1822769878]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 autowrap_mode = 3
 
-[node name="ClearButton" parent="Frame/Root/Content/RightColumn/DetailPanel/DetailBox" instance=ExtResource("3_button")]
+[node name="ClearButton" parent="Frame/Root/Content/RightColumn/DetailPanel/DetailBox" unique_id=195957515 instance=ExtResource("3_button")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
 variant = 1
 
-[node name="FeedbackLabel" type="Label" parent="Frame/Root"]
+[node name="FeedbackLabel" type="Label" parent="Frame/Root" unique_id=1487828901]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 
-[node name="FeedbackTimer" type="Timer" parent="."]
+[node name="FeedbackTimer" type="Timer" parent="." unique_id=128253442]
 unique_name_in_owner = true
 wait_time = 2.5
 one_shot = true

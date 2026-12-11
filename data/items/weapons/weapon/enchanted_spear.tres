@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://pbbdg21fq7xp"]
 
 [ext_resource type="Script" uid="uid://b1aa4t2pb83xl" path="res://core/items/item_definition.gd" id="1_item"]
+[ext_resource type="Script" uid="uid://brpajd07w4urf" path="res://core/items/modifier_definition.gd" id="1_qgfmg"]
 
 [resource]
 script = ExtResource("1_item")
@@ -8,7 +9,6 @@ id = "enchanted_spear"
 name_key = "ITEM_ENCHANTED_SPEAR_NAME"
 description_key = "ITEM_ENCHANTED_SPEAR_DESC"
 weight = 2.5
-base_value = 0
 item_type = "EQUIPMENT"
 stackable = false
 usable = true

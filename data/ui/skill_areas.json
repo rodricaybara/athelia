@@ -81,6 +81,7 @@
 			"name_key": "SKILL_AREA_WEAPONS_MAGIC_NAME",
 			"order": 70,
 			"materialize": false,
+			"known_filter": { "mode": "COMBAT", "hide_subcategories": ["NONE"] },
 			"skills": []
 		}
 	]

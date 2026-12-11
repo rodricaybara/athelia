@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ShopDefinition" format=3]
+[gd_resource type="Resource" script_class="ShopDefinition" format=3 uid="uid://tl5gmgc28pun"]
 
 [ext_resource type="Script" uid="uid://cv8kag3cpospy" path="res://core/economy/shop_definition.gd" id="1_eoqii"]
 

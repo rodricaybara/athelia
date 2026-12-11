@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://681l54voshvr"]
 
-[ext_resource type="PackedScene" path="res://scenes/companions/companion_base.tscn" id="1_mira"]
+[ext_resource type="PackedScene" uid="uid://cpist5h4qc6nn" path="res://scenes/companions/companion_base.tscn" id="1_mira"]
 [ext_resource type="Texture2D" uid="uid://dhls0gsnmd3yi" path="res://data/characters/portrait/mira_sprite_2.png" id="2_gx3mi"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_8qwwj"]
@@ -82,7 +82,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_dk186")
 }],
-"loop": true,
+"loop": 1,
 "name": &"walk_down",
 "speed": 8.0
 }, {
@@ -99,7 +99,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_ctqaw")
 }],
-"loop": true,
+"loop": 1,
 "name": &"walk_left",
 "speed": 8.0
 }, {
@@ -116,7 +116,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_3kw2u")
 }],
-"loop": true,
+"loop": 1,
 "name": &"walk_right",
 "speed": 8.0
 }, {
@@ -133,7 +133,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_2p0w2")
 }],
-"loop": true,
+"loop": 1,
 "name": &"walk_up",
 "speed": 8.0
 }]

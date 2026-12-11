@@ -1,15 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://nsc0458bu0i1"]
 
-[ext_resource type="Script" path="res://ui/inventory/item_detail_panel.gd" id="1_detail"]
-[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="2_button"]
+[ext_resource type="Script" uid="uid://bdyxjc7cdyuo5" path="res://ui/inventory/item_detail_panel.gd" id="1_detail"]
+[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="2_button"]
 
-[node name="ItemDetailPanel" type="PanelContainer"]
+[node name="ItemDetailPanel" type="PanelContainer" unique_id=619751383]
 script = ExtResource("1_detail")
 
-[node name="Root" type="VBoxContainer" parent="."]
+[node name="Root" type="VBoxContainer" parent="." unique_id=111769778]
 layout_mode = 2
 
-[node name="EmptyMessage" type="Label" parent="Root"]
+[node name="EmptyMessage" type="Label" parent="Root" unique_id=1198337744]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
@@ -17,62 +17,62 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Body" type="VBoxContainer" parent="Root"]
+[node name="Body" type="VBoxContainer" parent="Root" unique_id=906121822]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="ItemNameLabel" type="Label" parent="Root/Body"]
+[node name="ItemNameLabel" type="Label" parent="Root/Body" unique_id=1839995130]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="CategoryLabel" type="Label" parent="Root/Body"]
+[node name="CategoryLabel" type="Label" parent="Root/Body" unique_id=148401461]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="HSeparator" type="HSeparator" parent="Root/Body"]
+[node name="HSeparator" type="HSeparator" parent="Root/Body" unique_id=2017515109]
 layout_mode = 2
 
-[node name="InfoScroll" type="ScrollContainer" parent="Root/Body"]
+[node name="InfoScroll" type="ScrollContainer" parent="Root/Body" unique_id=1977382955]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="InfoBox" type="VBoxContainer" parent="Root/Body/InfoScroll"]
+[node name="InfoBox" type="VBoxContainer" parent="Root/Body/InfoScroll" unique_id=272784975]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="ItemDescriptionLabel" type="Label" parent="Root/Body/InfoScroll/InfoBox"]
+[node name="ItemDescriptionLabel" type="Label" parent="Root/Body/InfoScroll/InfoBox" unique_id=1790019470]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="ItemStatsLabel" type="Label" parent="Root/Body/InfoScroll/InfoBox"]
+[node name="ItemStatsLabel" type="Label" parent="Root/Body/InfoScroll/InfoBox" unique_id=124625552]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ModifiersBox" type="VBoxContainer" parent="Root/Body/InfoScroll/InfoBox"]
+[node name="ModifiersBox" type="VBoxContainer" parent="Root/Body/InfoScroll/InfoBox" unique_id=86967255]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="CompareBox" type="VBoxContainer" parent="Root/Body/InfoScroll/InfoBox"]
+[node name="CompareBox" type="VBoxContainer" parent="Root/Body/InfoScroll/InfoBox" unique_id=518473928]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ButtonsRow" type="HBoxContainer" parent="Root/Body"]
+[node name="ButtonsRow" type="HBoxContainer" parent="Root/Body" unique_id=171508852]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="UseButton" parent="Root/Body/ButtonsRow" instance=ExtResource("2_button")]
+[node name="UseButton" parent="Root/Body/ButtonsRow" unique_id=237474559 instance=ExtResource("2_button")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="EquipButton" parent="Root/Body/ButtonsRow" instance=ExtResource("2_button")]
+[node name="EquipButton" parent="Root/Body/ButtonsRow" unique_id=391749884 instance=ExtResource("2_button")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

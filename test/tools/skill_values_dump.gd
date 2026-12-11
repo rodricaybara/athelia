@@ -26,6 +26,7 @@ extends Node
 const DEFAULT_MODE: String = "compare"        # new | new_save | load | compare
 const DEFAULT_LABEL: String = "after_old"    # before | after
 const DEFAULT_SLOT: String = "after_slot"
+const DEFAULT_BUMP: String = ""   # solo new_save: "skill_id:delta" para companion_mira antes de guardar (27b-2)
 const DEFAULT_A: String = "before_load"              # solo compare: p. ej. "before_new"
 const DEFAULT_B: String = "after_old_load"              # solo compare: p. ej. "after_new"
 
@@ -48,6 +49,7 @@ func _ready() -> void:
 				_write_dump(label, mode)
 		"new_save":
 			if await _create_new_character():
+				_apply_bump(str(cfg["bump"]))
 				var saved: bool = SaveManager.save_game(slot)
 				print("[SkillValuesDump] save_game('%s') -> %s" % [slot, str(saved)])
 				_write_dump(label, mode)
@@ -68,7 +70,7 @@ func _ready() -> void:
 
 func _read_config() -> Dictionary:
 	var cfg: Dictionary = {
-		"mode": DEFAULT_MODE, "label": DEFAULT_LABEL, "slot": DEFAULT_SLOT,
+		"mode": DEFAULT_MODE, "label": DEFAULT_LABEL, "slot": DEFAULT_SLOT, "bump": DEFAULT_BUMP,
 		"a": DEFAULT_A, "b": DEFAULT_B,
 	}
 	for arg: String in OS.get_cmdline_user_args():
@@ -90,6 +92,20 @@ func _reset_session() -> void:
 	if EventBus.game_state_changed.is_connected(on_state):
 		EventBus.game_state_changed.disconnect(on_state)
 	SessionReset.apply()
+
+
+## 27b-2: sube (o baja) una habilidad de Mira para probar que la mejora sobrevive al guardado.
+func _apply_bump(spec: String) -> void:
+	if spec.is_empty():
+		return
+	var parts: PackedStringArray = spec.rsplit(":", true, 1)
+	if parts.size() != 2 or not Characters.has_entity("companion_mira"):
+		push_error("[SkillValuesDump] --bump inválido o Mira no registrada: '%s'" % spec)
+		return
+	var before: int = Characters.get_skill_value("companion_mira", parts[0])
+	Characters.modify_skill_value("companion_mira", parts[0], int(parts[1]))
+	print("[SkillValuesDump] bump companion_mira %s: %d -> %d" % [
+		parts[0], before, Characters.get_skill_value("companion_mira", parts[0])])
 
 
 func _create_new_character() -> bool:

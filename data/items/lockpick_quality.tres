@@ -13,6 +13,4 @@ icon = ExtResource("1_pupvc")
 base_value = 25
 item_type = "CONSUMABLE"
 max_stack = 10
-usable = false
 tags = Array[String](["tool", "lockpick", "thievery"])
-modifiers = Array[ExtResource("1_moddef")]([])
