@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://bcswhf3gf8iqy"]
 
 [ext_resource type="Script" uid="uid://cf7hf6bc03qja" path="res://ui/skill_tree/skill_tree_screen.gd" id="1_script"]
-[ext_resource type="PackedScene" uid="uid://bkjn07uwfc3l0" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="2_panel"]
-[ext_resource type="PackedScene" uid="uid://ifjupog7dw02" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
-[ext_resource type="Script" uid="uid://b1dox0neibad" path="res://ui/skill_tree/skill_grid_view.gd" id="4_grid"]
+[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_panel/ui_panel.tscn" id="2_panel"]
+[ext_resource type="PackedScene" path="res://ui/design_system/components/ui_button/ui_button.tscn" id="3_button"]
+[ext_resource type="Script" path="res://ui/skill_tree/skill_grid_view.gd" id="4_grid"]
 
-[node name="SkillTreeScreen" type="CanvasLayer" unique_id=268196991]
+[node name="SkillTreeScreen" type="CanvasLayer"]
 layer = 10
 script = ExtResource("1_script")
 
-[node name="Backdrop" type="ColorRect" parent="." unique_id=1204649366]
+[node name="Backdrop" type="ColorRect" parent="."]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
@@ -17,7 +17,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Frame" parent="." unique_id=732699786 instance=ExtResource("2_panel")]
+[node name="Frame" parent="." instance=ExtResource("2_panel")]
 unique_name_in_owner = true
 anchors_preset = 8
 anchor_left = 0.5
@@ -34,265 +34,61 @@ variant = 2
 padding = 16
 decorative_frame = true
 
-[node name="Root" type="VBoxContainer" parent="Frame" unique_id=1721854600]
+[node name="Root" type="VBoxContainer" parent="Frame"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Header" type="HBoxContainer" parent="Frame/Root" unique_id=136932740]
+[node name="Header" type="HBoxContainer" parent="Frame/Root"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="Frame/Root/Header" unique_id=1368333602]
+[node name="TitleLabel" type="Label" parent="Frame/Root/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="EntityBox" type="HBoxContainer" parent="Frame/Root/Header" unique_id=1699107161]
+[node name="EntityBox" type="HBoxContainer" parent="Frame/Root/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="PrevButton" parent="Frame/Root/Header/EntityBox" unique_id=1120296786 instance=ExtResource("3_button")]
+[node name="PrevButton" parent="Frame/Root/Header/EntityBox" instance=ExtResource("3_button")]
 unique_name_in_owner = true
 layout_mode = 2
-text = "<"
 variant = 1
 btn_size = 0
 min_square = 32
+text = "<"
 
-[node name="EntityLabel" type="Label" parent="Frame/Root/Header/EntityBox" unique_id=1698446431]
+[node name="EntityLabel" type="Label" parent="Frame/Root/Header/EntityBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="NextButton" parent="Frame/Root/Header/EntityBox" unique_id=1441958351 instance=ExtResource("3_button")]
+[node name="NextButton" parent="Frame/Root/Header/EntityBox" instance=ExtResource("3_button")]
 unique_name_in_owner = true
 layout_mode = 2
-text = ">"
 variant = 1
 btn_size = 0
 min_square = 32
+text = ">"
 
-[node name="CompareButton" parent="Frame/Root/Header" unique_id=1767046711 instance=ExtResource("3_button")]
-unique_name_in_owner = true
-layout_mode = 2
-variant = 1
-btn_size = 0
-
-[node name="Spacer" type="Control" parent="Frame/Root/Header" unique_id=377107126]
+[node name="Spacer" type="Control" parent="Frame/Root/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="CloseButton" parent="Frame/Root/Header" unique_id=658436857 instance=ExtResource("3_button")]
+[node name="CloseButton" parent="Frame/Root/Header" instance=ExtResource("3_button")]
 unique_name_in_owner = true
 layout_mode = 2
-text = "X"
 variant = 3
 min_square = 32
+text = "X"
 
-[node name="NavRow" type="HBoxContainer" parent="Frame/Root" unique_id=211822681]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="TabBar" type="HBoxContainer" parent="Frame/Root/NavRow" unique_id=531413010]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="NavSpacer" type="Control" parent="Frame/Root/NavRow" unique_id=372514300]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="FilterBar" type="HBoxContainer" parent="Frame/Root/NavRow" unique_id=1311999829]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Content" type="HBoxContainer" parent="Frame/Root" unique_id=111954929]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 16
-
-[node name="SkillScroll" type="ScrollContainer" parent="Frame/Root/Content" unique_id=1356983409]
+[node name="SkillGrid" type="HBoxContainer" parent="Frame/Root"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-horizontal_scroll_mode = 0
-
-[node name="SkillBox" type="VBoxContainer" parent="Frame/Root/Content/SkillScroll" unique_id=511342904]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="GridPanel" type="VBoxContainer" parent="Frame/Root/Content" unique_id=1226463956]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="SkillGrid" type="HBoxContainer" parent="Frame/Root/Content/GridPanel" unique_id=428946380]
-unique_name_in_owner = true
-layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("4_grid")
-
-[node name="GridDetail" parent="Frame/Root/Content/GridPanel" unique_id=59466122 instance=ExtResource("2_panel")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
-layout_mode = 2
-padding = 8
-
-[node name="GridDetailRow" type="HBoxContainer" parent="Frame/Root/Content/GridPanel/GridDetail" unique_id=1136767730]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="GridDetailIconBox" type="PanelContainer" parent="Frame/Root/Content/GridPanel/GridDetail/GridDetailRow" unique_id=11923620]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(44, 44)
-layout_mode = 2
-size_flags_vertical = 4
-
-[node name="GridDetailIcon" type="TextureRect" parent="Frame/Root/Content/GridPanel/GridDetail/GridDetailRow/GridDetailIconBox" unique_id=1663624778]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="GridDetailInitials" type="Label" parent="Frame/Root/Content/GridPanel/GridDetail/GridDetailRow/GridDetailIconBox" unique_id=696056781]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="GridDetailNameBox" type="VBoxContainer" parent="Frame/Root/Content/GridPanel/GridDetail/GridDetailRow" unique_id=1596332067]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_constants/separation = 0
-
-[node name="GridDetailName" type="Label" parent="Frame/Root/Content/GridPanel/GridDetail/GridDetailRow/GridDetailNameBox" unique_id=1821143236]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="GridDetailTag" type="Label" parent="Frame/Root/Content/GridPanel/GridDetail/GridDetailRow/GridDetailNameBox" unique_id=2127950080]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-
-[node name="GridDetailPct" type="Label" parent="Frame/Root/Content/GridPanel/GridDetail/GridDetailRow" unique_id=534326300]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="GridDetailDesc" type="Label" parent="Frame/Root/Content/GridPanel/GridDetail/GridDetailRow" unique_id=1478297546]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-autowrap_mode = 3
-
-[node name="ComparisonPanel" parent="Frame/Root/Content" unique_id=1692075773 instance=ExtResource("2_panel")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-padding = 12
-
-[node name="ComparisonScroll" type="ScrollContainer" parent="Frame/Root/Content/ComparisonPanel" unique_id=38580613]
-layout_mode = 2
-horizontal_scroll_mode = 0
-
-[node name="ComparisonGrid" type="GridContainer" parent="Frame/Root/Content/ComparisonPanel/ComparisonScroll" unique_id=967925394]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 8
-columns = 2
-
-[node name="DetailPanel" parent="Frame/Root/Content" unique_id=1524980587 instance=ExtResource("2_panel")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 0)
-layout_mode = 2
-padding = 0
-
-[node name="DetailBox" type="VBoxContainer" parent="Frame/Root/Content/DetailPanel" unique_id=1040499835]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="DetailHeader" type="PanelContainer" parent="Frame/Root/Content/DetailPanel/DetailBox" unique_id=1321072421]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="HeaderRow" type="HBoxContainer" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailHeader" unique_id=86172593]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="DetailName" type="Label" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailHeader/HeaderRow" unique_id=1877358088]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text_overrun_behavior = 3
-
-[node name="DetailPct" type="Label" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailHeader/HeaderRow" unique_id=80763472]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="DetailScroll" type="ScrollContainer" parent="Frame/Root/Content/DetailPanel/DetailBox" unique_id=2139560456]
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="DetailMargin" type="MarginContainer" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailScroll" unique_id=513003375]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
-
-[node name="DetailContent" type="VBoxContainer" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailScroll/DetailMargin" unique_id=1848043562]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
-
-[node name="DetailFooter" type="PanelContainer" parent="Frame/Root/Content/DetailPanel/DetailBox" unique_id=859582773]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="FooterBox" type="VBoxContainer" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailFooter" unique_id=1041365128]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="ReasonTitle" type="Label" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailFooter/FooterBox" unique_id=1553259752]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="ReasonHint" type="Label" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailFooter/FooterBox" unique_id=355414400]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="FeedbackLabel" type="Label" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailFooter/FooterBox" unique_id=1652513005]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-autowrap_mode = 3
-
-[node name="TrainButton" parent="Frame/Root/Content/DetailPanel/DetailBox/DetailFooter/FooterBox" unique_id=1073249571 instance=ExtResource("3_button")]
-unique_name_in_owner = true
-layout_mode = 2
-btn_size = 2
-
-[node name="FeedbackTimer" type="Timer" parent="." unique_id=355928365]
-unique_name_in_owner = true
-wait_time = 2.5
-one_shot = true

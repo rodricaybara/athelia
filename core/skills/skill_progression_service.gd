@@ -121,7 +121,7 @@ func notify_skill_outcome(
 	if not instance or not instance.definition.has_progression():
 		return
 
-	if not _is_challenge_valid(instance, context):
+	if not _is_challenge_valid(instance, context, entity_id):
 		print("[SkillProgressionService] %s: challenge too low, no tick" % skill_id)
 		return
 
@@ -167,7 +167,7 @@ func execute_learning_session(session: LearningSession) -> Dictionary:
 
 	# Anti-grinding: source_level actúa como opposed_value
 	var anti_grind_context = { "opposed_value": float(session.source_level) }
-	if not _is_challenge_valid(instance, anti_grind_context):
+	if not _is_challenge_valid(instance, anti_grind_context, session.entity_id):
 		push_warning("[SkillProgressionService] LearningSession: source_level %d too low for '%s'" % [
 			session.source_level, session.skill_id
 		])
@@ -311,7 +311,7 @@ func _attempt_improvement(entity_id: String, skill_id: String, instance: SkillIn
 # ANTI-GRINDING
 # ============================================
 
-func _is_challenge_valid(instance: SkillInstance, context: Dictionary) -> bool:
+func _is_challenge_valid(instance: SkillInstance, context: Dictionary, entity_id: String) -> bool:
 	if context.is_empty():
 		return true
 
@@ -319,8 +319,8 @@ func _is_challenge_valid(instance: SkillInstance, context: Dictionary) -> bool:
 	if opposed_value <= 0.0:
 		return true
 
-	# El reto debe superar el 50% del valor actual de la skill
-	var current = float(_character_system.get_skill_value(PLAYER_ID, instance.definition.id))
+	# El reto debe superar el 50% del valor actual de la skill DE LA ENTIDAD que aprende
+	var current = float(_character_system.get_skill_value(entity_id, instance.definition.id))
 	if current > 0.0 and opposed_value < current * 0.5:
 		return false
 

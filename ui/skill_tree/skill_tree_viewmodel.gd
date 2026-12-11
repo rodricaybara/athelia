@@ -1,43 +1,43 @@
 class_name SkillTreeViewModel
 extends Node
 
-## SkillTreeViewModel - ViewModel para SkillTreeScreen (Spike 21a)
+## SkillTreeViewModel - ViewModel para SkillTreeScreen (Spike 21a; rejilla 27c; detalle 27d)
 ## Patrón MVVM — ver athelia_ui_architecture.md
 ##
 ## RESPONSABILIDAD:
-##   Construir y mantener el estado que SkillTreeScreen necesita para pintar el
-##   árbol de habilidades: entidades, pestañas, filtros, tarjetas, detalle y
-##   resultado del entrenamiento. Entrega CLAVES de localización; la View traduce.
+##   Construir y mantener el estado que SkillTreeScreen necesita: entidades, bloques de la
+##   rejilla, detalle de la habilidad seleccionada y resultado del entrenamiento. Entrega
+##   CLAVES de localización; la View traduce.
 ##
 ## SISTEMAS QUE ACCEDE (solo este ViewModel, nunca la View):
 ##   - Skills           — snapshot y definiciones de skills
 ##   - SkillProgression — sesiones de aprendizaje (entrenar)
 ##   - Party            — companions activos
-##   - Characters       — nombre (name_key) de cada companion
+##   - Characters       — nombre (name_key) y valor de cada habilidad
+##   - SkillRoller      — probabilidades por grado (get_grade_probabilities, sin recalcular)
 ##
 ## SEÑAL ÚNICA hacia la View: changed(reason: String)
 ##
 ## Razones (cada una tiene su caso en SkillTreeScreen._on_vm_changed):
 ##   "opened"         → pintar todo desde cero
 ##   "entity_changed" → cambió el personaje mostrado (selector)
-##   "tab"            → cambió la subcategoría activa
-##   "selection"      → cambió la skill seleccionada
-##   "filter_changed" → cambió el filtro activo
-##   "mode_changed"   → cambió entre individual y comparativa, o la comparativa
-##                      se refrescó por una mejora/desbloqueo externo
-##   "training_done"  → datos refrescados. Si `train_result != null` es el
-##                      resultado de un entrenamiento de esta pantalla; si es
-##                      null, el refresco viene de fuera (mejora o desbloqueo
-##                      por el EventBus)
+##   "selection"      → cambió la habilidad seleccionada
+##   "grid"           → la rejilla cambió de estructura: repintarla entera
+##   "grid_values"    → solo cambiaron valores/bloqueo de celdas: `grid_changed_ids` dice
+##                      cuáles; se actualizan en sitio
+##   "training_done"  → datos refrescados. Si `train_result != null` es el resultado de un
+##                      entrenamiento de esta pantalla; si es null, el refresco viene de fuera
+##                      (mejora o desbloqueo por el EventBus)
 ##   "error"          → `error_message` trae la clave del rechazo
 ##   "closed"         → ocultar pantalla
-##   "view_mode"      → cambió entre rejilla y lista (27c)
-##   "grid"           → la rejilla cambió de estructura: repintarla entera (27c)
-##   "grid_values"    → solo cambiaron valores/bloqueo de celdas: `grid_changed_ids`
-##                      dice cuáles; se actualizan en sitio (27c)
 ##
-## REGLAS NO CAMBIADAS: el core (Skills, SkillProgression, datos) no se toca.
-## "Mejorable" = is_unlocked and has_progression and prereqs_met.
+## DESTELLO (27d): `grid_flash_ids` lista las celdas de la entidad mostrada cuyo valor SUBIÓ.
+## Solo se rellena en un refresco por mejora (propia o de fuera), y solo es válido durante
+## "grid"/"grid_values". Abrir, cambiar de personaje o cambiar de idioma nunca lo rellenan.
+##
+## REGLAS: el core (Skills, SkillProgression, datos) no se toca desde aquí. Entrenar es
+## gratis e ilimitado (sin coste ni límite): crea una LearningSession PRACTICE para la
+## entidad mostrada.
 
 
 # ============================================
@@ -53,13 +53,19 @@ const COMPANION_FALLBACK_KEY: String = "SKILL_TREE_COMPANION_UNKNOWN"
 const TRAINING_SOURCE: String = "PRACTICE"
 const MIN_SOURCE_LEVEL: int = 20
 
-## Orden canónico de pestañas. "NONE" nunca se muestra (comportamiento previo).
-const SUBCATEGORY_ORDER: Array[String] = ["MELEE", "RANGED", "EXPLORATION", "DIALOGUE", "NARRATIVE", "ENEMY"]
 const HIDDEN_SUBCATEGORY: String = "NONE"
 
 const REASON_PREREQS: String = "SKILL_TREE_REASON_PREREQS"
 const REASON_TEACHER: String = "SKILL_TREE_REASON_TEACHER"
 const REASON_NO_PROGRESSION: String = "SKILL_TREE_REASON_NO_PROGRESSION"
+
+## Rejilla: tipos de bloque y claves fijas.
+const BLOCK_AREA: String = "AREA"
+const BLOCK_WEAPONS: String = "WEAPONS"
+const BLOCK_OTHER: String = "OTHER"
+const WEAPONS_AREA_ID: String = "weapons_magic"
+const OTHER_BLOCK_ID: String = "other"
+const OTHER_NAME_KEY: String = "SKILL_TREE_GRID_OTHER"
 
 
 # ============================================
@@ -67,27 +73,6 @@ const REASON_NO_PROGRESSION: String = "SKILL_TREE_REASON_NO_PROGRESSION"
 # ============================================
 
 enum PanelState { HIDDEN, SHOWING }
-
-enum FilterMode {
-	ALL,        ## Todas las skills
-	TRAINABLE,  ## Mejorables ahora
-	UNLOCKED,   ## Desbloqueadas
-	LOCKED,     ## Bloqueadas
-}
-
-## Vista del cuerpo de la pantalla (27c). La lista antigua es provisional hasta la 27d.
-enum ViewMode {
-	GRID,  ## Rejilla de áreas (predeterminada)
-	LIST,  ## Lista antigua (detalle completo, Entrenar, Comparar)
-}
-
-## Rejilla (27c): tipos de bloque y claves fijas.
-const BLOCK_AREA: String = "AREA"
-const BLOCK_WEAPONS: String = "WEAPONS"
-const BLOCK_OTHER: String = "OTHER"
-const WEAPONS_AREA_ID: String = "weapons_magic"
-const OTHER_BLOCK_ID: String = "other"
-const OTHER_NAME_KEY: String = "SKILL_TREE_GRID_OTHER"
 
 
 # ============================================
@@ -99,64 +84,13 @@ class EntityData extends RefCounted:
 	var name_key: String = ""
 
 
-class CostData extends RefCounted:
-	var resource_id: String = ""
-	var amount: int = 0
-
-
-class EffectData extends RefCounted:
-	var type: String = ""
-	var buff_type: String = ""
-	var has_value: bool = false
-	var value: float = 0.0
-	var has_duration: bool = false
-	var duration: float = 0.0
-	var max_targets: int = 1
-
-
-class PrereqData extends RefCounted:
-	var name_key: String = ""
-	var threshold: int = 0
-	var current_value: int = 0
-	var is_met: bool = false
-
-
-class SkillData extends RefCounted:
-	var skill_id: String = ""
-	var name_key: String = ""
-	var description_key: String = ""
-	var subcategory: String = ""
-	var mode: String = ""
-	var tier: int = 1
-	var current_value: int = 0
-	var is_unlocked: bool = false
-	var has_progression: bool = false
-	var prereqs_met: bool = true
-	var is_trainable: bool = false
-	## Clave del motivo por el que no se puede entrenar ("" si se puede).
-	## La clave del texto de ayuda es esta + "_HINT".
-	var block_reason_key: String = ""
-	var target_type: String = ""
-	var range_type: String = ""
-	var base_cooldown: float = 0.0
-	var costs: Array[CostData] = []
-	var effects: Array[EffectData] = []
-	var attribute_ids: Array[String] = []
-	var prereqs: Array[PrereqData] = []
-
-
-class TierGroup extends RefCounted:
-	var tier: int = 1
-	var skills: Array[SkillData] = []
-
-
 class TrainResult extends RefCounted:
 	var improved: bool = false
 	var old_value: int = 0
 	var new_value: int = 0
 
 
-## Celda de la rejilla (27c): una habilidad con su valor. Todo son CLAVES o datos; la View traduce.
+## Celda de la rejilla: una habilidad con su valor. Todo son CLAVES o datos; la View traduce.
 class GridCell extends RefCounted:
 	var skill_id: String = ""
 	var name_key: String = ""
@@ -171,7 +105,7 @@ class GridCell extends RefCounted:
 	var technique: bool = false
 
 
-## Bloque de la rejilla (27c): un área, «Armas y magia» o el último grupo.
+## Bloque de la rejilla: un área, «Armas y magia» o el último grupo.
 class GridBlock extends RefCounted:
 	var block_id: String = ""
 	var name_key: String = ""
@@ -180,21 +114,36 @@ class GridBlock extends RefCounted:
 	var cells: Array[GridCell] = []
 
 
-## Celda de la comparativa: una skill vista desde una entidad.
-class ComparisonCell extends RefCounted:
-	var current_value: int = 0
-	var is_unlocked: bool = false
-	var is_trainable: bool = false
-
-
-## Fila de la comparativa: una skill y su celda por entidad.
-class ComparisonRow extends RefCounted:
+## Detalle de una habilidad (27d). Todo son CLAVES o datos; la View traduce.
+class SkillDetail extends RefCounted:
 	var skill_id: String = ""
 	var name_key: String = ""
-	var subcategory: String = ""
-	var order: int = 0
-	## { entity_id: ComparisonCell } — hay una celda por cada entidad de `entities`.
-	var cells: Dictionary = {}
+	var description_key: String = ""
+	var icon: Texture2D = null
+	## Valor de Characters.get_skill_value() (el mismo de la celda).
+	var value: int = 0
+	var locked: bool = false
+	## Técnica: solo etiqueta y descripción (sin probabilidades ni Entrenar).
+	var technique: bool = false
+	## Probabilidades EXCLUSIVAS por grado, en %, tal cual las da SkillRoller.get_grade_probabilities().
+	## has_odds es false en técnicas y habilidades bloqueadas.
+	var has_odds: bool = false
+	var odds_success: int = 0
+	var odds_special: int = 0
+	var odds_critical: int = 0
+	## Tiradas de D100 de cada grado, como Vector2i(desde, hasta); (0, -1) = ningún valor.
+	## Se obtienen con los umbrales públicos de SkillRoller, en el mismo orden que su tirada.
+	var range_success: Vector2i = Vector2i(0, -1)
+	var range_special: Vector2i = Vector2i(0, -1)
+	var range_critical: Vector2i = Vector2i(0, -1)
+	## Atributos que pesan en la habilidad (peso > 0), del que más pesa al que menos.
+	var attribute_ids: Array[String] = []
+	## false en técnicas (no hay botón Entrenar).
+	var show_train: bool = false
+	var can_train: bool = false
+	## Clave del motivo por el que no se puede entrenar ("" si se puede o es técnica).
+	## La clave del texto de ayuda es esta + "_HINT".
+	var reason_key: String = ""
 
 
 # ============================================
@@ -209,23 +158,12 @@ signal changed(reason: String)
 # ============================================
 
 var state: PanelState = PanelState.HIDDEN
-var comparison_mode: bool = false
 
 var selected_entity_id: String = ""
 var selected_entity_name_key: String = PLAYER_NAME_KEY
 
 ## Jugador + companions activos (selector).
 var entities: Array[EntityData] = []
-
-var active_subcategory: String = ""
-var available_subcategories: Array[String] = []
-var active_filter: FilterMode = FilterMode.ALL
-
-## Skills de la subcategoría activa, con el filtro aplicado, agrupadas por nivel.
-var tier_groups: Array[TierGroup] = []
-
-## Skill seleccionada (null si ninguna).
-var selected_skill: SkillData = null
 
 ## Resultado del último entrenamiento hecho desde esta pantalla (null si el
 ## refresco no viene de un entrenamiento).
@@ -234,33 +172,29 @@ var train_result: TrainResult = null
 ## Clave del último rechazo (válida solo durante "error").
 var error_message: String = ""
 
-## Datos de la comparativa: una fila por skill desbloqueada en al menos una
-## entidad, ordenadas por pestaña canónica y, dentro de ella, por aparición.
-var comparison_data: Array[ComparisonRow] = []
-
-## Vista activa (27c). open() siempre entra en la rejilla.
-var view_mode: ViewMode = ViewMode.GRID
-
-## Rejilla (27c): bloques de la entidad mostrada, en el orden de pantalla.
+## Rejilla: bloques de la entidad mostrada, en el orden de pantalla.
 var grid_blocks: Array[GridBlock] = []
 
-## Skill seleccionada en la rejilla ("" si ninguna). Puede no estar en el snapshot de la
-## entidad (una general que no tiene): el detalle sale de la celda, no de `selected_skill`.
+## Habilidad seleccionada ("" si ninguna). Puede no estar en el snapshot de la entidad (una
+## general que no tiene): el detalle sale de la celda y de la definición.
 var selected_grid_id: String = ""
 
 ## Ids de las celdas que cambiaron (válido solo durante "grid_values").
 var grid_changed_ids: Array[String] = []
+
+## Ids de las celdas de la entidad mostrada cuyo valor subió (válido solo durante "grid"/"grid_values").
+var grid_flash_ids: Array[String] = []
 
 
 # ============================================
 # ESTADO INTERNO
 # ============================================
 
-## Snapshot raw por entidad: { entity_id: Array de Dictionary }
-var _raw_snapshots: Dictionary = {}
+## Snapshot raw de la entidad mostrada: Array de Dictionary.
+var _snapshot: Array = []
 
-## Skills de la entidad seleccionada, con tier y estado calculados.
-var _all_skills: Array[SkillData] = []
+## Entidad a la que pertenece `grid_blocks` (para no comparar valores de personajes distintos).
+var _grid_entity_id: String = ""
 
 ## true mientras request_train_selected_skill() está ejecutando: el core emite
 ## skill_improved dentro, y ya refrescamos nosotros al terminar.
@@ -286,10 +220,10 @@ func _ready() -> void:
 
 func open(initial_entity_id: String = PLAYER_ID) -> void:
 	_load_entities()
-	comparison_mode = false
-	view_mode = ViewMode.GRID
 	selected_grid_id = ""
-	_raw_snapshots.clear()
+	# Sin rejilla previa: abrir nunca compara con una sesión anterior (no hay destello).
+	grid_blocks = []
+	_grid_entity_id = ""
 	var start_id: String = initial_entity_id
 	if _find_entity(start_id) == null:
 		start_id = PLAYER_ID
@@ -300,7 +234,6 @@ func open(initial_entity_id: String = PLAYER_ID) -> void:
 
 func request_close() -> void:
 	state = PanelState.HIDDEN
-	selected_skill = null
 	changed.emit("closed")
 
 
@@ -325,61 +258,14 @@ func request_step_entity(step: int) -> void:
 	request_select_entity(entities[next_index].entity_id)
 
 
-func request_select_subcategory(subcategory: String) -> void:
-	if subcategory == active_subcategory:
-		return
-	active_subcategory = subcategory
-	selected_skill = null
-	train_result = null
-	_rebuild_groups()
-	changed.emit("tab")
-
-
-## Selecciona una skill (también las bloqueadas: el detalle explica el motivo).
-func request_select_skill(skill_id: String) -> void:
-	var skill: SkillData = _find_skill(skill_id)
-	if skill == null:
-		return
-	selected_skill = skill
-	selected_grid_id = skill_id
-	train_result = null
-	changed.emit("selection")
-
-
-func request_set_filter(filter: FilterMode) -> void:
-	if filter == active_filter:
-		return
-	active_filter = filter
-	_rebuild_groups()
-	changed.emit("filter_changed")
-
-
-## Selecciona una celda de la rejilla (también al 0 % o bloqueada). Si la entidad tiene
-## la skill en su snapshot, la lista antigua comparte la selección.
+## Selecciona una celda de la rejilla (también al 0 % o bloqueada). Si ya es la seleccionada
+## no hace nada (no hay nada que repintar).
 func request_select_grid_skill(skill_id: String) -> void:
-	if grid_cell(skill_id) == null:
+	if grid_cell(skill_id) == null or skill_id == selected_grid_id:
 		return
 	selected_grid_id = skill_id
-	selected_skill = _find_skill(skill_id)
 	train_result = null
 	changed.emit("selection")
-
-
-## Cambia entre la rejilla y la lista antigua (conmutador provisional hasta la 27d).
-func request_set_view_mode(mode: ViewMode) -> void:
-	if mode == view_mode:
-		return
-	view_mode = mode
-	if view_mode == ViewMode.GRID:
-		comparison_mode = false
-	else:
-		# La lista abre en la pestaña de la habilidad seleccionada, si tiene.
-		selected_skill = _find_skill(selected_grid_id) if selected_grid_id != "" else selected_skill
-		if selected_skill != null and selected_skill.subcategory in available_subcategories \
-				and selected_skill.subcategory != active_subcategory:
-			active_subcategory = selected_skill.subcategory
-			_rebuild_groups()
-	changed.emit("view_mode")
 
 
 ## Celda de la rejilla por id (null si la rejilla mostrada no la tiene).
@@ -391,28 +277,96 @@ func grid_cell(skill_id: String) -> GridCell:
 	return null
 
 
-func request_toggle_comparison_mode() -> void:
-	# Comparar solo existe en la lista antigua.
-	if view_mode != ViewMode.LIST:
-		return
-	comparison_mode = not comparison_mode
-	if comparison_mode:
-		_build_comparison_data()
-	changed.emit("mode_changed")
+## Detalle de la habilidad seleccionada (null si no hay selección).
+func selected_detail() -> SkillDetail:
+	return detail_for(selected_grid_id)
 
 
-## Entrena la skill seleccionada. Emite "training_done" (con train_result) o
-## "error" (con error_message). No devuelve nada: la View solo reacciona a changed.
+## Detalle de una habilidad de la rejilla mostrada (null si la rejilla no la tiene).
+## Los valores salen de la celda (Characters); las probabilidades, de SkillRoller.
+func detail_for(skill_id: String) -> SkillDetail:
+	var cell: GridCell = grid_cell(skill_id)
+	if cell == null:
+		return null
+	var definition: SkillDefinition = Skills.get_skill_definition(skill_id)
+	if definition == null:
+		return null
+
+	var detail := SkillDetail.new()
+	detail.skill_id = cell.skill_id
+	detail.name_key = cell.name_key
+	detail.description_key = cell.description_key
+	detail.icon = cell.icon
+	detail.value = cell.value
+	detail.locked = cell.locked
+	detail.technique = cell.technique
+	detail.attribute_ids = _attribute_ids_by_weight(definition)
+
+	detail.has_odds = not cell.locked and not cell.technique
+	if detail.has_odds:
+		var odds: Dictionary = SkillRoller.get_grade_probabilities(cell.value)
+		detail.odds_success = roundi(float(odds[SkillRoller.RollResult.SUCCESS]) * 100.0)
+		detail.odds_special = roundi(float(odds[SkillRoller.RollResult.SPECIAL]) * 100.0)
+		detail.odds_critical = roundi(float(odds[SkillRoller.RollResult.CRITICAL]) * 100.0)
+		var ranges: Dictionary = _grade_ranges(cell.value)
+		detail.range_success = ranges[SkillRoller.RollResult.SUCCESS]
+		detail.range_special = ranges[SkillRoller.RollResult.SPECIAL]
+		detail.range_critical = ranges[SkillRoller.RollResult.CRITICAL]
+
+	var raw: Dictionary = _find_in_snapshot(_snapshot, skill_id)
+	var has_instance: bool = not raw.is_empty()
+	var is_unlocked: bool = has_instance and bool(raw.get("is_unlocked", false))
+	var has_progression: bool = bool(raw.get("has_progression", definition.has_progression()))
+	var prereqs_met: bool = bool(raw.get("prereqs_met", true))
+
+	detail.show_train = not cell.technique
+	detail.can_train = detail.show_train and is_unlocked and has_progression and prereqs_met
+	detail.reason_key = _reason_key(detail, has_instance, is_unlocked, prereqs_met)
+	return detail
+
+
+## Tiradas (1-100) que dan cada grado con este valor, clasificadas igual que
+## SkillRoller._determine_result() pero con sus umbrales públicos (no hay fórmula nueva).
+## Devuelve { RollResult: Vector2i(desde, hasta) }; (0, -1) si el grado no tiene tiradas.
+static func _grade_ranges(skill_value: int) -> Dictionary:
+	var value: int = clampi(skill_value, 0, 100)
+	var critical_max: int = SkillRoller.get_critical_threshold(value)
+	var special_max: int = SkillRoller.get_special_threshold(value)
+	var ranges: Dictionary = {
+		SkillRoller.RollResult.CRITICAL: Vector2i(0, -1),
+		SkillRoller.RollResult.SPECIAL: Vector2i(0, -1),
+		SkillRoller.RollResult.SUCCESS: Vector2i(0, -1),
+	}
+	for roll: int in range(1, SkillRoller.FUMBLE_THRESHOLD):
+		var grade: int = -1
+		if roll <= critical_max:
+			grade = SkillRoller.RollResult.CRITICAL
+		elif roll <= special_max:
+			grade = SkillRoller.RollResult.SPECIAL
+		elif roll <= value:
+			grade = SkillRoller.RollResult.SUCCESS
+		if grade < 0:
+			continue
+		var current: Vector2i = ranges[grade]
+		ranges[grade] = Vector2i(roll, roll) if current.y < current.x else Vector2i(current.x, roll)
+	return ranges
+
+
+## Entrena la habilidad seleccionada de la entidad mostrada (gratis e ilimitado; funciona al
+## 0 %). Emite "training_done" (con train_result) o "error" (con error_message). No devuelve
+## nada: la View solo reacciona a changed.
 func request_train_selected_skill() -> void:
-	if selected_skill == null:
+	var detail: SkillDetail = selected_detail()
+	if detail == null:
 		_fail("SKILL_TREE_ERROR_NO_SKILL_SELECTED")
 		return
-	if not selected_skill.is_trainable:
-		_fail(_error_for_block_reason(selected_skill))
+	if not detail.can_train:
+		var no_progression: bool = detail.technique or detail.reason_key == REASON_NO_PROGRESSION
+		_fail("SKILL_TREE_ERROR_NO_PROGRESSION" if no_progression else "SKILL_TREE_ERROR_SKILL_LOCKED")
 		return
 
-	var skill_id: String = selected_skill.skill_id
-	var source_level: int = maxi(selected_skill.current_value, MIN_SOURCE_LEVEL)
+	var skill_id: String = detail.skill_id
+	var source_level: int = maxi(detail.value, MIN_SOURCE_LEVEL)
 	var session: LearningSession = LearningSession.create(
 		selected_entity_id, skill_id, source_level, TRAINING_SOURCE)
 
@@ -425,10 +379,9 @@ func request_train_selected_skill() -> void:
 		"improved", "roll_failed":
 			var outcome := TrainResult.new()
 			outcome.improved = reason == "improved"
-			outcome.old_value = int(result.get("old_value", selected_skill.current_value))
-			outcome.new_value = int(result.get("new_value", selected_skill.current_value))
-			_refresh_selected_entity()
-			selected_skill = _find_skill(skill_id)
+			outcome.old_value = int(result.get("old_value", detail.value))
+			outcome.new_value = int(result.get("new_value", detail.value))
+			_refresh_selected_entity(true)
 			train_result = outcome
 			_emit_grid_update()
 			changed.emit("training_done")
@@ -480,203 +433,55 @@ func _select_entity(entity_id: String) -> void:
 	selected_entity_id = entity_id
 	var entity: EntityData = _find_entity(entity_id)
 	selected_entity_name_key = entity.name_key if entity != null else PLAYER_NAME_KEY
-	selected_skill = null
 	selected_grid_id = ""
 	train_result = null
 	_refresh_selected_entity()
 
 
 # ============================================
-# LÓGICA INTERNA — skills
+# LÓGICA INTERNA — detalle
 # ============================================
 
-func _refresh_snapshot(entity_id: String) -> void:
-	_raw_snapshots[entity_id] = Skills.get_entity_skill_snapshot(entity_id)
-
-
-## Recarga el snapshot de la entidad mostrada y reconstruye sus skills,
-## pestañas y grupos. Mantiene la selección si la skill sigue existiendo.
-func _refresh_selected_entity() -> void:
-	_refresh_snapshot(selected_entity_id)
-	var raw: Array = _raw_snapshots.get(selected_entity_id, []) as Array
-
-	_all_skills.clear()
-	for entry in raw:
-		_all_skills.append(_build_skill_data(entry as Dictionary, raw))
-
+## Recarga el snapshot de la entidad mostrada y reconstruye sus bloques. `track_flash` solo
+## se pide en un refresco por mejora: abrir o cambiar de personaje nunca destellan.
+func _refresh_selected_entity(track_flash: bool = false) -> void:
+	_snapshot = Skills.get_entity_skill_snapshot(selected_entity_id)
 	var previous_blocks: Array[GridBlock] = grid_blocks
+	var same_entity: bool = _grid_entity_id == selected_entity_id
 	grid_blocks = _build_grid_blocks()
-	_pending_grid_diff = _diff_grid(previous_blocks, grid_blocks)
-
-	_update_available_subcategories()
-	if not active_subcategory in available_subcategories:
-		active_subcategory = available_subcategories[0] if not available_subcategories.is_empty() else ""
-	_rebuild_groups()
-
-	if selected_skill != null:
-		selected_skill = _find_skill(selected_skill.skill_id)
-
-
-func _build_skill_data(raw_skill: Dictionary, snapshot: Array) -> SkillData:
-	var skill := SkillData.new()
-	skill.skill_id = raw_skill.get("skill_id", "") as String
-	skill.name_key = raw_skill.get("name_key", skill.skill_id) as String
-	skill.description_key = raw_skill.get("description_key", "") as String
-	skill.subcategory = raw_skill.get("subcategory", HIDDEN_SUBCATEGORY) as String
-	skill.mode = raw_skill.get("mode", "") as String
-	skill.tier = _compute_tier(raw_skill, snapshot)
-	skill.current_value = int(raw_skill.get("current_value", 0))
-	skill.is_unlocked = raw_skill.get("is_unlocked", false) as bool
-	skill.has_progression = raw_skill.get("has_progression", false) as bool
-	skill.prereqs_met = raw_skill.get("prereqs_met", true) as bool
-	skill.target_type = raw_skill.get("target_type", "") as String
-	skill.range_type = raw_skill.get("range_type", "") as String
-	skill.base_cooldown = float(raw_skill.get("base_cooldown", 0.0))
-
-	var costs: Dictionary = raw_skill.get("costs", {}) as Dictionary
-	for key in costs.keys():
-		var cost := CostData.new()
-		cost.resource_id = key as String
-		cost.amount = int(costs[key])
-		skill.costs.append(cost)
-
-	for raw_effect in raw_skill.get("effects", []) as Array:
-		skill.effects.append(_build_effect_data(raw_effect as Dictionary))
-
-	var weights: Dictionary = raw_skill.get("attribute_weights", {}) as Dictionary
-	for key in weights.keys():
-		skill.attribute_ids.append(key as String)
-
-	var missing: Array = raw_skill.get("missing_prereqs", []) as Array
-	var requirements: Dictionary = raw_skill.get("prerequisite_requirements", {}) as Dictionary
-	for key in requirements.keys():
-		var prereq_id: String = key as String
-		var prereq := PrereqData.new()
-		prereq.name_key = _skill_name_key(prereq_id)
-		prereq.threshold = int(requirements[key])
-		prereq.current_value = int(_find_in_snapshot(snapshot, prereq_id).get("current_value", 0))
-		prereq.is_met = not prereq_id in missing
-		skill.prereqs.append(prereq)
-
-	_evaluate_trainability(skill)
-	return skill
-
-
-func _build_effect_data(raw_effect: Dictionary) -> EffectData:
-	var effect := EffectData.new()
-	effect.type = raw_effect.get("type", "") as String
-	effect.buff_type = raw_effect.get("buff_type", "") as String
-	effect.has_value = raw_effect.has("value")
-	effect.value = float(raw_effect.get("value", 0.0))
-	effect.has_duration = raw_effect.has("duration")
-	effect.duration = float(raw_effect.get("duration", 0.0))
-	effect.max_targets = int(raw_effect.get("max_targets", 1))
-	return effect
+	_grid_entity_id = selected_entity_id
+	_pending_grid_diff = _diff_grid(previous_blocks, grid_blocks, track_flash and same_entity)
 
 
 ## Una sola definición de "mejorable" y el motivo, por orden de prioridad:
 ##   1. requisitos pendientes
-##   2. bloqueada con requisitos cumplidos → hay que aprenderla de alguien
+##   2. bloqueada (o que la entidad no tiene) → hay que aprenderla de alguien
 ##   3. desbloqueada pero sin progresión
-func _evaluate_trainability(skill: SkillData) -> void:
-	skill.is_trainable = skill.is_unlocked and skill.has_progression and skill.prereqs_met
-	skill.block_reason_key = ""
-	if skill.is_trainable:
-		return
-	if not skill.prereqs_met:
-		skill.block_reason_key = REASON_PREREQS
-	elif not skill.is_unlocked:
-		skill.block_reason_key = REASON_TEACHER
-	else:
-		skill.block_reason_key = REASON_NO_PROGRESSION
+## Las técnicas no tienen motivo: no llevan botón Entrenar.
+func _reason_key(detail: SkillDetail, has_instance: bool, is_unlocked: bool, prereqs_met: bool) -> String:
+	if detail.technique or detail.can_train:
+		return ""
+	if has_instance and not prereqs_met:
+		return REASON_PREREQS
+	if not is_unlocked:
+		return REASON_TEACHER
+	return REASON_NO_PROGRESSION
 
 
-func _error_for_block_reason(skill: SkillData) -> String:
-	if not skill.is_unlocked:
-		return "SKILL_TREE_ERROR_SKILL_LOCKED"
-	if not skill.has_progression:
-		return "SKILL_TREE_ERROR_NO_PROGRESSION"
-	return "SKILL_TREE_ERROR_SKILL_LOCKED"
-
-
-func _skill_name_key(skill_id: String) -> String:
-	var definition: Variant = Skills.get_skill_definition(skill_id)
-	if definition == null:
-		return skill_id
-	var name_key: String = definition.name_key as String
-	return name_key if name_key != "" else skill_id
-
-
-func _update_available_subcategories() -> void:
-	available_subcategories.clear()
-	var present: Dictionary = {}
-	for skill in _all_skills:
-		present[skill.subcategory] = true
-
-	for sub in SUBCATEGORY_ORDER:
-		if present.has(sub):
-			available_subcategories.append(sub)
-	for sub in present.keys():
-		var sub_id: String = sub as String
-		if sub_id != HIDDEN_SUBCATEGORY and not sub_id in available_subcategories:
-			available_subcategories.append(sub_id)
-
-
-## Agrupa las skills de la subcategoría activa por nivel, aplicando el filtro.
-func _rebuild_groups() -> void:
-	tier_groups.clear()
-	var by_tier: Dictionary = {}
-	for skill in _all_skills:
-		if skill.subcategory != active_subcategory or not _passes_filter(skill):
-			continue
-		if not by_tier.has(skill.tier):
-			var group := TierGroup.new()
-			group.tier = skill.tier
-			by_tier[skill.tier] = group
-		(by_tier[skill.tier] as TierGroup).skills.append(skill)
-
-	var tiers: Array = by_tier.keys()
-	tiers.sort()
-	for tier in tiers:
-		tier_groups.append(by_tier[tier] as TierGroup)
-
-
-func _passes_filter(skill: SkillData) -> bool:
-	match active_filter:
-		FilterMode.TRAINABLE:
-			return skill.is_trainable
-		FilterMode.UNLOCKED:
-			return skill.is_unlocked
-		FilterMode.LOCKED:
-			return not skill.is_unlocked
-	return true
-
-
-## Tier 1 = sin prerrequisitos. Tier N = max(tier de cada prerrequisito) + 1.
-## Límite de recursión: 10 niveles (evita ciclos en datos corruptos).
-func _compute_tier(skill_data: Dictionary, snapshot: Array, depth: int = 0) -> int:
-	if depth > 10:
-		push_warning("[SkillTreeViewModel] _compute_tier: max depth reached for '%s'" % skill_data.get("skill_id", "?"))
-		return 1
-
-	var prereq_ids: Array = (skill_data.get("prerequisite_requirements", {}) as Dictionary).keys()
-	if prereq_ids.is_empty():
-		return 1
-
-	var max_prereq_tier: int = 0
-	for prereq_id in prereq_ids:
-		var prereq_data: Dictionary = _find_in_snapshot(snapshot, prereq_id as String)
-		if prereq_data.is_empty():
-			continue
-		max_prereq_tier = maxi(max_prereq_tier, _compute_tier(prereq_data, snapshot, depth + 1))
-	return max_prereq_tier + 1
-
-
-func _find_skill(skill_id: String) -> SkillData:
-	for skill in _all_skills:
-		if skill.skill_id == skill_id:
-			return skill
-	return null
+## Ids de atributo con peso > 0, del que más pesa al que menos (desempate por id).
+func _attribute_ids_by_weight(definition: SkillDefinition) -> Array[String]:
+	var weights: Dictionary = definition.attribute_weights
+	var ids: Array[String] = []
+	for key: Variant in weights.keys():
+		if float(weights[key]) > 0.0:
+			ids.append(str(key))
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		var weight_a: float = float(weights[a])
+		var weight_b: float = float(weights[b])
+		if is_equal_approx(weight_a, weight_b):
+			return a < b
+		return weight_a > weight_b)
+	return ids
 
 
 func _find_in_snapshot(snapshot: Array, skill_id: String) -> Dictionary:
@@ -693,80 +498,7 @@ func _fail(message_key: String) -> void:
 
 
 # ============================================
-# COMPARATIVA
-# ============================================
-
-func _build_comparison_data() -> void:
-	comparison_data.clear()
-	for entity in entities:
-		if not _raw_snapshots.has(entity.entity_id):
-			_refresh_snapshot(entity.entity_id)
-
-	# Una fila por skill vista en cualquier entidad; cada una con su celda.
-	var rows: Dictionary = {}
-	for entity in entities:
-		for entry in _raw_snapshots.get(entity.entity_id, []) as Array:
-			var raw_skill: Dictionary = entry as Dictionary
-			var skill_id: String = raw_skill.get("skill_id", "") as String
-			if skill_id.is_empty():
-				continue
-			# Igual que las pestañas: las NONE (generales de la 27b) no se comparan en la lista.
-			if (raw_skill.get("subcategory", HIDDEN_SUBCATEGORY) as String) == HIDDEN_SUBCATEGORY:
-				continue
-			var row: ComparisonRow = rows.get(skill_id) as ComparisonRow
-			if row == null:
-				row = ComparisonRow.new()
-				row.skill_id = skill_id
-				row.name_key = raw_skill.get("name_key", skill_id) as String
-				row.subcategory = raw_skill.get("subcategory", HIDDEN_SUBCATEGORY) as String
-				row.order = rows.size()
-				rows[skill_id] = row
-			row.cells[entity.entity_id] = _build_comparison_cell(raw_skill)
-
-	for row_value in rows.values():
-		var row: ComparisonRow = row_value as ComparisonRow
-		if not _is_unlocked_by_anyone(row):
-			continue
-		for entity in entities:
-			if not row.cells.has(entity.entity_id):
-				row.cells[entity.entity_id] = ComparisonCell.new()
-		comparison_data.append(row)
-
-	comparison_data.sort_custom(func(a: ComparisonRow, b: ComparisonRow) -> bool:
-		var rank_a: int = _subcategory_rank(a.subcategory)
-		var rank_b: int = _subcategory_rank(b.subcategory)
-		if rank_a != rank_b:
-			return rank_a < rank_b
-		return a.order < b.order)
-
-
-func _build_comparison_cell(raw_skill: Dictionary) -> ComparisonCell:
-	var cell := ComparisonCell.new()
-	cell.is_unlocked = raw_skill.get("is_unlocked", false) as bool
-	cell.current_value = int(raw_skill.get("current_value", 0))
-	cell.is_trainable = cell.is_unlocked \
-		and (raw_skill.get("has_progression", false) as bool) \
-		and (raw_skill.get("prereqs_met", false) as bool)
-	return cell
-
-
-func _is_unlocked_by_anyone(row: ComparisonRow) -> bool:
-	for cell_value in row.cells.values():
-		if (cell_value as ComparisonCell).is_unlocked:
-			return true
-	return false
-
-
-## Posición de la pestaña en el orden canónico; "NONE" y desconocidas al final.
-func _subcategory_rank(subcategory: String) -> int:
-	var index: int = SUBCATEGORY_ORDER.find(subcategory)
-	if index >= 0:
-		return index
-	return SUBCATEGORY_ORDER.size() + (1 if subcategory == HIDDEN_SUBCATEGORY else 0)
-
-
-# ============================================
-# REJILLA (27c)
+# REJILLA
 # ============================================
 
 ## Bloques de la entidad mostrada, en el orden del JSON de áreas:
@@ -779,7 +511,7 @@ func _subcategory_rank(subcategory: String) -> int:
 func _build_grid_blocks() -> Array[GridBlock]:
 	var blocks: Array[GridBlock] = []
 	var cited: Dictionary = {}
-	var snapshot: Array = _raw_snapshots.get(selected_entity_id, []) as Array
+	var snapshot: Array = _snapshot
 	var weapons_block: GridBlock = null
 	var weapons_filter: Dictionary = {}
 
@@ -897,11 +629,11 @@ func _grid_icon(skill_id: String, icon_path: String, is_weapon: bool) -> Texture
 
 
 ## "grid" si cambió la lista de bloques/celdas; "values" (y rellena grid_changed_ids) si solo
-## cambiaron valores o bloqueos; "" si nada cambió.
-func _diff_grid(previous: Array[GridBlock], current: Array[GridBlock]) -> String:
+## cambiaron valores o bloqueos; "" si nada cambió. Con `track_flash`, grid_flash_ids recibe las
+## celdas presentes antes y después cuyo valor subió.
+func _diff_grid(previous: Array[GridBlock], current: Array[GridBlock], track_flash: bool) -> String:
 	grid_changed_ids.clear()
-	if _grid_signature(previous) != _grid_signature(current):
-		return "grid"
+	grid_flash_ids.clear()
 	var previous_cells: Dictionary = {}
 	for block in previous:
 		for cell in block.cells:
@@ -911,6 +643,10 @@ func _diff_grid(previous: Array[GridBlock], current: Array[GridBlock]) -> String
 			var old_cell: GridCell = previous_cells.get(cell.skill_id) as GridCell
 			if old_cell == null or old_cell.value != cell.value or old_cell.locked != cell.locked:
 				grid_changed_ids.append(cell.skill_id)
+			if track_flash and old_cell != null and cell.value > old_cell.value:
+				grid_flash_ids.append(cell.skill_id)
+	if _grid_signature(previous) != _grid_signature(current):
+		return "grid"
 	return "values" if not grid_changed_ids.is_empty() else ""
 
 
@@ -924,7 +660,8 @@ func _grid_signature(blocks: Array[GridBlock]) -> String:
 	return "|".join(parts)
 
 
-## Emite lo que dejó pendiente el último _refresh_selected_entity().
+## Emite lo que dejó pendiente el último _refresh_selected_entity(). Los ids del destello solo
+## valen durante la emisión: se vacían al terminar.
 func _emit_grid_update() -> void:
 	var pending: String = _pending_grid_diff
 	_pending_grid_diff = ""
@@ -933,6 +670,7 @@ func _emit_grid_update() -> void:
 			changed.emit("grid")
 		"values":
 			changed.emit("grid_values")
+	grid_flash_ids.clear()
 
 
 # ============================================
@@ -951,23 +689,11 @@ func _on_skill_unlocked(entity_id: String, _skill_id: String) -> void:
 	_refresh_after_external_change(entity_id)
 
 
-## Mejora o desbloqueo que llega de fuera (no de esta pantalla). Solo se
-## reconstruye lo de la entidad mostrada; el resto solo refresca su snapshot
-## si la comparativa lo está usando.
+## Mejora o desbloqueo que llega de fuera (no de esta pantalla). Solo importa la entidad mostrada.
 func _refresh_after_external_change(entity_id: String) -> void:
-	if entity_id == selected_entity_id:
-		_refresh_selected_entity()
-	elif _raw_snapshots.has(entity_id):
-		_refresh_snapshot(entity_id)
-	else:
+	if entity_id != selected_entity_id:
 		return
-
-	if entity_id == selected_entity_id:
-		_emit_grid_update()
-
-	if comparison_mode:
-		_build_comparison_data()
-		changed.emit("mode_changed")
-	if entity_id == selected_entity_id:
-		train_result = null
-		changed.emit("training_done")
+	_refresh_selected_entity(true)
+	_emit_grid_update()
+	train_result = null
+	changed.emit("training_done")

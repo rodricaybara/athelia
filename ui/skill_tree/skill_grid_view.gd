@@ -10,6 +10,8 @@ extends HBoxContainer
 ## primera fila algo más alta); a la derecha una columna con «Armas y magia» y, debajo,
 ## «Otras habilidades» (solo si hay). Cada bloque lleva su ScrollContainer como red de
 ## seguridad (número variable de iconos) y sus celdas fluyen en un HFlowContainer.
+## 27d: bajo los bloques laterales cabe un pie (set_side_footer) donde la View coloca la
+## tarjeta de detalle; build() no lo destruye y lo mantiene siempre al final.
 ##
 ## Contrato:
 ##   - Pasivo: no accede a autoloads ni al ViewModel. La View le da diccionarios con TEXTOS
@@ -23,6 +25,7 @@ extends HBoxContainer
 ##     enfocables (entre iconos y entre bloques); los ScrollContainer siguen al foco.
 ##   - Se reconstruye entera con build() (abrir, cambiar de entidad o de conjunto de
 ##     celdas, cambio de idioma); update_cell() actualiza una celda en sitio.
+##   - flash_cells() hace destellar las celdas indicadas (27d); no cambia ningún dato.
 
 
 signal skill_pressed(skill_id: String)
@@ -40,6 +43,8 @@ const AREAS_STRETCH: float = 3.0
 const SIDE_STRETCH: float = 1.05
 ## «Otras habilidades» ocupa menos alto que «Armas y magia» en la columna lateral.
 const OTHER_BLOCK_STRETCH: float = 0.45
+## El pie lateral (detalle) ocupa más alto que «Armas y magia» (27d).
+const SIDE_FOOTER_STRETCH: float = 2.0
 
 var _icon_px: int = 40
 var _pct_font: int = UITokens.FONT_SIZE_SM
@@ -47,6 +52,7 @@ var _initials_font: int = UITokens.FONT_SIZE_MD
 
 var _areas_box: VBoxContainer = null
 var _side_box: VBoxContainer = null
+var _side_footer: Control = null
 var _cells: Dictionary = {}          ## { skill_id: SkillIconCell }
 var _order: Array[String] = []       ## ids en orden visual de construcción
 var _selected_id: String = ""
@@ -105,8 +111,27 @@ func build(blocks: Array[Dictionary]) -> void:
 	for block: Dictionary in side:
 		var ratio: float = OTHER_BLOCK_STRETCH if str(block.get("kind", "")) == KIND_OTHER else 1.0
 		_side_box.add_child(_make_block(block, ratio))
+	if _side_footer != null:
+		_side_box.move_child(_side_footer, -1)
 
 	_select_in_cells()
+
+
+## Coloca `footer` al final de la columna lateral (una sola vez; el componente no lo libera).
+func set_side_footer(footer: Control) -> void:
+	_side_footer = footer
+	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	footer.size_flags_stretch_ratio = SIDE_FOOTER_STRETCH
+	_side_box.add_child(footer)
+
+
+## Hace destellar las celdas indicadas (una mejora de su valor). Ignora ids que no estén.
+func flash_cells(skill_ids: Array[String]) -> void:
+	for skill_id in skill_ids:
+		var cell: SkillIconCell = _cells.get(skill_id) as SkillIconCell
+		if cell != null:
+			cell.flash()
 
 
 ## Actualiza una celda en sitio (valor, bloqueo, tooltip). La selección y el foco se conservan.
@@ -156,6 +181,8 @@ func get_focused_id() -> String:
 func _clear() -> void:
 	for container: Container in [_areas_box, _side_box]:
 		for child in container.get_children():
+			if child == _side_footer:
+				continue
 			container.remove_child(child)
 			child.queue_free()
 	_cells.clear()

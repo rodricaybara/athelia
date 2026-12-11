@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces y Spikes 25, 26, 27b y 27c cerrados)
+# Athelia — Estado actual (hito de interfaces y Spikes 25, 26 y 27 cerrados)
 
-*Actualizado: 2026-12-10, tras el Spike 27c (rejilla de habilidades, solo View y ViewModel; informe `docs/habilidades_27c_informe.md`). Antes: 2026-12-09, tras el Spike 27b (datos y core de la ventana de habilidades, sin UI; informe `docs/habilidades_27b_informe.md`) y las fases 26a-c del Spike 26 (rediseño de Character Creation) y la 26d; validación en partida de la 26d superada el mismo día. Antes: 2026-12-08, Spike 25 cerrado (rediseño de la ventana de combate: 25a acciones, 25b vista separada, 25c ventana nueva, 25d resumen de fin de combate, 25e botín). Siguiente: sin spike fijado. IA-6 (pospuesta el 2026-12-03 hasta después del rediseño) puede retomarse ahora, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
+*Actualizado: 2026-12-11, tras el Spike 27d (detalle completo, Entrenar y cierre de la ventana de habilidades; informe `docs/habilidades_27d_informe.md`). Antes: 2026-12-10, tras el Spike 27c (rejilla de habilidades, solo View y ViewModel; informe `docs/habilidades_27c_informe.md`). Antes: 2026-12-09, tras el Spike 27b (datos y core de la ventana de habilidades, sin UI; informe `docs/habilidades_27b_informe.md`) y las fases 26a-c del Spike 26 (rediseño de Character Creation) y la 26d; validación en partida de la 26d superada el mismo día. Antes: 2026-12-08, Spike 25 cerrado (rediseño de la ventana de combate: 25a acciones, 25b vista separada, 25c ventana nueva, 25d resumen de fin de combate, 25e botín). Siguiente: sin spike fijado. IA-6 (pospuesta el 2026-12-03 hasta después del rediseño) puede retomarse ahora, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -49,15 +49,15 @@ Informes: `docs/creacion_personaje_26a_informe.md`, `26b`, `26c` y de cierre `do
 
 ## Spike 27 — Ventana de habilidades
 
-Spec vigente: `docs/habilidades_ventana_spec.md`. Informes: `docs/habilidades_27a_informe.md`, `docs/habilidades_27b_informe.md`, `docs/habilidades_27b2_informe.md` y `docs/habilidades_27c_informe.md`.
+Spec vigente: `docs/habilidades_ventana_spec.md`. Informes: `docs/habilidades_27a_informe.md`, `docs/habilidades_27b_informe.md`,`docs/habilidades_27b2_informe.md`, `docs/habilidades_27c_informe.md` y `docs/habilidades_27d_informe.md`.
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | 27a Fase 0 y spec | Código real, decisiones y spec de la ventana | **cerrada** |
 | 27b Datos y core (sin UI) | 27 habilidades generales (23 `.tres` nuevos + 4 reutilizados), `data/ui/skill_areas.json`, `SkillMaterializer` y `SkillSystem.ensure_skill_instance()`, enganches en creación, carga y party, prueba de integridad, retirada de `sprint`, `dash` y `brute_force` | **cerrada** (2026-12-09): integridad 20 OK; volcados antes/después idénticos salvo añadidos; banco de combate (250 combates) idéntico. Sin ejecutar: prueba de extensibilidad (verificación estática en el informe) |
-| 27b-2 Companions | Guardar los `skill_values` de los companions (clave opcional skill_valuespor companion en el guardado yCharacters.restore_skill_values(); SAVE_VERSION sigue en 7) | implementada, pendiente de validación (docs/habilidades_27b2_informe.md) |
+| 27b-2 Companions | Guardar los `skill_values` de los companions (clave opcional skill_valuespor companion en el guardado yCharacters.restore_skill_values(); SAVE_VERSION sigue en 7) | **cerrada** (2026-12-10): `save_system_test` 20/20 (`docs/habilidades_27b2_informe.md`) |
 | 27c Rejilla | Rejilla de las seis áreas con iconos y %, «Armas y magia» y «Otras habilidades» (`known_filter` en `skill_areas.json`), detalle mínimo, teclado, cambio de idioma en caliente; `SkillIconCell`, `SkillGridView`, `GridCell`/`GridBlock` en el ViewModel; sin cambios en el core | **cerrada** (2026-12-10): `test_skill_grid_viewmodel` 32 OK, integridad 21 OK y validada en partida. Sin conmutador: solo rejilla, sin botón Entrenar ni Comparar hasta la 27d |
-| 27d Detalle completo | Detalle completo de la habilidad, botón Entrenar (y `_is_challenge_valid`), flash en `skill_improved`, coste/límite de entrenamiento; decidir qué se hace con el modo `LIST`/Comparar del ViewModel | pendiente |
+| 27d Detalle completo | `SkillDetailCard` como pie de la columna derecha (probabilidades de `SkillRoller`, atributos relacionados, motivo, Entrenar), Entrenar gratuito e ilimitado también al 0 %, destello en `skill_improved`, `_is_challenge_valid` con el `entity_id` entrenado (core, 4 líneas), retirada de LIST/Comparar/filtros/`SkillCard`, prueba de extensibilidad en vivo, documentación de cierre | **cerrada** (2026-12-11): tests, banco, extensibilidad, integridad y partida validados (`docs/habilidades_27d_informe.md` §5) | Detalle completo de la habilidad, botón Entrenar (y `_is_challenge_valid`), flash en `skill_improved`, coste/límite de entrenamiento; decidir qué se hace con el modo `LIST`/Comparar del ViewModel | pendiente |
 
 ## IA de combate
 
@@ -136,15 +136,18 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 **Habilidades generales (Spike 27b)**
 - Decisiones abiertas del informe `docs/habilidades_27b_informe.md` (8 numeradas): tabla «Comparar» con las 27 habilidades NONE (resuelto en la 27c: Comparar las omite, pero ya no es accesible desde la pantalla), nombres «Esquivar» (general) y «Esquiva» (técnica de combate), `chest_01` sin salida tras `lock_broken` (se retiró `break_open` con `brute_force`; claves `INTERACTION_BREAK_OPEN_*` sin uso), `scenes/player/player.gd` y `player_ui.gd` con el dash inerte (solo la escena heredada `scenes/test/test.tscn`), banco de combate cuya réplica de creación del jugador no llama al materializador, y subcategoría NONE de las nuevas.
 - Datos heredados sin uso que la prueba de integridad marca como informativos: `wolf_test.tres` (id `wolf_gray`, kit `bite`/`howl` inexistentes), `loot_bag_01.tres` (`required_skill = "skill.any"`) y `player_base.tres`.
-- Prueba de extensibilidad (añadir una general solo con datos) sin ejecutar; el materializador no contiene ids fijos.
+- Prueba de extensibilidad (añadir una general solo con datos): `tools/prueba_extensibilidad_27d.ps1` (27d): una general nueva solo con `.tres` + clave de texto + línea en `skill_areas.json` aparece en su área; una sin área, en «Otras habilidades»; repo restaurado. Correcta (2026-12-11).; el materializador no contiene ids fijos.
 - Mira y el protagonista de partidas antiguas reciben las generales al cargar (valores existentes intactos).
 
-**Rejilla de habilidades (Spike 27c)**
-- Informe `docs/habilidades_27c_informe.md`. La pantalla solo muestra la rejilla: no hay botón Entrenar ni Comparar hasta la 27d; el modo `LIST` del `SkillTreeViewModel` queda latente (lo cubre `test_skill_grid_viewmodel`). Las claves `SKILL_TREE_VIEW_GRID` y `SKILL_TREE_VIEW_LIST` de `skill_tree.csv` están sin uso.
+**Ventana de habilidades (Spikes 27c y 27d)**
+- Informes `docs/habilidades_27c_informe.md` y `docs/habilidades_27d_informe.md`. La pantalla tiene rejilla + detalle completo + Entrenar; Comparar, filtros y la lista se retiraron (aplazados por la spec). Si se borraron las claves huérfanas con `tools/limpiar_claves_27d.ps1`, anotar aquí el resultado.
+- **Spike de profesiones (pendiente de fijar):** reglas de creación y de mejora en partida (la ventana no promete «acelera la mejora»: en el código los atributos relacionados suben el umbral; la mejora real es por libro, entrenador o tirada inversa), Curtir y Forzar cerraduras como generales de Manipulación y la regla intencionada de que una general con `base_success_rate = 0` existe al 0 %, no es entrenable y se aprende por libro o entrenador (la integridad hoy exige 1–100: permitir 0 al añadirlas).
+- Entrenar es gratuito e ilimitado (decisión de diseño sin revisar: coste o límite, pendiente).
+- Prueba de extensibilidad en vivo: `tools/prueba_extensibilidad_27d.ps1` (no se debe pasar la prueba de integridad con sus datos temporales).: no hay botón Entrenar ni Comparar hasta la 27d; el modo `LIST` del `SkillTreeViewModel` queda latente (lo cubre `test_skill_grid_viewmodel`).
 - Siglas repetidas (ES ×3, CA ×2, HI…) hasta que haya arte; el tooltip y la barra de detalle distinguen por nombre. Cuatro generales reutilizan habilidades de exploración (subcategoría `EXPLORATION`), sin tocar.
 - «Armas y magia» es el bloque que más crecerá: decidir si más ancho o altura completa cuando «Otras» está vacío; con más habilidades cada bloque hace scroll vertical propio. A 1680×1050 las filas quedan con espacio vacío (decisión: dejarlo).
 - Curtir y Forzar no se muestran hasta que la entidad las tenga (aparecen en «Otras habilidades»); `SKILL_DODGE_NAME` («Esquiva») y `SKILL_GENERAL_DODGE_NAME` («Esquivar») chocan en inglés («Dodge»).
-- No actualizado a propósito: `athelia_ui_architecture.md` y `athelia_referencia_sistemas.md` (se vuelcan al cerrar la 27d con la API del informe).
+(se vuelcan al cerrar la 27d con la API del informe).
 
 **Character Creation (Spike 26)**
 - Terminología en el resto de pantallas: unificar «Stamina»/«Estamina» y «Vida»/«Salud» (la creación usa Vida/Estamina en ES y Health/Stamina en EN, glosario D6; id interno `stamina`; «Resistencia» no se usa). Hay que buscar el término en todos los CSV antes de cambiarlo (`combat.csv`, `skills.csv`, `inventory.csv`, `player_menu.csv`, `party.csv`…).

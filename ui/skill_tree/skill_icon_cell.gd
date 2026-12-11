@@ -20,6 +20,8 @@ extends PanelContainer
 ##   El borde mide siempre BORDER_WIDTH_FOCUS (transparente en reposo): la celda no
 ##   cambia de tamaño al cambiar de estado.
 ## Icono provisional: siglas (las calcula quien la usa a partir del nombre traducido).
+## Destello (27d): flash() enciende y apaga una capa de color de éxito sobre la celda. El tween
+## cuelga de la celda (muere con ella) y además se corta en _exit_tree().
 
 
 signal pressed(cell: SkillIconCell)
@@ -27,6 +29,8 @@ signal pressed(cell: SkillIconCell)
 ## Margen interior de la celda y del recuadro del icono (px, locales al componente).
 const CELL_PADDING: int = 3
 const ICON_PADDING: int = 2
+## Opacidad máxima de la capa del destello.
+const FLASH_ALPHA: float = 0.45
 
 ## Payload opaco de quien usa la celda (el componente no lo interpreta).
 var data: Variant = null
@@ -42,6 +46,8 @@ var _icon_box: PanelContainer = null
 var _icon_rect: TextureRect = null
 var _initials_label: Label = null
 var _pct_label: Label = null
+var _flash_rect: ColorRect = null
+var _flash_tween: Tween = null
 
 
 func _init() -> void:
@@ -78,6 +84,13 @@ func _init() -> void:
 	_pct_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_pct_label)
 
+	# Capa del destello: encima de todo, transparente en reposo y sin interceptar el ratón.
+	_flash_rect = ColorRect.new()
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_rect.color = UITokens.COLOR_SUCCESS_SOFT
+	_flash_rect.modulate.a = 0.0
+	add_child(_flash_rect)
+
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
 	focus_entered.connect(_on_focus_entered)
@@ -109,6 +122,18 @@ func setup(new_skill_id: String, initials: String, pct_text: String, locked: boo
 func set_selected(value: bool) -> void:
 	_selected = value
 	_apply_style()
+
+
+## Destello breve: sube con ANIM_DURATION_NORMAL y baja con ANIM_DURATION_SLOW. Si ya había
+## uno en marcha, lo reinicia.
+func flash() -> void:
+	if _flash_rect == null or not is_inside_tree():
+		return
+	_kill_flash()
+	_flash_rect.modulate.a = 0.0
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_flash_rect, "modulate:a", FLASH_ALPHA, UITokens.ANIM_DURATION_NORMAL)
+	_flash_tween.tween_property(_flash_rect, "modulate:a", 0.0, UITokens.ANIM_DURATION_SLOW)
 
 
 ## Lado del recuadro del icono (px) y tamaños de fuente (tokens) del pie y de las siglas.
@@ -198,3 +223,13 @@ func _on_focus_entered() -> void:
 func _on_focus_exited() -> void:
 	_focused = false
 	_apply_style()
+
+
+func _exit_tree() -> void:
+	_kill_flash()
+
+
+func _kill_flash() -> void:
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_flash_tween = null
