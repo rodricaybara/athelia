@@ -4,6 +4,11 @@
 	"companions": [
 		"companion_mira"
 	],
+	"starting_items": {
+		"player": [
+			"shortbow"
+		]
+	},
 	"starting_gear": {
 		"player": [
 			"iron_helmet",

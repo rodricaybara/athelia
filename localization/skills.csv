@@ -7,8 +7,16 @@ SKILL_SEARCH_NAME,Search,Buscar
 SKILL_SEARCH_DESC,Examine a place carefully for hidden things.,Examinar un lugar a fondo en busca de cosas ocultas.
 SKILL_TRACK_NAME,Tracking,Rastrear
 SKILL_TRACK_DESC,Follow the trail of creatures and people.,Seguir el rastro de criaturas y personas.
-SKILL_ATTACK_RANGED_NAME,Ranged Attack,Ataque a distancia
-SKILL_ATTACK_RANGED_DESC,A precise ranged attack using a bow or thrown weapon.,Un ataque preciso a distancia usando un arco o arma arrojadiza.
+SKILL_PRECISE_THRUST_NAME,Precise Thrust,Estocada precisa
+SKILL_PRECISE_THRUST_DESC,"A measured thrust: you roll at 75% of your skill, but it hits much harder and ignores 3 armor.","Una estocada medida: tiras al 75 % de tu habilidad, pero hace mucho más daño e ignora 3 de armadura."
+SKILL_RAPID_SHOT_NAME,Rapid Shot,Tiro rápido
+SKILL_RAPID_SHOT_DESC,"Two arrows in a row: each one rolls at 75% of your skill and hits on its own.","Dos flechas seguidas: cada una tira al 75 % de tu habilidad y hiere por separado."
+SKILL_FEINT_NAME,Feint,Finta
+SKILL_FEINT_DESC,"A false move that barely hurts, but leaves the target open to the next blows.","Un amago que apenas hiere, pero deja al objetivo abierto a los siguientes golpes."
+SKILL_AIMED_SHOT_NAME,Aimed Shot,Tiro certero
+SKILL_AIMED_SHOT_DESC,"Wait for the right moment: it costs more and hits much harder.","Esperar el momento justo: cuesta más y pega mucho más fuerte."
+SKILL_CRIPPLING_SHOT_NAME,Crippling Shot,Tiro incapacitante
+SKILL_CRIPPLING_SHOT_DESC,"A shot that hinders the target, so its attacks do less damage.","Un disparo que entorpece al objetivo: sus ataques hacen menos daño."
 SKILL_ATTACK_SWEEP_NAME,Sweep Attack,Ataque en barrido
 SKILL_ATTACK_SWEEP_DESC,A wide melee swing that strikes up to 2 adjacent enemies.,Un amplio golpe cuerpo a cuerpo que alcanza hasta 2 enemigos adyacentes.
 SKILL_THROW_ROCK_NAME,Throw Rock,Lanzar piedra

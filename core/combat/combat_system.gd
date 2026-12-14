@@ -43,7 +43,6 @@ var _pending_skill_context: Dictionary = {}
 ## ID del jugador (hardcoded para MVP)
 const PLAYER_ID: String = "player"
 ## Slot de EquipmentManager donde va el arma (Spike 28b).
-const UNARMED_WEAPON_SKILL: String = "skill.weapon.one_handed"
 const WEAPON_SLOT: String = "weapon"
 
 ## IA-0c — Grados con acierto (los que hacen daño), de menor a mayor.
@@ -384,79 +383,47 @@ func _on_skill_used(entity_id: String, skill_id: String):
 	if roll_params.has_crit_bonus:
 		print("[CombatSystem] 🎯 critical_bonus activo: umbral crítico → %d" % SkillRoller.get_critical_threshold(skill_value, crit_bonus))
 
-	var roll_result = SkillRoller.roll_skill(skill_value, false, crit_bonus)
-	
+	# Los buffs de tirada se consumen una vez y valen para todos los disparos de la acción.
 	if is_guaranteed:
 		consume_buff(entity_id, "guaranteed_hit")
-		roll_result.success = true
-		roll_result.result = SkillRoller.RollResult.SUCCESS
-		roll_result.result_name = "SUCCESS (guaranteed)"
 		print("[CombatSystem] ✨ Guaranteed hit activated!")
-	
+
 	# Spike 28b: el Ataque ligero tira la habilidad del arma equipada.
 	var roll_skill_id: String = roll_params.skill_id
 	var rolled_label: String = skill_id
 	if roll_skill_id != skill_id:
 		rolled_label = "%s (%s)" % [skill_id, roll_skill_id]
 
-	print("[CombatSystem] %s rolled %d vs %d%% → %s" % [
-		rolled_label, roll_result.roll, roll_result.skill_value, roll_result.result_name
-	])
-	
-	var result: Dictionary = {}
-	
-	if roll_result.success:
-		var is_critical = (roll_result.result == SkillRoller.RollResult.CRITICAL)
-		# Spike 2: grado SPECIAL — cuenta como éxito (ver SkillRoller._is_success())
-		# pero con su propio multiplicador de daño, menor que el de crítico.
-		var is_special = (roll_result.result == SkillRoller.RollResult.SPECIAL)
-		result = _process_skill_effects(entity_id, skill_def, is_critical, target_id, is_special)
-		result["roll_result"] = roll_result
-		
-		if result.get("success", false) and result.get("damage", 0) > 0:
-			var damage = result.get("damage", 0.0)
-			var is_crit = result.get("critical", false)
-			# Daño realmente aplicado a cada objetivo (lo lee el registro de la interfaz).
-			result["hits"] = _apply_damage_by_target_type(entity_id, target_id, skill_def, damage, is_crit)
-			
-		if not target_id.is_empty():
-			var target_hp: float = Resources.get_resource_amount(target_id, "health")
-			if target_hp <= 0:
-				result["buffs_applied"] = []
-		
-		if result.has("buffs_applied") and not result.buffs_applied.is_empty():
-			for buff in result.buffs_applied:
-				var recipient: String = buff.get("recipient", entity_id)
-				apply_buff(recipient, buff)
-			
-	else:
-		result = {
-			"success": false,
-			"damage": 0,
-			"roll_result": roll_result,
-			"fumble": (roll_result.result == SkillRoller.RollResult.FUMBLE)
-		}
-		_emit_feedback(&"miss", target_id)
-		
-		if result.fumble:
-			print("[CombatSystem] ⚠️ FUMBLE!")
+	# Spike 29c — una tirada por disparo ("hits" en datos; 1 en las demás). El coste y la
+	# recarga ya se han cobrado una sola vez y la acción produce un único resultado.
+	var shot_count: int = _skill_hit_count(skill_def)
+	var shots: Array = []
+	for shot_index in shot_count:
+		if shot_index > 0 and Resources.get_resource_amount(target_id, "health") <= 0:
+			print("[CombatSystem] 🏹 %s ya ha caído: no se tira el disparo %d/%d" % [
+				target_id, shot_index + 1, shot_count])
+			break
+		var shot_label: String = rolled_label
+		if shot_count > 1:
+			shot_label = "%s [disparo %d/%d]" % [rolled_label, shot_index + 1, shot_count]
+		shots.append(_resolve_shot(entity_id, skill_def, target_id, roll_params, shot_label))
 
-	# Notificar progresión a todos los aliados (jugador + companions)
+	var result: Dictionary = _merge_shots(shots)
+
+	# Notificar progresión a todos los aliados (jugador + companions), disparo a disparo
 	var party: Node = get_node_or_null("/root/Party")
 	var is_ally: bool = entity_id == PLAYER_ID or (party != null and party.is_in_party(entity_id))
 	if is_ally:
-		SkillProgression.notify_skill_outcome(
-			entity_id,
-			roll_skill_id,   # mejora lo que se ha tirado
-			SkillRoller.to_progression_outcome(roll_result.result)
-		)
-		# Spike 28d — un acierto con técnica avisa también a la habilidad de arma.
-		if roll_result.success and skill_def.weapon_skill_id != "":
+		for shot in shots:
+			var outcome: String = SkillRoller.to_progression_outcome(shot.roll_result.result)
 			SkillProgression.notify_skill_outcome(
 				entity_id,
-				skill_def.weapon_skill_id,
-				SkillRoller.to_progression_outcome(roll_result.result)
+				roll_skill_id,   # mejora lo que se ha tirado
+				outcome
 			)
+			# Spike 28d — un acierto con técnica avisa también a la habilidad de arma.
+			if shot.roll_result.success and skill_def.weapon_skill_id != "":
+				SkillProgression.notify_skill_outcome(entity_id, skill_def.weapon_skill_id, outcome)
 
 	result["actor"] = entity_id
 	_pending_skill_context.clear()
@@ -475,6 +442,84 @@ func _on_skill_used(entity_id: String, skill_id: String):
 	else:
 		var fumble_text = " (FUMBLE!)" if result.get("fumble", false) else ""
 		print("[CombatSystem] ❌ Skill missed%s" % fumble_text)
+
+## Spike 29c — resuelve UN disparo: tira, aplica daño y buffs. No emite el resultado de la
+## acción ni notifica progresión (lo hace _on_skill_used).
+func _resolve_shot(entity_id: String, skill_def: SkillDefinition, target_id: String, roll_params: Dictionary, label: String) -> Dictionary:
+	var roll_result = SkillRoller.roll_skill(roll_params.skill_value, false, roll_params.crit_bonus)
+
+	if roll_params.guaranteed:
+		roll_result.success = true
+		roll_result.result = SkillRoller.RollResult.SUCCESS
+		roll_result.result_name = "SUCCESS (guaranteed)"
+
+	print("[CombatSystem] %s rolled %d vs %d%% → %s" % [
+		label, roll_result.roll, roll_result.skill_value, roll_result.result_name
+	])
+
+	if not roll_result.success:
+		_emit_feedback(&"miss", target_id)
+		var fumble: bool = roll_result.result == SkillRoller.RollResult.FUMBLE
+		if fumble:
+			print("[CombatSystem] ⚠️ FUMBLE!")
+		return {"success": false, "damage": 0, "roll_result": roll_result, "fumble": fumble}
+
+	var is_critical = (roll_result.result == SkillRoller.RollResult.CRITICAL)
+	# Spike 2: grado SPECIAL — cuenta como éxito (ver SkillRoller._is_success())
+	# pero con su propio multiplicador de daño, menor que el de crítico.
+	var is_special = (roll_result.result == SkillRoller.RollResult.SPECIAL)
+	var shot: Dictionary = _process_skill_effects(entity_id, skill_def, is_critical, target_id, is_special)
+	shot["roll_result"] = roll_result
+
+	if shot.get("success", false) and shot.get("damage", 0) > 0:
+		var damage = shot.get("damage", 0.0)
+		var is_crit = shot.get("critical", false)
+		# Daño realmente aplicado a cada objetivo (lo lee el registro de la interfaz).
+		shot["hits"] = _apply_damage_by_target_type(entity_id, target_id, skill_def, damage, is_crit)
+
+	if not target_id.is_empty():
+		var target_hp: float = Resources.get_resource_amount(target_id, "health")
+		if target_hp <= 0:
+			shot["buffs_applied"] = []
+
+	if shot.has("buffs_applied") and not shot.buffs_applied.is_empty():
+		for buff in shot.buffs_applied:
+			var recipient: String = buff.get("recipient", entity_id)
+			apply_buff(recipient, buff)
+	return shot
+
+
+## Spike 29c — un solo resultado de acción a partir de sus disparos: acierta si acierta
+## alguno, el daño es la suma y "roll_result" es la mejor tirada. "shots" guarda el detalle
+## (lo lee el registro de la interfaz).
+func _merge_shots(shots: Array) -> Dictionary:
+	if shots.size() == 1:
+		var single: Dictionary = shots[0].duplicate()
+		single["shots"] = shots
+		return single
+
+	var merged: Dictionary = {"success": false, "damage": 0.0, "shots": shots}
+	var best: Dictionary = shots[0].roll_result
+	var hits: Array = []
+	var fumbled: bool = false
+	for shot in shots:
+		if shot.roll_result.result > best.result:
+			best = shot.roll_result
+		fumbled = fumbled or bool(shot.get("fumble", false))
+		if not shot.success:
+			continue
+		merged.success = true
+		merged.damage += float(shot.get("damage", 0.0))
+		merged["critical"] = bool(merged.get("critical", false)) or bool(shot.get("critical", false))
+		merged["special"] = bool(merged.get("special", false)) or bool(shot.get("special", false))
+		hits.append_array(shot.get("hits", []))
+	merged["roll_result"] = best
+	if merged.success:
+		merged["hits"] = hits
+	else:
+		merged["fumble"] = fumbled
+	return merged
+
 
 ## Callback: SkillSystem falló al activar la habilidad
 func _on_skill_failed(entity_id: String, skill_id: String, reason: String):
@@ -614,7 +659,8 @@ func _apply_damage_by_target_type(
 
 	var hits: Array = []
 	for hit_id in hit_targets:
-		var hit_data: Dictionary = _apply_damage(hit_id, damage, is_critical, attacker_id)
+		var hit_data: Dictionary = _apply_damage(hit_id, damage, is_critical, attacker_id,
+			_skill_armor_ignore(skill_def))
 		if not hit_data.is_empty():
 			hits.append(hit_data)
 	return hits
@@ -623,7 +669,7 @@ func _apply_damage_by_target_type(
 ## Aplica daño a una entidad
 ## attacker_id: quién está atacando (necesario para evasión)
 ## Devuelve {target, damage, evaded}, o {} si el objetivo ya estaba a 0 PV.
-func _apply_damage(target_id: String, damage: float, is_critical: bool = false, attacker_id: String = "") -> Dictionary:
+func _apply_damage(target_id: String, damage: float, is_critical: bool = false, attacker_id: String = "", armor_ignore: float = 0.0) -> Dictionary:
 	# No aplicar daño a entidades ya a 0 HP (evita spam de _incapacitate_player)
 	if Resources.get_resource_amount(target_id, "health") <= 0:
 		print("[CombatSystem] %s already at 0 HP — damage ignored" % target_id)
@@ -639,7 +685,7 @@ func _apply_damage(target_id: String, damage: float, is_critical: bool = false, 
 	# --- ARMADURA Y BUFFS NUMÉRICOS ---
 	# IA-0c — fórmula única: _mitigate_damage() (la usan también las estimaciones).
 	# Aquí se imprime cada paso (log_steps = true); las estimaciones no imprimen.
-	var damage_after_armor: float = _mitigate_damage(attacker_id, target_id, damage, true)["damage"]
+	var damage_after_armor: float = _mitigate_damage(attacker_id, target_id, damage, true, 0.0, armor_ignore)["damage"]
 	
 	# --- PRIORIDAD 2: DEFENSA (solo jugador, todos los ataques del turno) ---
 	var final_damage := int(damage_after_armor)
@@ -701,6 +747,10 @@ func get_roll_skill_id(entity_id: String, skill_id: String) -> String:
 func _get_roll_params(entity_id: String, skill_id: String) -> Dictionary:
 	var roll_skill_id: String = get_roll_skill_id(entity_id, skill_id)
 	var skill_value: int = Characters.get_skill_value(entity_id, roll_skill_id)
+	# Spike 29b — modificador de porcentaje de la habilidad usada (Estocada precisa).
+	var definition: SkillDefinition = Skills.get_skill_definition(skill_id)
+	if definition != null:
+		skill_value = definition.get_roll_value(skill_value)
 
 	var has_precision: bool = has_buff(entity_id, "precision_up")
 	if has_precision:
@@ -816,16 +866,41 @@ func _skill_raw_damage(entity_id: String, skill_def: SkillDefinition, grade: int
 	return damage
 
 
+## Spike 29b — puntos de armadura que ignora una skill: "ignore_armor" de su último
+## efecto DAMAGE (el mismo que fija el daño en _skill_raw_damage).
+func _skill_armor_ignore(skill_def: SkillDefinition) -> float:
+	var ignored: float = 0.0
+	for effect in skill_def.effects:
+		if effect.get("type", "").to_upper() == "DAMAGE":
+			ignored = float(effect.get("ignore_armor", 0.0))
+	return ignored
+
+
+## Spike 29c — tiradas que hace una skill en una acción: "hits" de su último efecto DAMAGE.
+func _skill_hit_count(skill_def: SkillDefinition) -> int:
+	var count: int = 1
+	for effect in skill_def.effects:
+		if effect.get("type", "").to_upper() == "DAMAGE":
+			count = int(effect.get("hits", 1))
+	return maxi(1, count)
+
+
 ## Daño tras armadura y buffs numéricos. Sin efectos laterales salvo el log opcional.
 ## Orden: armadura → weakened (atacante) → damage_bonus (atacante) → vulnerable
 ## (defensor) → damage_reduction (defensor) → mínimo 1.
 ## extra_reduction_pct (IA-0c): reducción HIPOTÉTICA en % que se apila sobre la que ya tenga
 ## el defensor; solo la usan las estimaciones de defensa (0 = comportamiento de siempre).
 ## Devuelve { damage, armor }.
-func _mitigate_damage(attacker_id: String, target_id: String, damage: float, log_steps: bool = false, extra_reduction_pct: float = 0.0) -> Dictionary:
+func _mitigate_damage(attacker_id: String, target_id: String, damage: float, log_steps: bool = false, extra_reduction_pct: float = 0.0, armor_ignore: float = 0.0) -> Dictionary:
 	# Reducción plana: damage_after_armor = max(1, damage - armor_rating).
 	# El mínimo 1 garantiza que ningún ataque haga 0 daño.
 	var armor: float = AttributeResolver.resolve(target_id, "armor_rating", {})
+	# Spike 29b — la armadura ignorada nunca la deja por debajo de 0.
+	if armor_ignore > 0.0 and armor > 0.0:
+		var ignored: float = minf(armor, armor_ignore)
+		armor -= ignored
+		if log_steps:
+			print("[CombatSystem] 🗡️ %s: se ignoran %.1f de armadura" % [target_id, ignored])
 	var result: float = maxf(1.0, damage - armor)
 
 	if not attacker_id.is_empty():
@@ -979,6 +1054,10 @@ func estimate_damage(attacker_id: String, target_id: String, skill_id: String) -
 			estimate.max_hit = max_hit
 			estimate.kill_possible = kills
 
+	# Spike 29c — con varios disparos, acertar es acertar alguno.
+	chance = 1.0 - pow(1.0 - chance, _skill_hit_count(skill_def))
+	estimate.success_chance = chance
+
 	estimate.expected_damage = total_expected
 	if chance > 0.0:
 		estimate.damage_if_hit = total_expected / chance
@@ -1000,7 +1079,7 @@ func _print_estimate(attacker_id: String, target_id: String, skill_id: String) -
 ## lineal, así que el daño de cada grado se mitiga por separado y se pondera por su
 ## probabilidad. Lo usan estimate_damage() y la estimación de defensa.
 ## extra_reduction_pct: reducción hipotética (ver _mitigate_damage).
-## Devuelve { expected, max_hit }.
+## Devuelve { expected, max_hit } de la acción entera (todos sus disparos).
 func _expected_on_target(attacker_id: String, hit_id: String, skill_def: SkillDefinition, probabilities: Dictionary, extra_reduction_pct: float = 0.0) -> Dictionary:
 	var expected: float = 0.0
 	var max_hit: float = 0.0
@@ -1011,10 +1090,13 @@ func _expected_on_target(attacker_id: String, hit_id: String, skill_def: SkillDe
 		var raw: float = _skill_raw_damage(attacker_id, skill_def, grade)
 		var dealt: float = 0.0
 		if raw > 0.0:   # el camino real solo aplica daño si damage > 0
-			dealt = _mitigate_damage(attacker_id, hit_id, raw, false, extra_reduction_pct)["damage"]
+			dealt = _mitigate_damage(attacker_id, hit_id, raw, false, extra_reduction_pct,
+				_skill_armor_ignore(skill_def))["damage"]
 		expected += probability * dealt
 		max_hit = maxf(max_hit, dealt)
-	return {"expected": expected, "max_hit": max_hit}
+	# Spike 29c — cada disparo se mitiga por separado (la armadura resta en cada uno).
+	var count: int = _skill_hit_count(skill_def)
+	return {"expected": expected * count, "max_hit": max_hit * count}
 
 
 # ============================================
@@ -1209,7 +1291,7 @@ func _get_opponents(actor_id: String) -> Array[String]:
 
 ## Spike 28d — "" si el arma equipada permite usar la skill; "WRONG_WEAPON" si no.
 ## Solo afecta a técnicas que exigen arma y a quien puede empuñarlas (con slot de arma).
-## Sin arma, el puño cuenta como arma de 1 mano.
+## Spike 29a — sin arma ninguna técnica vale: el puño es solo para el ataque básico.
 func get_weapon_block_reason(entity_id: String, skill_id: String) -> String:
 	var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
 	if skill_def == null or skill_def.weapon_skill_id == "" or not skill_def.requires_weapon:
@@ -1217,8 +1299,9 @@ func get_weapon_block_reason(entity_id: String, skill_id: String) -> String:
 	if not _can_wield_weapons(entity_id):
 		return ""
 	var weapon: ItemDefinition = _equipped_weapon(entity_id)
-	var held: String = weapon.weapon_skill_id if weapon else UNARMED_WEAPON_SKILL
-	return "" if held == skill_def.weapon_skill_id else "WRONG_WEAPON"
+	if weapon == null:
+		return "WRONG_WEAPON"
+	return "" if weapon.weapon_skill_id == skill_def.weapon_skill_id else "WRONG_WEAPON"
 
 
 ## ¿Bloquea DISARMED esta skill? (mismo criterio para ejecutar y para listar candidatas).

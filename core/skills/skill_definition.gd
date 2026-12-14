@@ -39,6 +39,10 @@ extends Resource
 ## false: se usa con cualquiera (Lanzar piedra).
 @export var requires_weapon: bool = true
 
+## Spike 29b — multiplica el valor con el que se tira esta habilidad (1.0 = sin cambio).
+## Los bonus temporales (precision_up) se suman después. Ver get_roll_value().
+@export var roll_value_modifier: float = 1.0
+
 @export var costs: Dictionary = {}
 @export var base_cooldown: float = 0.0
 
@@ -158,6 +162,11 @@ func get_prerequisite_ids() -> Array:
 func get_prerequisite_threshold(prereq_skill_id: String) -> int:
 	return prerequisite_requirements.get(prereq_skill_id, 0)
 
+## Spike 29b — valor con el que se tira partiendo del valor de la habilidad. ÚNICA fuente:
+## la usan la tirada, las estimaciones (CombatSystem) y la ventana de habilidades.
+func get_roll_value(skill_value: int) -> int:
+	return roundi(skill_value * roll_value_modifier)
+
 func get_cost(resource_id: String) -> float:
 	return costs.get(resource_id, 0.0)
 
@@ -183,6 +192,9 @@ func duplicate_definition() -> SkillDefinition:
 	copy.category = category
 	copy.subcategory = subcategory
 	copy.unarmed_weapon_skill_id = unarmed_weapon_skill_id
+	copy.weapon_skill_id = weapon_skill_id
+	copy.requires_weapon = requires_weapon
+	copy.roll_value_modifier = roll_value_modifier
 	copy.costs = costs.duplicate()
 	copy.base_cooldown = base_cooldown
 	copy.target_type = target_type

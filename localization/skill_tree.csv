@@ -6,6 +6,7 @@ SKILL_TREE_SELECT_HINT,Select a skill,Selecciona una habilidad
 SKILL_TREE_BTN_TRAIN,Train,Entrenar
 SKILL_TREE_DETAIL_ATTRIBUTES,Related attributes,Atributos relacionados
 SKILL_TREE_DETAIL_ODDS,Chances,Probabilidades
+SKILL_TREE_DETAIL_ODDS_MODIFIED,Chances (rolls at %d%%),Probabilidades (tira al %d %%)
 SKILL_TREE_GRADE_SUCCESS,Success,Éxito
 SKILL_TREE_GRADE_SPECIAL,Special,Especial
 SKILL_TREE_GRADE_CRITICAL,Critical,Crítico

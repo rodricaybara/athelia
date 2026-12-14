@@ -222,6 +222,10 @@ Cuatro fases (2026-12-09), sin cambiar reglas, fórmulas ni el flujo de creació
 
 Cinco fases (2026-12-13 y 14), primero de la creación de personaje bárbara. Desaparece la regla de los 3 fallos y Entrenar gratis queda solo para desarrollo. Tres habilidades de arma (1 mano, 2 manos, Proyectil): el ataque ligero tira la del arma equipada y deja de mostrarse en la ventana. Fórmula de daño aprobada: (daño del personaje + daño del arma) × técnica × grado − armadura; armas a dos manos sin escudo. Cada técnica exige su arma a 30 para aprenderse y un arma de su habilidad para usarse; su acierto mejora también el arma. Curtir y Forzar cerraduras pasan a Manipulación y la creación dice qué áreas mejora cada característica (la bonificación llega con el Spike 30). Decisiones: Barrido de 0,9 a 0,5; Mira y `player_new` son datos de prueba. El banco baja en las cadenas porque el héroe con espada ya no usa el Ataque pesado. Sin migración de partidas. Informe: `docs/spike_28.md`.
 
+## Spike 29 — Técnicas nuevas (cerrado)
+
+Tres fases (2026-12-14), segundo de la creación bárbara. Cinco técnicas: Finta, Tiro certero y Tiro incapacitante (solo datos), Estocada precisa (porcentaje reducido e ignora armadura, ambos por datos) y Tiro rápido (dos tiradas en una sola acción). Desaparece «Ataque a distancia» y sin arma empuñada ya no vale ninguna técnica con arma. Con las técnicas puestas primero, el jugador automático gana menos (cadena 131/300 frente a 223), sobre todo por Finta: rebalanceo pendiente. Informe: `docs/spike_29.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces y Spikes 25 a 28 cerrados)
+# Athelia — Estado actual (hito de interfaces y Spikes 25 a 29 cerrados)
 
-*Actualizado: 2026-12-14, tras el Spike 28 (habilidades de arma, primero de la creación de personaje bárbara; informe `docs/spike_28.md`). Siguiente: el resto de la creación bárbara (Spike 29, técnicas nuevas; Spike 30, creación por profesiones; diseño en `docs/creacion_personaje_diseno_barbaro.md`). IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-14, tras el Spike 29 (técnicas de combate nuevas; informe `docs/spike_29.md`). Siguiente: Spike 30, creación por profesiones (diseño en `docs/creacion_personaje_diseno_barbaro.md`). IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -73,6 +73,18 @@ Informe: `docs/spike_28.md`; diseño: `docs/creacion_personaje_diseno_barbaro.md
 
 **Banco `combat_sim_runner` tras la 28d** (N=300, victorias / rondas; sustituye como referencia a las cifras de IA-5c): `chain_forest_lair` 223 / 23,8 · `chain_forest_lair_nopot` 42 / 18,3 · `forest_ambush` 296 / 11,3 · `lair_alerted` 296 / 11,9 · `lair_stealth` 300 / 13,9 · `wolves_3` 300 / 5,5 · `weak_warriors_3` 300 / 6,2. La bajada en las cadenas se debe a que el héroe lleva espada y ya no usa el Ataque pesado.
 
+## Spike 29 — Técnicas nuevas
+
+Informe: `docs/spike_29.md`. Prueba: `test/test_spike29_tecnicas.tscn` (112 OK).
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 29a | Finta, Tiro certero, Tiro incapacitante; fuera «Ataque a distancia»; sin arma no hay técnicas | **cerrada** |
+| 29b | Estocada precisa (porcentaje reducido, ignora armadura) | **cerrada** |
+| 29c | Tiro rápido (dos disparos) | **cerrada** (2026-12-14) |
+
+**Banco tras el 29** (N=300), con la política nueva del jugador automático: `chain_forest_lair` 131 · `_nopot` 9 · `forest_ambush` 283 · `lair_alerted` 267 · `lair_stealth` 287 · `wolves_3` y `weak_warriors_3` 300. Para comparar solo cambios de código, política `["skill.attack.heavy", "skill.attack.light"]`: cifras de la 28d (cadena 223).
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -106,12 +118,12 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 ## Pendientes sin spike asignado
 
 **Armas y creación bárbara (tras el Spike 28)**
-- Spike 29 (técnicas nuevas) y Spike 30 (creación por profesiones). La bonificación de la característica al valor inicial que anuncia la creación no existe hasta el Spike 30.
+- Spike 30 (creación por profesiones). La bonificación de la característica al valor inicial que anuncia la creación no existe hasta el Spike 30.
 - Unificar Esquivar (general) y Esquiva (combate); hoy la descripción de Esquivar avisa de que no actúa en combate. Cambios de armadura sin hacer.
 - Gran hacha y jabalina no se consiguen en el juego ni tienen icono.
 - La comparación de objetos no avisa de que un arma a dos manos quitará el escudo (solo «Manos: Dos»).
-- Sin arma cuenta como 1 mano: Golpe sangrante y Temerario se pueden usar a puñetazos (revisar).
-- `skill.attack.light` conserva un valor propio que el jugador no tira ni ve. «Ataque a distancia» sigue en el catálogo y en `player_base`, sin requisitos.
+- Rebalancear Finta (con ella el jugador automático baja de 223 a 163 en la cadena) y revisar el 75 % de Estocada precisa. Ningún enemigo tiene armadura: ignorarla no hace nada aún. Sin probar: cargar una partida que tuviera «Ataque a distancia».
+- `skill.attack.light` conserva un valor propio que el jugador no tira ni ve.
 - Sin migración: las partidas anteriores cargan las armas al 10 %.
 - Con Forzar cerraduras (35) y Curtir (15) en todos los aliados: el libro de curtido mejora en vez de enseñar, la venta de pieles tira Curtir sin libro y los cofres que la piden los intenta cualquiera.
 
@@ -131,7 +143,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Combate/Loadout (revisar contra el código tras la 25a, que dio `.tres` sin coste a `defend`/`flee` y puso las teclas según el loadout): el combate solo lee el loadout del jugador (`PLAYER_ID`); sin skill COMBAT con tag `escape`; preselección de Defender/Esquiva/Huida; `SLOT_KEYBIND_LABEL` vive en `CombatHudViewModel` (moverlo a un sitio compartido); la tarjeta de Huida del Loadout dice «Acción de combate».
 - Botín (Spike 25e): `Inventory.add_item` no valida capacidad, así que «No cabe» solo salta si falla el alta; no existe límite de mochila (peso o huecos); solo hay una tabla (`enemy_base_drops`: 10 de oro y poción de vida al 40 % por abatido); los refuerzos no sueltan botín (no están en las definiciones del encuentro); sin arena o con `presentation_time_scale` 0 (simulador y pruebas) no se entrega botín; `EventBus.combat_loot_bag_spawned` sigue declarada sin emisor ni oyentes. La lista de objetos de mundo (bolsas) como idea quedó descartada para el combate.
 - Localización: sin entrada en CSV las claves `..._weak_desc` de las variantes débiles Telmori ni `character_enemy_base_name`.
-- Avisos del Depurador anteriores a la IA: `Skill value -5 clamped to 0` (`skill_roller.gd:109`) en una tirada narrativa; `REDUNDANT_AWAIT` en `ia0d_test.gd:54`; `INTEGER_DIVISION` en `skill_roller.gd:142` y `148`; `CONFUSABLE_LOCAL_DECLARATION` en `save_system.gd:497`; `UNUSED_PARAMETER` en `modifier_applicator.gd:123`. Los enemigos muertos siguen registrados en `Skills` hasta acabar el combate y el log anuncia sus cooldowns.
+- Avisos del Depurador anteriores a la IA: `Skill value -5 clamped to 0` (`skill_roller.gd:109`) en una tirada narrativa (intencionado: `telmori_day2_approach` resta 85 a Buscar, penalización de la aventura original de RQA); `REDUNDANT_AWAIT` en `ia0d_test.gd:54`; `INTEGER_DIVISION` en `skill_roller.gd:142` y `148`; `CONFUSABLE_LOCAL_DECLARATION` en `save_system.gd:497`; `UNUSED_PARAMETER` en `modifier_applicator.gd:123`. Los enemigos muertos siguen registrados en `Skills` hasta acabar el combate y el log anuncia sus cooldowns.
 - Progresión de habilidades (observado en una partida de validación de IA-2a, sin investigar): el log dice `effective_value: 60 + 5 (attrs) = 65` y a continuación `threshold 68` (y 84 frente a 88; en IA-3a, 82 frente a 86).
 - Progresión (IA-4c, vigente tras el Spike 25): el golpe que termina el combate no cuenta, porque `notify_skill_outcome` llega después de `combat_ended`. Corregirlo cambia reglas y puede mover la línea base.
 - Narrativa (IA-4c): `combat_result_ready` solo lo consumen la telemetría, el spawner de botín y el ViewModel de la arena (para el resumen); las escenas aún no reaccionan a quién murió o huyó.
@@ -165,7 +177,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 
 **Ventana de habilidades (Spikes 27c y 27d)**
 - Informes `docs/habilidades_27c_informe.md` y `docs/habilidades_27d_informe.md`. La pantalla tiene rejilla + detalle completo + Entrenar; Comparar, filtros y la lista se retiraron (aplazados por la spec). Si se borraron las claves huérfanas con `tools/limpiar_claves_27d.ps1`, anotar aquí el resultado.
-- **Profesiones:** diseñado en `docs/creacion_personaje_diseno_barbaro.md`; hecho el Spike 28. Queda de la nota original la regla de que una general con `base_success_rate = 0` exista al 0 % (la integridad hoy exige 1–100).
+- **Profesiones:** diseñado en `docs/creacion_personaje_diseno_barbaro.md`; hechos los Spikes 28 y 29. Queda de la nota original la regla de que una general con `base_success_rate = 0` exista al 0 % (la integridad hoy exige 1–100).
 - Entrenar gratis solo existe en el editor desde el Spike 28; en una build exportada no hay botón (sin probar en build real).
 - Prueba de extensibilidad en vivo: `tools/prueba_extensibilidad_27d.ps1` (no se debe pasar la prueba de integridad con sus datos temporales).: no hay botón Entrenar ni Comparar hasta la 27d; el modo `LIST` del `SkillTreeViewModel` queda latente (lo cubre `test_skill_grid_viewmodel`).
 - Siglas repetidas (ES ×3, CA ×2, HI…) hasta que haya arte; el tooltip y la barra de detalle distinguen por nombre. Cuatro generales reutilizan habilidades de exploración (subcategoría `EXPLORATION`), sin tocar.

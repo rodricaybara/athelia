@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SkillDefinition" format=3 uid="uid://c7d6nth7tx0b3"]
+
+[ext_resource type="Script" uid="uid://jr1m7twgsql0" path="res://core/skills/skill_definition.gd" id="1_skill_def"]
+
+[resource]
+script = ExtResource("1_skill_def")
+id = "skill.attack.precise_thrust"
+name_key = "SKILL_PRECISE_THRUST_NAME"
+description_key = "SKILL_PRECISE_THRUST_DESC"
+mode = "COMBAT"
+subcategory = "MELEE"
+costs = {
+"stamina": 15.0
+}
+base_cooldown = 2.0
+target_type = "SINGLE_ENEMY"
+range_type = "MELEE"
+effects = [{
+"duration": 0.4,
+"ignore_armor": 3.0,
+"type": "DAMAGE",
+"value": 1.8
+}]
+tags = Array[String](["attack", "melee", "physical"])
+prerequisite_requirements = {
+"skill.weapon.one_handed": 30
+}
+weapon_skill_id = "skill.weapon.one_handed"
+roll_value_modifier = 0.75
+base_success_rate = 40
+attribute_weights = {
+"dexterity": 0.7,
+"strength": 0.3
+}
+max_ticks_per_combat = 2

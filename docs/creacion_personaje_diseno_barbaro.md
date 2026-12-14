@@ -1,6 +1,6 @@
 # Creación de personaje — diseño de la cultura bárbara
 
-**Estado:** diseño de la primera versión acordado, con las decisiones posteriores a la Fase 0 (2026-12-13). Nada implementado.
+**Estado:** diseño de la primera versión acordado, con las decisiones posteriores a la Fase 0 (2026-12-13). Implementados los Spikes 28 (habilidades de arma) y 29 (técnicas nuevas); la creación por profesiones, pendiente.
 **Base:** sistema de profesiones de RuneQuest Avanzado (RQA).
 **Relacionados:** `profesiones_multiplicadores.md`, `profesiones_fase0_informe.md`, `spike_28_prompt.md`.
 
@@ -70,7 +70,7 @@ El arma de la iniciación **nunca baja de 30**, tenga la característica que ten
 ### Armas en combate
 
 - El **Ataque ligero** es el único ataque básico: porcentaje y daño salen del arma equipada (sin arma, puño: 1 mano).
-- Una técnica solo se usa con un arma de su habilidad. **Lanzar piedra**, con cualquiera.
+- Una técnica solo se usa con un arma de su habilidad, y sin arma empuñada no vale ninguna. **Lanzar piedra**, con cualquiera.
 - **Dos manos** es una propiedad de cada arma y quita el escudo: arcos y ballestas sí, honda no.
 - No se cambia de arma en combate.
 - Cada arma define su daño, su habilidad y si requiere dos manos; la fórmula de daño es la misma para todas. Los valores salen de las tablas de armas (pendientes).
@@ -88,13 +88,13 @@ En combate, una técnica tira su propio porcentaje. La técnica **mejora con su 
 
 En negrita, las técnicas nuevas. «Ataque a distancia» desaparece: duplicaba el ataque básico.
 
-| Técnica nueva | Efecto previsto |
-|---|---|
-| Finta | Poco o ningún daño; el rival defiende peor el siguiente ataque |
-| Estocada precisa | Ignora parte de la armadura, con porcentaje más bajo |
-| Tiro certero | Cuesta más y pega más fuerte |
-| Tiro rápido | Dos disparos con menos porcentaje cada uno |
-| Tiro incapacitante | Menos daño; entorpece al enemigo |
+| Técnica nueva | Porcentaje | Daño | Estamina / recarga | Efecto |
+|---|---|---|---|---|
+| Finta | el suyo | ×0,36 | 10 / 2 | +50 % de daño recibido (`vulnerable`, 2) |
+| Estocada precisa | ×0,75 | ×1,8 | 15 / 2 | ignora 3 de armadura |
+| Tiro certero | el suyo | ×1,8 | 20 / 2 | — |
+| Tiro rápido | ×0,75 por disparo | ×1,2 por disparo | 20 / 2 | dos disparos |
+| Tiro incapacitante | el suyo | ×0,96 | 15 / 3 | el enemigo hace un 50 % menos (`weakened`, 3) |
 
 ### Técnicas iniciales por profesión
 
@@ -221,6 +221,9 @@ Armadura, provisional hasta ver las tablas: cuero duro 1, cuirbouilli 2.
 4. **Después:** unificar Esquivar y Esquiva en un spike propio. Hasta entonces, la descripción de Esquivar avisa de que no actúa en combate.
 
 ## 8. Pendiente
+
+- Rebalancear Finta y revisar el 75 % de Estocada precisa (`spike_29.md`).
+- Armadura en los enemigos: sin ella, ignorarla no tiene efecto.
 
 - Tablas de armas y armaduras (las aporta Fernando).
 - Magia (fase posterior).

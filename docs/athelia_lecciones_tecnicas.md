@@ -354,6 +354,13 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 
 ---
 
+- **Una prueba con combate real puede mejorar habilidades:** el valor esperado se lee antes del combate o se compara con el actual, no con una cifra fija (S29).
+- **`GameLoop` ignora `combat_action_requested` fuera de combate:** una prueba sin combate llama a `Combat` directamente (S29).
+- **Cuando cambian a la vez el código y la política del jugador automático, se miden por separado:** primero el código con la política anterior (debe dar la línea base) y después la nueva; cada técnica aislada señala cuál mueve la cifra (S29).
+- **`duplicate_definition()` de `SkillDefinition` había perdido `weapon_skill_id` y `requires_weapon`:** al añadir un campo, repasar también los anteriores (S29).
+
+---
+
 ## Convenciones de ficheros
 
 - `*_bak.gd`/`*_bak.tscn` son backups; `.gd.uid` es metadato de Godot. `_definition.gd` = Resource estático; `_state.gd` = Resource runtime; `_system.gd` = sistema lógico (autoload o manager). `test/` y `debug/` no se usan en producción.

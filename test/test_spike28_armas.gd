@@ -441,7 +441,8 @@ func _test_28d_weapon_required() -> void:
 	print("\n-- 28d: cada técnica, con un arma de su habilidad --")
 	Characters.set_skill_value(PLAYER, ONE_HANDED, 60)
 	Skills.learn_skill(PLAYER, BLEED)
-	var cases: Array = [["", false, true], ["iron_sword", false, true],
+	# Spike 29a — sin arma ya no vale ninguna técnica.
+	var cases: Array = [["", false, false], ["iron_sword", false, true],
 		["great_axe", true, false], ["shortbow", false, false], ["javelin", false, false]]
 	for case: Array in cases:
 		_equip(case[0])

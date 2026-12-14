@@ -132,6 +132,8 @@ class SkillDetail extends RefCounted:
 	var odds_success: int = 0
 	var odds_special: int = 0
 	var odds_critical: int = 0
+	## Spike 29b: valor con el que se tira, solo si difiere del de la habilidad (-1 = no).
+	var modified_roll_value: int = -1
 	## Tiradas de D100 de cada grado, como Vector2i(desde, hasta); (0, -1) = ningún valor.
 	## Se obtienen con los umbrales públicos de SkillRoller, en el mismo orden que su tirada.
 	var range_success: Vector2i = Vector2i(0, -1)
@@ -288,7 +290,8 @@ func selected_detail() -> SkillDetail:
 
 
 ## Detalle de una habilidad de la rejilla mostrada (null si la rejilla no la tiene).
-## Los valores salen de la celda (Characters); las probabilidades, de SkillRoller.
+## Los valores salen de la celda (Characters); las probabilidades, de SkillRoller sobre
+## el valor de tirada de la habilidad (SkillDefinition.get_roll_value, como en combate).
 func detail_for(skill_id: String) -> SkillDetail:
 	var cell: GridCell = grid_cell(skill_id)
 	if cell == null:
@@ -309,11 +312,14 @@ func detail_for(skill_id: String) -> SkillDetail:
 
 	detail.has_odds = not cell.locked and not cell.technique
 	if detail.has_odds:
-		var odds: Dictionary = SkillRoller.get_grade_probabilities(cell.value)
+		var roll_value: int = definition.get_roll_value(cell.value)
+		if roll_value != cell.value:
+			detail.modified_roll_value = roll_value
+		var odds: Dictionary = SkillRoller.get_grade_probabilities(roll_value)
 		detail.odds_success = roundi(float(odds[SkillRoller.RollResult.SUCCESS]) * 100.0)
 		detail.odds_special = roundi(float(odds[SkillRoller.RollResult.SPECIAL]) * 100.0)
 		detail.odds_critical = roundi(float(odds[SkillRoller.RollResult.CRITICAL]) * 100.0)
-		var ranges: Dictionary = _grade_ranges(cell.value)
+		var ranges: Dictionary = _grade_ranges(roll_value)
 		detail.range_success = ranges[SkillRoller.RollResult.SUCCESS]
 		detail.range_special = ranges[SkillRoller.RollResult.SPECIAL]
 		detail.range_critical = ranges[SkillRoller.RollResult.CRITICAL]

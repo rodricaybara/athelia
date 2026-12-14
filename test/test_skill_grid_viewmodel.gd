@@ -157,8 +157,10 @@ func _test_player_grid() -> void:
 	_assert(weapons != null and weapons.kind == SkillTreeViewModel.BLOCK_WEAPONS, "Existe el bloque «Armas y magia»")
 	_assert(_sorted(_ids(weapons)) == _sorted(["skill.weapon.one_handed", "skill.weapon.two_handed",
 		"skill.weapon.projectile", "skill.attack.heavy",
-		"skill.attack.power_strike", "skill.combat.dodge"]),
-		"Armas y magia del jugador = tres armas, pesado, golpe potente y Esquiva %s" % str(_ids(weapons)))
+		"skill.attack.power_strike", "skill.combat.dodge",
+		"skill.attack.feint", "skill.attack.aimed_shot", "skill.attack.crippling_shot",
+		"skill.attack.precise_thrust", "skill.attack.rapid_shot"]),
+		"Armas y magia del jugador = tres armas, pesado, golpe potente, Esquiva y las técnicas de 29 %s" % str(_ids(weapons)))
 
 	var heavy: SkillTreeViewModel.GridCell = _vm.grid_cell("skill.attack.heavy")
 	var dodge: SkillTreeViewModel.GridCell = _vm.grid_cell("skill.combat.dodge")

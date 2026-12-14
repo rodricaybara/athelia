@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="SkillDefinition" format=3 uid="uid://c31dff1nb8v57"]
+
+[ext_resource type="Script" uid="uid://jr1m7twgsql0" path="res://core/skills/skill_definition.gd" id="1_skill_def"]
+
+[resource]
+script = ExtResource("1_skill_def")
+id = "skill.attack.crippling_shot"
+name_key = "SKILL_CRIPPLING_SHOT_NAME"
+description_key = "SKILL_CRIPPLING_SHOT_DESC"
+mode = "COMBAT"
+subcategory = "RANGED"
+costs = {
+"stamina": 15.0
+}
+base_cooldown = 3.0
+target_type = "SINGLE_ENEMY"
+range_type = "LONG"
+effects = [{
+"duration": 0.4,
+"type": "DAMAGE",
+"value": 0.96
+}, {
+"buff_type": "weakened",
+"duration": 3,
+"target": "target",
+"type": "BUFF",
+"value": 50.0
+}]
+tags = Array[String](["attack", "ranged", "physical"])
+prerequisite_requirements = {
+"skill.weapon.projectile": 30
+}
+weapon_skill_id = "skill.weapon.projectile"
+base_success_rate = 35
+attribute_weights = {
+"dexterity": 0.7,
+"strength": 0.3
+}
+max_ticks_per_combat = 2

@@ -45,6 +45,12 @@ static func apply(adventure_id: String) -> bool:
 	else:
 		push_warning("[AdventureStarter] Party no encontrado")
 
+	# Spike 29a — objetos que van a la mochila sin equipar.
+	var items: Dictionary = data.get("starting_items", {})
+	for entity_id in items.keys():
+		for item_id in items[entity_id]:
+			Inventory.add_item(str(entity_id), str(item_id), 1)
+
 	var gear: Dictionary = data.get("starting_gear", {})
 	for entity_id in gear.keys():
 		for item_id in gear[entity_id]:

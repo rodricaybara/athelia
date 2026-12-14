@@ -233,6 +233,8 @@ func _render_detail() -> void:
 
 	if detail.has_odds:
 		data["odds_title"] = tr("SKILL_TREE_DETAIL_ODDS")
+		if detail.modified_roll_value >= 0:
+			data["odds_title"] = tr("SKILL_TREE_DETAIL_ODDS_MODIFIED") % detail.modified_roll_value
 		data["odds"] = [
 			{ "label": tr("SKILL_TREE_GRADE_SUCCESS"), "value": "%d %%" % detail.odds_success, "range": _roll_range_text(detail.range_success) },
 			{ "label": tr("SKILL_TREE_GRADE_SPECIAL"), "value": "%d %%" % detail.odds_special, "range": _roll_range_text(detail.range_special) },

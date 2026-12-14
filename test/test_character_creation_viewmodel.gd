@@ -512,19 +512,19 @@ func _test_summary_data() -> void:
 	_assert(data["name"] == "Aldric", "name")
 	_assert(data["attributes"].size() == 6 and data["attributes"] == vm.assigned_attributes, "attributes (6)")
 	_assert(_ids_of(data["derived"]) == _ids_of(vm.get_derived_preview()), "derived igual que get_derived_preview()")
-	_assert(data["skill_ids"] == definition.skills and data["skill_ids"].size() == 8, "skill_ids = kit de la definición (8)")
+	_assert(data["skill_ids"] == definition.skills and data["skill_ids"].size() == 13, "skill_ids = kit de la definición (13)")
 	var adventure: Dictionary = AdventureStarter.read_adventure(CharacterCreationViewModel.DEFAULT_ADVENTURE_ID)
 	var gear: Dictionary = adventure["starting_gear"]
 	_assert(data["gear_item_ids"] == gear["player"] and data["gear_item_ids"].size() == 5, "gear_item_ids = starting_gear.player (5)")
 	_assert(is_equal_approx(data["gold"], CharacterCreationViewModel.STARTING_GOLD) and is_equal_approx(data["gold"], 50.0), "gold = 50")
 
 	# NUEVO 26c — claves de nombre para el resumen (la View hace tr(); aquí solo se comprueban las claves)
-	var skill_keys_ok: bool = data["skill_name_keys"].size() == 8
+	var skill_keys_ok: bool = data["skill_name_keys"].size() == 13
 	for skill_id: String in data["skill_ids"]:
 		var skill_key: String = str(data["skill_name_keys"].get(skill_id, ""))
 		if skill_key == "" or Skills.get_skill_definition(skill_id).name_key != skill_key:
 			skill_keys_ok = false
-	_assert(skill_keys_ok, "skill_name_keys: 8 claves = SkillDefinition.name_key de cada skill del kit")
+	_assert(skill_keys_ok, "skill_name_keys: 13 claves = SkillDefinition.name_key de cada skill del kit")
 	var gear_keys_ok: bool = data["gear_name_keys"].size() == 5
 	for item_id: String in data["gear_item_ids"]:
 		var item_key: String = str(data["gear_name_keys"].get(item_id, ""))
@@ -576,7 +576,7 @@ func _test_confirmar_personaje() -> void:
 	for skill_id in definition.skills:
 		if not Skills.has_skill("player", skill_id):
 			kit_ok = false
-	_assert(definition.skills.size() == 8 and kit_ok, "Las 8 skills del kit de la definición están registradas")
+	_assert(definition.skills.size() == 13 and kit_ok, "Las 13 skills del kit de la definición están registradas")
 	# Spike 27b: fuera del kit solo puede haber las habilidades generales materializadas
 	# (las del JSON de áreas con materialize=true), y deben estar todas.
 	var generals: Array[String] = SkillMaterializer.get_general_skill_ids()

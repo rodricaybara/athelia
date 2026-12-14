@@ -558,7 +558,13 @@ func _on_combat_action_executed(entity_id: String, _skill_id: String, target_id:
 	if not result.has("roll_result"):
 		return  # no debería pasar — combat_action_executed solo se emite tras un roll
 
-	var grade: int = result.roll_result.result
+	# Spike 29c — Tiro rápido trae un disparo por tirada en "shots": una línea por disparo.
+	for shot in result.get("shots", [result]):
+		_log_shot(entity_id, target_id, shot)
+
+
+func _log_shot(entity_id: String, target_id: String, shot: Dictionary) -> void:
+	var grade: int = shot.roll_result.result
 	var text_key: String = "LOG_ATTACK_%s" % _grade_key(grade)
 	var actor_name: String = _display_name(entity_id)
 
@@ -572,9 +578,9 @@ func _on_combat_action_executed(entity_id: String, _skill_id: String, target_id:
 
 	# Spike 25b — una línea por objetivo alcanzado, con el daño aplicado (tras armadura,
 	# defensa y evasión), el mismo que muestra el número flotante.
-	var hits: Array = result.get("hits", [])
+	var hits: Array = shot.get("hits", [])
 	if hits.is_empty():
-		_append_log(text_key, [actor_name, _display_name(target_id), int(result.get("damage", 0))], grade)
+		_append_log(text_key, [actor_name, _display_name(target_id), int(shot.get("damage", 0))], grade)
 		return
 	for hit in hits:
 		var hit_name: String = _display_name(hit["target"])

@@ -1,6 +1,6 @@
 # Athelia — Estructura de carpetas
  
-Árbol de carpetas y ficheros con una línea por entrada. El comportamiento de cada sistema está en `athelia_referencia_sistemas.md`; la historia de cada cambio, en `athelia_historial_spikes.md`. Revisado el 2026-12-13 contra el árbol real del repo y actualizado el 2026-12-14 con el Spike 28.
+Árbol de carpetas y ficheros con una línea por entrada. El comportamiento de cada sistema está en `athelia_referencia_sistemas.md`; la historia de cada cambio, en `athelia_historial_spikes.md`. Revisado el 2026-12-13 contra el árbol real del repo y actualizado el 2026-12-14 con los Spikes 28 y 29.
  
 Leyenda: `[Autoload: X]` = singleton global · `[obsoleto]` = candidato a borrar, sin uso en el camino jugable · `[test]` = solo desarrollo.
  
@@ -22,7 +22,7 @@ athelia/
 │   │   └── modifier_applicator.gd   # [Autoload: Modifiers]
 │   │
 │   ├── combat/
-│   │   ├── combat_system.gd         # [Autoload: Combat] emite hechos (combat_feedback) y get_status_list(id); no crea números ni busca fichas (25b/25c)
+│   │   ├── combat_system.gd         # [Autoload: Combat] emite hechos (combat_feedback) y get_status_list(id); no crea números ni busca fichas (25b/25c); disparos múltiples y armadura ignorada por datos (29)
 │   │   ├── combat_loot_spawner.gd   # [Autoload: CombatLootSpawner] tira el botín en core al ganar (combat_result_ready) y lo entrega con deliver(); sin bolsas de mundo (25e)
 │   │   ├── enemy_world_link.gd      # [Autoload: EnemyWorldLink] sin casos de uso reales
 │   │   ├── combat_encounter_definition.gd  # refuerzos, sorpresa, background_path
@@ -104,7 +104,7 @@ athelia/
 │   │   └── interactive_hotspot_definition.gd
 │   │
 │   ├── adventures/
-│   │   └── adventure_starter.gd     # AdventureStarter.apply(): companions y kit inicial (no idempotente)
+│   │   └── adventure_starter.gd     # AdventureStarter.apply(): companions, kit inicial y objetos sin equipar (starting_items, 29); no idempotente
 │   │
 │   ├── resources/
 │   │   ├── resource_system.gd       # [Autoload: Resources]
@@ -126,7 +126,7 @@ athelia/
 │   │   ├── skill_progression_service.gd  # [Autoload: SkillProgression]; _is_challenge_valid() compara con el valor de la entidad que entrena, no con el del jugador (27d)
 │   │   ├── skill_event_handler.gd   # [Autoload: SkillEventHandler]
 │   │   ├── stress_system.gd         # [Autoload: Stress]
-│   │   ├── skill_definition.gd
+│   │   ├── skill_definition.gd      # + roll_value_modifier / get_roll_value() (29)
 │   │   ├── skill_instance.gd
 │   │   └── learning_session.gd      # SourceType: TRAINER, BOOK, PRACTICE, NARRATIVE
 │   │
@@ -161,7 +161,7 @@ athelia/
 │   ├── combat/backgrounds/telmori/  # mapas de batalla cenitales, uno por encuentro (background_path)
 │   │
 │   ├── adventures/
-│   │   └── telmori.json             # companions + starting_gear por entidad
+│   │   └── telmori.json             # companions + starting_gear y starting_items por entidad
 │   │
 │   ├── dialogue/                    # JSON de diálogos
 │   │   ├── dialogue_prince_intro.json, dlg_companion_mira_01.json, dlg_maestro_01.json, dlg_trainer_01.json, …
@@ -210,7 +210,7 @@ athelia/
 │   ├── shops/                       # blacksmith_01.tres, blacksmith_telmori.tres
 │   ├── ai/ai_scales.json            # escalas de IA de combate: umbrales, effect_value, reglas de etiquetas y magnitudes de las órdenes (provisionales hasta IA-5)
 │   ├── ai/profiles/                 # perfiles de comportamiento .tres (el id = nombre del fichero): beast, bandit, soldier, coward (IA-1a) y companion (IA-3a); valores provisionales
-│   ├── skills/                      # combat/ (basic, melee, ranged; dodge.tres, la técnica Esquiva, está en melee), weapons/ (one_handed, two_handed y projectile: skill.weapon.*, 28b), enemy/ (basic_attack, heavy_attack, defend, recover, flee y las dos de Mira: companion_defend, companion_recover), exploration/ (incl. search, track, stealth, perception, lockpick y tanning), general/<área>/ (23 generales, id skill.general.*; con 6 de exploración y las 3 de arma forman las 32 de la ventana, 28e); sprint, dash y brute_force retiradas (27b); defend y flee del jugador como .tres sin coste (25a)
+│   ├── skills/                      # combat/ (basic: defend y flee; melee: técnicas de arma (incl. attack_feint y attack_precise_thrust, 29), attack_light, throw_rock y dodge.tres, la técnica Esquiva; ranged: attack_aimed_shot, attack_crippling_shot, attack_rapid_shot y fireball; attack_ranged retirada en el 29), weapons/ (one_handed, two_handed y projectile: skill.weapon.*, 28b), enemy/ (basic_attack, heavy_attack, defend, recover, flee y las dos de Mira: companion_defend, companion_recover), exploration/ (incl. search, track, stealth, perception, lockpick y tanning), general/<área>/ (23 generales, id skill.general.*; con 6 de exploración y las 3 de arma forman las 32 de la ventana, 28e); sprint, dash y brute_force retiradas (27b); defend y flee del jugador como .tres sin coste (25a)
 │   └── world_objects/               # chest, loot tables (la tabla de botín de combate sigue en enemy_base_drops)
 │
 ├── debug/                           # herramientas de debug (no activas en producción)
@@ -291,6 +291,7 @@ athelia/
 │   ├── test_skill_catalog_integrity.gd / .tscn  # integridad del catálogo de habilidades y de skill_areas.json (27b; 21 correctas)
 │   ├── test_skill_grid_viewmodel.gd / .tscn     # ViewModel de la ventana de habilidades sin UI: rejilla, detalle, Entrenar a jugador y compañero, destello (27c/27d; 62 correctas)
 │   ├── test_spike28_armas.gd / .tscn            # Spike 28: progresión, tirada según arma, objetos y daño, técnicas, áreas, textos y guardado (146 OK)
+│   ├── test_spike29_tecnicas.gd / .tscn         # Spike 29: técnicas nuevas, sin arma no hay técnicas, porcentaje reducido, armadura ignorada y dos disparos (112 OK)
 │   ├── tools/                       # skill_values_dump.gd / .tscn (volcado de valores de habilidades; admite --bump=skill_id:delta, 27b) y banco de pruebas de combate (IA-5): sim_player.gd, combat_sim_runner.gd / .tscn, combat_report.gd, combat_report_cli.gd y data/ (combat_scenarios.json, sim_player_policy.json); salida en user://logs/combat_sim/
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
@@ -376,7 +377,7 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas) y `spike_28.md` con su prompt. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas), `spike_28.md` con su prompt y `spike_29.md`. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
 - **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (16 de 16 en verde tras la 27d).
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
