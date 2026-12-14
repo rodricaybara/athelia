@@ -57,3 +57,6 @@ INVENTORY_MOD_HEALTH_MAX,Max health,Salud máxima
 INVENTORY_MOD_STAMINA_MAX,Max stamina,Estamina máxima
 INVENTORY_BONUS_HEADER,EQUIPMENT BONUSES,BONOS DEL EQUIPO
 INVENTORY_BONUS_EMPTY,No equipment bonuses,Sin bonos de equipo
+INVENTORY_MOD_WEAPON_DAMAGE,Weapon damage,Daño del arma
+INVENTORY_MOD_HANDS,Hands,Manos
+INVENTORY_TWO_HANDED,Two (no shield),Dos (sin escudo)

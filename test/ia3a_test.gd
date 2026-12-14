@@ -322,7 +322,7 @@ func _test_f_migration() -> void:
 	_check(CombatOrders.from_legacy_strategy(3) == CombatOrders.FREE, "BERSERKER → free")
 	var mira: CharacterDefinition = load("res://data/characters/companions/companion_mira.tres") as CharacterDefinition
 	print("[IA-3a] Mira cargada: perfil=%s skills=%s" % [mira.behavior_profile_id, str(mira.skills)])
-	_check(mira.behavior_profile_id == &"companion" and mira.skills.has(HEAVY), "Mira: perfil companion y ataque pesado")
+	_check(mira.behavior_profile_id == &"companion" and not mira.skills.has(HEAVY), "Mira: perfil companion y solo ataque básico")
 	var base: CharacterDefinition = load("res://data/characters/companions/companion_base.tres") as CharacterDefinition
 	_check(base.behavior_profile_id == &"companion", "companion_base: perfil companion")
 

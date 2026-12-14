@@ -210,7 +210,7 @@ func _learn_new_skill(entity_id: String, item_def: ItemDefinition, skills: Node,
 
 	if Characters.get_skill_value(entity_id, skill_id) <= 0:
 		var definition: SkillDefinition = skills.get_skill_definition(skill_id)
-		var default_value: int = definition.base_success_rate if definition else 0
+		var default_value: int = SkillMaterializer.initial_value_for(entity_id, definition)
 		var initial_value: int = data.get("initial_value", default_value)
 		Characters.set_skill_value(entity_id, skill_id, initial_value)
 

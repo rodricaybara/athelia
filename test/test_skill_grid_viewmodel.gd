@@ -131,7 +131,8 @@ func _test_player_grid() -> void:
 	var expected_areas: Array[String] = []
 	var expected_general: Array[String] = []
 	for area: Dictionary in SkillMaterializer.load_areas():
-		if bool(area.get("materialize", false)):
+		# «Armas y magia» (28b: también materializada) se comprueba aparte.
+		if bool(area.get("materialize", false)) and str(area.get("id", "")) != SkillTreeViewModel.WEAPONS_AREA_ID:
 			expected_areas.append(str(area.get("id", "")))
 			expected_general.append_array(SkillMaterializer.get_area_skill_ids(area))
 
@@ -142,8 +143,8 @@ func _test_player_grid() -> void:
 			area_ids.append(block.block_id)
 			general_ids.append_array(_ids(block))
 	_assert(area_ids == expected_areas, "Las áreas salen en el orden del JSON %s" % str(area_ids))
-	_assert(general_ids == expected_general and general_ids.size() == 27,
-		"Las 27 generales salen, cada una en su área y en su orden (%d)" % general_ids.size())
+	_assert(general_ids == expected_general and general_ids.size() == 29,
+		"Las 29 generales salen, cada una en su área y en su orden (%d)" % general_ids.size())
 
 	var wrong_values: Array[String] = []
 	for skill_id: String in general_ids:
@@ -154,17 +155,19 @@ func _test_player_grid() -> void:
 
 	var weapons: SkillTreeViewModel.GridBlock = _block(SkillTreeViewModel.WEAPONS_AREA_ID)
 	_assert(weapons != null and weapons.kind == SkillTreeViewModel.BLOCK_WEAPONS, "Existe el bloque «Armas y magia»")
-	_assert(_sorted(_ids(weapons)) == _sorted(["skill.attack.light", "skill.attack.heavy",
+	_assert(_sorted(_ids(weapons)) == _sorted(["skill.weapon.one_handed", "skill.weapon.two_handed",
+		"skill.weapon.projectile", "skill.attack.heavy",
 		"skill.attack.power_strike", "skill.combat.dodge"]),
-		"Armas y magia del jugador = ligero, pesado, golpe potente y Esquiva %s" % str(_ids(weapons)))
+		"Armas y magia del jugador = tres armas, pesado, golpe potente y Esquiva %s" % str(_ids(weapons)))
 
 	var heavy: SkillTreeViewModel.GridCell = _vm.grid_cell("skill.attack.heavy")
 	var dodge: SkillTreeViewModel.GridCell = _vm.grid_cell("skill.combat.dodge")
-	var light: SkillTreeViewModel.GridCell = _vm.grid_cell("skill.attack.light")
 	_assert(heavy != null and heavy.locked, "El ataque pesado del jugador está bloqueado (requires_unlock)")
-	_assert(dodge != null and dodge.technique and not light.technique, "La Esquiva es técnica; el ataque ligero no")
-	_assert(light != null and light.value == Characters.get_skill_value(PLAYER, "skill.attack.light"),
+	_assert(dodge != null and dodge.technique and not heavy.technique, "La Esquiva es técnica; el ataque pesado no")
+	var power: SkillTreeViewModel.GridCell = _vm.grid_cell("skill.attack.power_strike")
+	_assert(power != null and power.value == Characters.get_skill_value(PLAYER, "skill.attack.power_strike"),
 		"Un valor de combate también es el de Characters")
+	_assert(_vm.grid_cell("skill.attack.light") == null, "Ataque ligero no se muestra (tira el arma)")
 
 	var hidden: Array[String] = []
 	for skill_id: String in ["skill.combat.defend", "skill.combat.flee", "skill.companion.defend",
@@ -178,7 +181,13 @@ func _test_player_grid() -> void:
 func _test_last_group() -> void:
 	print("\n-- Último grupo --")
 	_reasons.clear()
-	var tanning: String = "skill.exploration.tanning"
+	# Spike 28e: ya no queda ninguna habilidad del catálogo fuera de las áreas; se crea una.
+	var extra := SkillDefinition.new()
+	extra.id = "skill.test.adventure"
+	extra.name_key = "SKILL_TEST_ADVENTURE"
+	extra.subcategory = "EXPLORATION"
+	Skills._skill_definitions[extra.id] = extra
+	var tanning: String = extra.id
 	Skills.ensure_skill_instance(PLAYER, tanning)
 	Characters.set_skill_value(PLAYER, tanning, 15)
 	EventBus.skill_unlocked.emit(PLAYER, tanning)
@@ -239,13 +248,12 @@ func _test_mira() -> void:
 			general_count += 1
 			if cell.value != Characters.get_skill_value(MIRA, cell.skill_id):
 				wrong_values.append(cell.skill_id)
-	_assert(general_count == 27 and wrong_values.is_empty(), "Mira: 27 generales y valores = Characters %s" % str(wrong_values))
+	_assert(general_count == 29 and wrong_values.is_empty(), "Mira: 29 generales y valores = Characters %s" % str(wrong_values))
 
 	var weapons: SkillTreeViewModel.GridBlock = _block(SkillTreeViewModel.WEAPONS_AREA_ID)
-	_assert(_sorted(_ids(weapons)) == _sorted(["skill.attack.light", "skill.attack.heavy", "skill.combat.dodge"]),
-		"Armas y magia de Mira = ligero, pesado y Esquiva %s" % str(_ids(weapons)))
-	var heavy: SkillTreeViewModel.GridCell = _vm.grid_cell("skill.attack.heavy")
-	_assert(heavy != null and not heavy.locked, "El pesado de Mira está desbloqueado")
+	_assert(_sorted(_ids(weapons)) == _sorted(["skill.weapon.one_handed", "skill.weapon.two_handed",
+		"skill.weapon.projectile", "skill.combat.dodge"]),
+		"Armas y magia de Mira = tres armas y Esquiva %s" % str(_ids(weapons)))
 	_assert(_block("other") == null, "Mira no tiene último grupo (sus habilidades de compañero no se muestran)")
 
 

@@ -205,7 +205,7 @@ func _check_areas_and_generals() -> void:
 		if def.subcategory != "NONE":
 			_note("%s: subcategory=%s (las generales usan NONE hasta la 27c)" % [skill_id, def.subcategory])
 	_assert(bad_general.is_empty(), "Generales: base_success_rate ≥ 1, pesos de atributo válidos %s" % str(bad_general))
-	_assert(generals.size() == 27, "El JSON define 27 habilidades generales (hay %d)" % generals.size())
+	_assert(generals.size() == 32, "El JSON define 32 habilidades generales (hay %d)" % generals.size())
 
 	# Una general "sin área": cualquier skill.general.* que ningún bloque cite.
 	var orphan: Array[String] = []

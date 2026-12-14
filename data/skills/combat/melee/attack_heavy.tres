@@ -20,13 +20,14 @@ effects = [{
 "value": 2.0
 }]
 tags = Array[String](["attack", "melee", "heavy", "physical"])
+prerequisite_requirements = {
+"skill.weapon.two_handed": 30
+}
+weapon_skill_id = "skill.weapon.two_handed"
 base_success_rate = 25
 attribute_weights = {
 "dexterity": 0.3,
 "strength": 0.7
-}
-prerequisite_requirements = {
-"skill.attack.light": 50
 }
 max_ticks_per_combat = 2
 requires_unlock = true

@@ -102,11 +102,12 @@ func _test_1_equip_weapon():
 	print("─".repeat(60))
 	
 	# Añadir espada al inventario
-	Inventory.add_item(ENTITY_ID, "iron_sword", 1)
+	Inventory.add_item(ENTITY_ID, "wooden_shield", 1)
+	Inventory.add_item(ENTITY_ID, "iron_sword", 1)   # para el TEST 4
 	print("[Test 1] Added iron_sword to inventory")
 	
 	# Verificar melee_damage antes
-	var damage_before = AttributeResolver.resolve(ENTITY_ID, "melee_damage")
+	var damage_before = AttributeResolver.resolve(ENTITY_ID, "armor_rating")
 	print("[Test 1] Melee damage before equip: %.1f" % damage_before)
 	
 	# Verificar modificadores antes
@@ -115,12 +116,12 @@ func _test_1_equip_weapon():
 	
 	# Equipar espada
 	print("[Test 1] Equipping iron_sword...")
-	Inventory.request_use_item(ENTITY_ID, "iron_sword")
+	Inventory.request_use_item(ENTITY_ID, "wooden_shield")
 	
 	await get_tree().create_timer(0.2).timeout
 	
 	# Verificar melee_damage después
-	var damage_after = AttributeResolver.resolve(ENTITY_ID, "melee_damage")
+	var damage_after = AttributeResolver.resolve(ENTITY_ID, "armor_rating")
 	print("[Test 1] Melee damage after equip: %.1f" % damage_after)
 	
 	# Verificar modificadores después
@@ -128,11 +129,11 @@ func _test_1_equip_weapon():
 	print("[Test 1] Equipped modifiers after: %d" % mods_after.size())
 	
 	# Verificar que está equipado
-	var is_equipped = Equipment.is_item_equipped(ENTITY_ID, "iron_sword")
+	var is_equipped = Equipment.is_item_equipped(ENTITY_ID, "wooden_shield")
 	print("[Test 1] Is equipped: %s" % is_equipped)
 	
 	# Validar resultado
-	var expected_increase = 5.0  # Según iron_sword.tres
+	var expected_increase = 1.0  # Según wooden_shield.tres (las armas ya no llevan modificadores, 28c)
 	var actual_increase = damage_after - damage_before
 	
 	if is_equipped and abs(actual_increase - expected_increase) < 0.01 and mods_after.size() > mods_before.size():
@@ -155,11 +156,11 @@ func _test_2_unequip_weapon():
 	print("─".repeat(60))
 	
 	# Verificar que está equipado
-	var was_equipped = Equipment.is_item_equipped(ENTITY_ID, "iron_sword")
+	var was_equipped = Equipment.is_item_equipped(ENTITY_ID, "wooden_shield")
 	print("[Test 2] Iron sword is equipped: %s" % was_equipped)
 	
 	# Obtener valores antes de desequipar
-	var damage_before = AttributeResolver.resolve(ENTITY_ID, "melee_damage")
+	var damage_before = AttributeResolver.resolve(ENTITY_ID, "armor_rating")
 	var mods_before = Characters.get_equipped_modifiers(ENTITY_ID).size()
 	
 	print("[Test 2] Melee damage with sword: %.1f" % damage_before)
@@ -167,21 +168,21 @@ func _test_2_unequip_weapon():
 	
 	# Desequipar (usando de nuevo)
 	print("[Test 2] Unequipping iron_sword...")
-	Inventory.request_use_item(ENTITY_ID, "iron_sword")
+	Inventory.request_use_item(ENTITY_ID, "wooden_shield")
 	
 	await get_tree().create_timer(0.2).timeout
 	
 	# Verificar después
-	var damage_after = AttributeResolver.resolve(ENTITY_ID, "melee_damage")
+	var damage_after = AttributeResolver.resolve(ENTITY_ID, "armor_rating")
 	var mods_after = Characters.get_equipped_modifiers(ENTITY_ID).size()
-	var is_equipped = Equipment.is_item_equipped(ENTITY_ID, "iron_sword")
+	var is_equipped = Equipment.is_item_equipped(ENTITY_ID, "wooden_shield")
 	
 	print("[Test 2] Melee damage after unequip: %.1f" % damage_after)
 	print("[Test 2] Equipped modifiers: %d" % mods_after)
 	print("[Test 2] Is still equipped: %s" % is_equipped)
 	
 	# Validar
-	var expected_decrease = 5.0
+	var expected_decrease = 1.0
 	var actual_decrease = damage_before - damage_after
 	
 	if not is_equipped and abs(actual_decrease - expected_decrease) < 0.01 and mods_after < mods_before:
@@ -204,27 +205,27 @@ func _test_3_derived_attributes():
 	print("─".repeat(60))
 	
 	# Calcular melee_damage sin arma
-	var damage_without = AttributeResolver.resolve(ENTITY_ID, "melee_damage")
+	var damage_without = AttributeResolver.resolve(ENTITY_ID, "armor_rating")
 	print("[Test 3] Melee damage without weapon: %.1f" % damage_without)
 	
 	# Equipar espada
 	print("[Test 3] Equipping iron_sword...")
-	Inventory.request_use_item(ENTITY_ID, "iron_sword")
+	Inventory.request_use_item(ENTITY_ID, "wooden_shield")
 	
 	await get_tree().create_timer(0.2).timeout
 	
 	# Calcular melee_damage con arma
-	var damage_with = AttributeResolver.resolve(ENTITY_ID, "melee_damage")
+	var damage_with = AttributeResolver.resolve(ENTITY_ID, "armor_rating")
 	print("[Test 3] Melee damage with weapon: %.1f" % damage_with)
 	
 	# Desequipar
 	print("[Test 3] Unequipping iron_sword...")
-	Inventory.request_use_item(ENTITY_ID, "iron_sword")
+	Inventory.request_use_item(ENTITY_ID, "wooden_shield")
 	
 	await get_tree().create_timer(0.2).timeout
 	
 	# Calcular de nuevo
-	var damage_after = AttributeResolver.resolve(ENTITY_ID, "melee_damage")
+	var damage_after = AttributeResolver.resolve(ENTITY_ID, "armor_rating")
 	print("[Test 3] Melee damage after unequip: %.1f" % damage_after)
 	
 	# Validar

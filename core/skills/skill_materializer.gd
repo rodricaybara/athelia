@@ -122,3 +122,66 @@ static func materialize(entity_id: String) -> Dictionary:
 	print("[SkillMaterializer] '%s': +%d valores, +%d instancias" % [
 		entity_id, result["values_added"], result["instances_added"]])
 	return result
+
+
+# ============================================
+# Spike 28d — Técnicas
+# ============================================
+
+## Diferencia entre el valor del arma y el valor con el que se aprende una técnica.
+const TECHNIQUE_VALUE_PENALTY: int = 10
+
+
+## Una técnica es una habilidad que depende de una habilidad de arma (o de Arrojar).
+static func is_technique(definition: SkillDefinition) -> bool:
+	return definition != null and definition.weapon_skill_id != ""
+
+
+## Valor con el que se aprende: técnicas, el del arma − 10; el resto, su base.
+static func initial_value_for(entity_id: String, definition: SkillDefinition) -> int:
+	if definition == null:
+		return 0
+	if not is_technique(definition):
+		return definition.base_success_rate
+	return maxi(Characters.get_skill_value(entity_id, definition.weapon_skill_id) - TECHNIQUE_VALUE_PENALTY, 0)
+
+
+## Registra el kit inicial de un aliado: habilidades normales, generales y, por último,
+## las técnicas del kit cuyo arma domina. Las demás se quedan sin instancia, sin valor y
+## fuera del loadout. Sustituye a register_entity_skills() + materialize().
+static func register_kit(entity_id: String, skill_ids: Array) -> void:
+	var basic: Array = []
+	var techniques: Array[String] = []
+	for skill_id: Variant in skill_ids:
+		var definition: SkillDefinition = Skills.get_skill_definition(str(skill_id))
+		if is_technique(definition):
+			techniques.append(str(skill_id))
+		else:
+			basic.append(str(skill_id))
+
+	# Ojo: register_entity_skills([]) registraría el catálogo entero.
+	if basic.is_empty():
+		basic = ["skill.attack.light"]
+	Skills.register_entity_skills(entity_id, basic)
+	materialize(entity_id)
+
+	for skill_id: String in techniques:
+		var definition: SkillDefinition = Skills.get_skill_definition(skill_id)
+		var missing: Array[String] = Skills.get_missing_prerequisites(entity_id, skill_id)
+		if missing.is_empty() and Skills.ensure_skill_instance(entity_id, skill_id):
+			if Characters.get_skill_value(entity_id, skill_id) <= 0:
+				Characters.set_skill_value(entity_id, skill_id, initial_value_for(entity_id, definition))
+		else:
+			Characters.remove_skill_value(entity_id, skill_id)
+			_clear_from_loadout(entity_id, skill_id)
+			print("[SkillMaterializer] '%s' no aprende '%s' — falta %s" % [entity_id, skill_id, str(missing)])
+
+
+static func _clear_from_loadout(entity_id: String, skill_id: String) -> void:
+	var state: CharacterState = Characters.get_character_state(entity_id)
+	if state == null:
+		return
+	for slot_id: String in LoadoutState.SKILL_SLOTS:
+		if state.loadout.get_skill(slot_id) == skill_id:
+			state.loadout.clear_slot(slot_id)
+

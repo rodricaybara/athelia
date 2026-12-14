@@ -65,6 +65,7 @@ class ActionSlotData:
 	var is_player_turn: bool = false
 	var reason_key: String = ""       ## por qué está apagado ("" = se puede usar)
 	var reason_args: Array = []
+	var needs_weapon_key: String = "" ## Spike 28d: nombre del arma que falta ("" = sirve)
 	var short_key: String = ""        ## motivo abreviado que se pinta en el botón
 
 	## Lo que decide si el botón se puede pulsar: disponible y en el turno del jugador.
@@ -256,7 +257,12 @@ func _refresh_slots() -> void:
 		# En combate el valor está en rondas (entero guardado en float).
 		data.cooldown_remaining = ceili(Skills.get_cooldown_remaining(PLAYER_ID, skill_id))
 		# Mismo criterio que PlayerCombatController: cooldown y coste, vía Skills.
-		data.is_available = Skills.can_use(PLAYER_ID, skill_id)
+		# Spike 28d — además, una técnica exige un arma de su habilidad.
+		data.needs_weapon_key = ""
+		if Combat.get_weapon_block_reason(PLAYER_ID, skill_id) != "":
+			var weapon_def: SkillDefinition = Skills.get_skill_definition(def.weapon_skill_id)
+			data.needs_weapon_key = weapon_def.name_key if weapon_def else ""
+		data.is_available = data.needs_weapon_key == "" and Skills.can_use(PLAYER_ID, skill_id)
 
 		_explain(data)
 		action_slots.append(data)
@@ -306,6 +312,10 @@ func _explain(data: ActionSlotData) -> void:
 	elif data.slot_type == "consumable" and data.quantity == 0:
 		data.reason_key = "COMBAT_REASON_NO_UNITS"
 		data.short_key = "COMBAT_SHORT_NO_UNITS"
+	elif data.needs_weapon_key != "":
+		data.reason_key = "COMBAT_REASON_WEAPON"
+		data.reason_args = [tr(data.needs_weapon_key)]
+		data.short_key = "COMBAT_SHORT_WEAPON"
 	elif data.cooldown_remaining > 0:
 		data.reason_key = "COMBAT_REASON_COOLDOWN"
 		data.reason_args = [data.cooldown_remaining]

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://b1aa4t2pb83xl" path="res://core/items/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "javelin"
+name_key = "ITEM_JAVELIN_NAME"
+description_key = "ITEM_JAVELIN_DESC"
+weapon_skill_id = "skill.general.throw"
+weapon_damage = 3.0
+damage_attribute = "ranged_damage"
+weight = 1.5
+base_value = 60
+item_type = "EQUIPMENT"
+stackable = false
+usable = true
+use_action = "toggle_equip"
+tags = Array[String](["weapon", "ranged", "equipment"])

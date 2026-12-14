@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://jr1m7twgsql0" path="res://core/skills/skill_definition.gd" id="1_skill_def"]
+
+[resource]
+script = ExtResource("1_skill_def")
+id = "skill.weapon.two_handed"
+name_key = "SKILL_WEAPON_TWO_HANDED_NAME"
+description_key = "SKILL_WEAPON_TWO_HANDED_DESC"
+tags = Array[String](["weapon"])
+base_success_rate = 10
+attribute_weights = {
+"strength": 1.0
+}
+max_ticks_per_combat = 2

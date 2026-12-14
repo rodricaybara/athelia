@@ -9,6 +9,7 @@ name_key = "SKILL_ATTACK_LIGHT_NAME"
 description_key = "SKILL_ATTACK_LIGHT_DESC"
 mode = "COMBAT"
 subcategory = "MELEE"
+unarmed_weapon_skill_id = "skill.weapon.one_handed"
 costs = {
 "stamina": 10.0
 }

@@ -25,6 +25,20 @@ extends Resource
 ## Ej: mode=COMBAT puede tener subcategory=MELEE o subcategory=RANGED.
 @export_enum("MELEE", "RANGED", "EXPLORATION", "DIALOGUE", "NARRATIVE", "ENEMY", "NONE") var subcategory: String = "NONE"
 
+## Spike 28b. Si no está vacío, la tirada de esta habilidad usa la habilidad del arma
+## equipada (ItemDefinition.weapon_skill_id) y el valor es la que se usa sin arma.
+## Si la entidad no tiene valor en la del arma, tira el suyo propio.
+@export var unarmed_weapon_skill_id: String = ""
+
+## Spike 28d — Técnicas: habilidad de arma de la que depende ("" = no es una técnica).
+## Al aprenderla, su valor inicial sale de esta habilidad; un acierto con la técnica
+## también le avisa de progresión. El umbral para aprenderla va en prerequisite_requirements.
+@export var weapon_skill_id: String = ""
+
+## Spike 28d — true: solo se usa con un arma de weapon_skill_id (sin arma = 1 mano).
+## false: se usa con cualquiera (Lanzar piedra).
+@export var requires_weapon: bool = true
+
 @export var costs: Dictionary = {}
 @export var base_cooldown: float = 0.0
 
@@ -168,6 +182,7 @@ func duplicate_definition() -> SkillDefinition:
 	copy.mode = mode
 	copy.category = category
 	copy.subcategory = subcategory
+	copy.unarmed_weapon_skill_id = unarmed_weapon_skill_id
 	copy.costs = costs.duplicate()
 	copy.base_cooldown = base_cooldown
 	copy.target_type = target_type

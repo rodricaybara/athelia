@@ -19,9 +19,13 @@ effects = [{
 "duration": 0.5,
 "max_targets": 2,
 "type": "DAMAGE",
-"value": 0.9
+"value": 0.5
 }]
 tags = Array[String](["attack", "melee", "sweep", "physical", "multi"])
+prerequisite_requirements = {
+"skill.weapon.two_handed": 30
+}
+weapon_skill_id = "skill.weapon.two_handed"
 base_success_rate = 30
 attribute_weights = {
 "dexterity": 0.4,

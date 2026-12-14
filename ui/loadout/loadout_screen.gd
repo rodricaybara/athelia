@@ -231,6 +231,8 @@ func _candidate_trail(cand: LoadoutViewModel.CandidateData) -> String:
 		return tr("LOADOUT_ASSIGNED_HERE")
 	if cand.slot_type == "consumable":
 		return "x%d" % cand.quantity
+	if cand.weapon_missing:
+		return "%s · %s" % [tr("LOADOUT_NEEDS_WEAPON") % tr(cand.weapon_name_key), _cost_text(cand)]
 	return _cost_text(cand)
 
 
@@ -266,6 +268,9 @@ func _render_detail() -> void:
 			tag_names.append(tr(key))
 		var line_key: String = "LOADOUT_DETAIL_FITS" if entry.tag_mode == "fits" else "LOADOUT_DETAIL_REQUIRES"
 		lines.append(tr(line_key) % ", ".join(tag_names))
+	if entry.weapon_name_key != "":
+		var weapon_key: String = "LOADOUT_DETAIL_WEAPON_MISSING" if entry.weapon_missing else "LOADOUT_DETAIL_WEAPON"
+		lines.append(tr(weapon_key) % tr(entry.weapon_name_key))
 	if entry.slot_type == "consumable" and entry.id != "":
 		lines.append(tr("LOADOUT_DETAIL_QUANTITY") % entry.quantity)
 	detail_meta.text = "\n".join(lines)

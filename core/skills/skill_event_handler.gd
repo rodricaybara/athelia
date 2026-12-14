@@ -28,6 +28,19 @@ func _ready() -> void:
 func _on_skill_unlock_requested(entity_id: String, skill_id: String) -> void:
 	print("[SkillEventHandler] unlock_requested ← entity=%s, skill=%s" % [entity_id, skill_id])
 	
+	# Spike 28d — una técnica no aprendida no tiene instancia: enseñarla la crea.
+	var definition: SkillDefinition = Skills.get_skill_definition(skill_id)
+	if not Skills.has_skill(entity_id, skill_id) and SkillMaterializer.is_technique(definition):
+		if Skills.learn_skill(entity_id, skill_id):
+			if Characters.get_skill_value(entity_id, skill_id) <= 0:
+				Characters.set_skill_value(entity_id, skill_id,
+						SkillMaterializer.initial_value_for(entity_id, definition))
+			print("[SkillEventHandler] learn OK — '%s' for '%s' (%d%%)" % [
+				skill_id, entity_id, Characters.get_skill_value(entity_id, skill_id)])
+		else:
+			print("[SkillEventHandler] learn FAILED for '%s' on '%s' (prerequisites not met)" % [skill_id, entity_id])
+		return
+
 	# Verificar que la entidad tiene la skill registrada
 	if not Skills.has_skill(entity_id, skill_id):
 		push_warning("[SkillEventHandler] Entity '%s' does not have skill '%s' registered" % [entity_id, skill_id])

@@ -37,7 +37,7 @@ CC_CARD_PUT,Click to put the %d,Pulsa para poner el %d
 CC_PROGRESS,Assigned values: %d/6,Valores asignados: %d/6
 CC_PENDING_LIST,Missing: %s,Faltan: %s
 CC_INFO_INVOLVED,Involved in,Interviene en
-CC_INFO_ACCELERATES,Speeds up improving,Acelera la mejora de
+CC_INFO_ACCELERATES,Improves the starting value of,Mejora el valor inicial de
 CC_INFO_NO_EFFECT,No mechanical effect yet,Sin efecto mecánico por ahora
 CC_DERIVED_TITLE,Derived attributes,Atributos derivados
 CC_DERIVED_SUBTITLE,"base, no equipment","base, sin equipo"

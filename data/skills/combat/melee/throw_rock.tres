@@ -19,9 +19,15 @@ effects = [{
 "base_damage_attribute": "ranged_damage",
 "duration": 0.4,
 "type": "DAMAGE",
+"uses_weapon": false,
 "value": 0.7
 }]
 tags = Array[String](["attack", "ranged", "area", "physical", "improvised"])
+prerequisite_requirements = {
+"skill.general.throw": 30
+}
+weapon_skill_id = "skill.general.throw"
+requires_weapon = false
 base_success_rate = 35
 attribute_weights = {
 "dexterity": 0.5,

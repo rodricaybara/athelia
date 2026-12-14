@@ -93,14 +93,6 @@ func reset_cooldown() -> void:
 ## Un tick = uso exitoso valido para mejora.
 var ticks_this_combat: int = 0
 
-## Fallos consecutivos desde el ultimo exito.
-## Usado por el pity system.
-var consecutive_failures: int = 0
-
-## True si el pity system se ha activado en este combate.
-## Bloquea nuevos ticks hasta resetear.
-var pity_triggered: bool = false
-
 ## True si hay suficientes ticks para intentar mejora al fin del combate.
 var marked_for_improvement: bool = false
 
@@ -113,13 +105,8 @@ func unlock() -> void:
 	is_unlocked = true
 
 ## Registra un exito. Devuelve true si el tick fue aceptado.
-## Devuelve false si se ha alcanzado el cap o pity esta activo.
+## Devuelve false si se ha alcanzado el cap.
 func register_success() -> bool:
-	consecutive_failures = 0
-
-	if pity_triggered:
-		return false
-
 	var max_ticks = _get_effective_max_ticks()
 	if ticks_this_combat >= max_ticks:
 		return false
@@ -129,30 +116,16 @@ func register_success() -> bool:
 	return true
 
 
-## Registra un fallo. Incrementa el contador para pity.
-func register_failure() -> void:
-	consecutive_failures += 1
-
-
-## Activa el pity system. Invalida los ticks acumulados.
-func trigger_pity() -> void:
-	pity_triggered = true
-	ticks_this_combat = 0
-	marked_for_improvement = false
-
-
 ## Resetea todo el estado volatil de combate.
 ## Llamado por SkillProgressionService al inicio y fin de cada combate.
 func reset_combat_state() -> void:
 	ticks_this_combat     = 0
-	consecutive_failures  = 0
-	pity_triggered        = false
 	marked_for_improvement = false
 
 
-## True si hay ticks validos y no hay pity activo.
+## True si hay ticks validos.
 func can_attempt_improvement() -> bool:
-	return marked_for_improvement and not pity_triggered and ticks_this_combat > 0
+	return marked_for_improvement and ticks_this_combat > 0
 
 
 # ============================================
@@ -172,11 +145,7 @@ func _get_effective_max_ticks() -> int:
 func _to_string() -> String:
 	var progression_info: String = ""
 	if definition.has_progression():
-		progression_info = " | ticks=%d, fails=%d%s" % [
-			ticks_this_combat,
-			consecutive_failures,
-			" [PITY]" if pity_triggered else ""
-		]
+		progression_info = " | ticks=%d" % ticks_this_combat
 	if is_on_cooldown():
 		return "SkillInstance(%s: CD %.1fs%s)" % [definition.id, current_cooldown, progression_info]
 	return "SkillInstance(%s: Ready, %d uses%s)" % [definition.id, total_uses, progression_info]

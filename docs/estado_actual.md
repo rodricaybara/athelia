@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces y Spikes 25, 26 y 27 cerrados)
+# Athelia — Estado actual (hito de interfaces y Spikes 25 a 28 cerrados)
 
-*Actualizado: 2026-12-11, tras el Spike 27d (detalle completo, Entrenar y cierre de la ventana de habilidades; informe `docs/habilidades_27d_informe.md`). Antes: 2026-12-10, tras el Spike 27c (rejilla de habilidades, solo View y ViewModel; informe `docs/habilidades_27c_informe.md`). Antes: 2026-12-09, tras el Spike 27b (datos y core de la ventana de habilidades, sin UI; informe `docs/habilidades_27b_informe.md`) y las fases 26a-c del Spike 26 (rediseño de Character Creation) y la 26d; validación en partida de la 26d superada el mismo día. Antes: 2026-12-08, Spike 25 cerrado (rediseño de la ventana de combate: 25a acciones, 25b vista separada, 25c ventana nueva, 25d resumen de fin de combate, 25e botín). Siguiente: sin spike fijado. IA-6 (pospuesta el 2026-12-03 hasta después del rediseño) puede retomarse ahora, posiblemente rediseñando la IA para el nuevo sistema de combate; ver docs/ia_combate_legado_para_rediseno.md.*
+*Actualizado: 2026-12-14, tras el Spike 28 (habilidades de arma, primero de la creación de personaje bárbara; informe `docs/spike_28.md`). Siguiente: el resto de la creación bárbara (Spike 29, técnicas nuevas; Spike 30, creación por profesiones; diseño en `docs/creacion_personaje_diseno_barbaro.md`). IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -59,6 +59,20 @@ Spec vigente: `docs/habilidades_ventana_spec.md`. Informes: `docs/habilidades_27
 | 27c Rejilla | Rejilla de las seis áreas con iconos y %, «Armas y magia» y «Otras habilidades» (`known_filter` en `skill_areas.json`), detalle mínimo, teclado, cambio de idioma en caliente; `SkillIconCell`, `SkillGridView`, `GridCell`/`GridBlock` en el ViewModel; sin cambios en el core | **cerrada** (2026-12-10): `test_skill_grid_viewmodel` 32 OK, integridad 21 OK y validada en partida. Sin conmutador: solo rejilla, sin botón Entrenar ni Comparar hasta la 27d |
 | 27d Detalle completo | `SkillDetailCard` como pie de la columna derecha (probabilidades de `SkillRoller`, atributos relacionados, motivo, Entrenar), Entrenar gratuito e ilimitado también al 0 %, destello en `skill_improved`, `_is_challenge_valid` con el `entity_id` entrenado (core, 4 líneas), retirada de LIST/Comparar/filtros/`SkillCard`, prueba de extensibilidad en vivo, documentación de cierre | **cerrada** (2026-12-11): tests, banco, extensibilidad, integridad y partida validados (`docs/habilidades_27d_informe.md` §5) | Detalle completo de la habilidad, botón Entrenar (y `_is_challenge_valid`), flash en `skill_improved`, coste/límite de entrenamiento; decidir qué se hace con el modo `LIST`/Comparar del ViewModel | pendiente |
 
+## Spike 28 — Habilidades de arma
+
+Informe: `docs/spike_28.md`; diseño: `docs/creacion_personaje_diseno_barbaro.md`; tablas: `docs/profesiones_tablas_armas.md`. Prueba: `test/test_spike28_armas.tscn` (146 OK).
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 28a Progresión | Fuera la regla de los 3 fallos; Entrenar gratis solo en el editor | **cerrada** |
+| 28b Datos y tirada | 1 mano, 2 manos y Proyectil; el ataque ligero tira la del arma | **cerrada** |
+| 28c Objetos y daño | Daño de arma, fórmula nueva, dos manos sin escudo, gran hacha y jabalina | **cerrada** |
+| 28d Dominio y técnicas | Técnicas con arma a 30 y arma adecuada; el acierto mejora también el arma | **cerrada** |
+| 28e Ventana y ajustes | Curtir y Forzar en Manipulación, texto de la creación, aviso en Esquivar, Ataque ligero oculto | **cerrada** (2026-12-14) |
+
+**Banco `combat_sim_runner` tras la 28d** (N=300, victorias / rondas; sustituye como referencia a las cifras de IA-5c): `chain_forest_lair` 223 / 23,8 · `chain_forest_lair_nopot` 42 / 18,3 · `forest_ambush` 296 / 11,3 · `lair_alerted` 296 / 11,9 · `lair_stealth` 300 / 13,9 · `wolves_3` 300 / 5,5 · `weak_warriors_3` 300 / 6,2. La bajada en las cadenas se debe a que el héroe lleva espada y ya no usa el Ataque pesado.
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -90,6 +104,16 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 **24 — Game Over (cerrado, 2026-11-11).** `TitleBackdrop` opaco con título en tono `DANGER`, mensaje de dos líneas y `UIButton` `LG` con foco inicial; `GameOverViewModel` intacto. Limpieza de cierre del hito (trazas, etiqueta de depuración, `.bak`/`.tmp`, comentarios) y arreglo del `TRANSITIONING` atascado del menú principal. Ver `docs/spike_24_game_over.md`.
 
 ## Pendientes sin spike asignado
+
+**Armas y creación bárbara (tras el Spike 28)**
+- Spike 29 (técnicas nuevas) y Spike 30 (creación por profesiones). La bonificación de la característica al valor inicial que anuncia la creación no existe hasta el Spike 30.
+- Unificar Esquivar (general) y Esquiva (combate); hoy la descripción de Esquivar avisa de que no actúa en combate. Cambios de armadura sin hacer.
+- Gran hacha y jabalina no se consiguen en el juego ni tienen icono.
+- La comparación de objetos no avisa de que un arma a dos manos quitará el escudo (solo «Manos: Dos»).
+- Sin arma cuenta como 1 mano: Golpe sangrante y Temerario se pueden usar a puñetazos (revisar).
+- `skill.attack.light` conserva un valor propio que el jugador no tira ni ve. «Ataque a distancia» sigue en el catálogo y en `player_base`, sin requisitos.
+- Sin migración: las partidas anteriores cargan las armas al 10 %.
+- Con Forzar cerraduras (35) y Curtir (15) en todos los aliados: el libro de curtido mejora en vez de enseñar, la venta de pieles tira Curtir sin libro y los cofres que la piden los intenta cualquiera.
 
 **Motor**
 - IA de combate (IA-0a): `DISARMED` del jugador sin probar (hoy consume el turno); `Combat.get_last_attacker()` solo comprobado vacío al terminar; `Skills.can_use` no comprueba `is_unlocked`; el jugador no tiene registrada `skill.attack.stunning_blow` aunque la tecla 3 apunta a ella (da `SKILL_NOT_FOUND`); el HUD (`combat_hud.gd`) emite `combat_action_requested` sin pasar por el controlador (solo cuenta la recuperación de `GameLoop`).
@@ -131,7 +155,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - `accepted_tags` sin aplicar en `ShopInstance.can_buy_from_player` (`TODO`); `INSUFFICIENT_STOCK` sin traducir en `ShopViewModel._error_message`.
 - Un `NarrativeScene` con id inexistente abre un panel vacío sin salida desde cualquier origen (solo se protegió la ruta de victoria).
 - Capacidad de mochila: cualquier mecanismo de ampliación (premium, monedas, magia) entra por `BagCapacity`.
-- `base_damage` frente a `melee_damage` incoherentes (`steel_sword`/`iron_sword`); `amulet_strength` sin tag de slot.
+- `amulet_strength` sin tag de slot.
 
 **Habilidades generales (Spike 27b)**
 - Decisiones abiertas del informe `docs/habilidades_27b_informe.md` (8 numeradas): tabla «Comparar» con las 27 habilidades NONE (resuelto en la 27c: Comparar las omite, pero ya no es accesible desde la pantalla), nombres «Esquivar» (general) y «Esquiva» (técnica de combate), `chest_01` sin salida tras `lock_broken` (se retiró `break_open` con `brute_force`; claves `INTERACTION_BREAK_OPEN_*` sin uso), `scenes/player/player.gd` y `player_ui.gd` con el dash inerte (solo la escena heredada `scenes/test/test.tscn`), banco de combate cuya réplica de creación del jugador no llama al materializador, y subcategoría NONE de las nuevas.
@@ -141,12 +165,12 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 
 **Ventana de habilidades (Spikes 27c y 27d)**
 - Informes `docs/habilidades_27c_informe.md` y `docs/habilidades_27d_informe.md`. La pantalla tiene rejilla + detalle completo + Entrenar; Comparar, filtros y la lista se retiraron (aplazados por la spec). Si se borraron las claves huérfanas con `tools/limpiar_claves_27d.ps1`, anotar aquí el resultado.
-- **Spike de profesiones (pendiente de fijar):** reglas de creación y de mejora en partida (la ventana no promete «acelera la mejora»: en el código los atributos relacionados suben el umbral; la mejora real es por libro, entrenador o tirada inversa), Curtir y Forzar cerraduras como generales de Manipulación y la regla intencionada de que una general con `base_success_rate = 0` existe al 0 %, no es entrenable y se aprende por libro o entrenador (la integridad hoy exige 1–100: permitir 0 al añadirlas).
-- Entrenar es gratuito e ilimitado (decisión de diseño sin revisar: coste o límite, pendiente).
+- **Profesiones:** diseñado en `docs/creacion_personaje_diseno_barbaro.md`; hecho el Spike 28. Queda de la nota original la regla de que una general con `base_success_rate = 0` exista al 0 % (la integridad hoy exige 1–100).
+- Entrenar gratis solo existe en el editor desde el Spike 28; en una build exportada no hay botón (sin probar en build real).
 - Prueba de extensibilidad en vivo: `tools/prueba_extensibilidad_27d.ps1` (no se debe pasar la prueba de integridad con sus datos temporales).: no hay botón Entrenar ni Comparar hasta la 27d; el modo `LIST` del `SkillTreeViewModel` queda latente (lo cubre `test_skill_grid_viewmodel`).
 - Siglas repetidas (ES ×3, CA ×2, HI…) hasta que haya arte; el tooltip y la barra de detalle distinguen por nombre. Cuatro generales reutilizan habilidades de exploración (subcategoría `EXPLORATION`), sin tocar.
 - «Armas y magia» es el bloque que más crecerá: decidir si más ancho o altura completa cuando «Otras» está vacío; con más habilidades cada bloque hace scroll vertical propio. A 1680×1050 las filas quedan con espacio vacío (decisión: dejarlo).
-- Curtir y Forzar no se muestran hasta que la entidad las tenga (aparecen en «Otras habilidades»); `SKILL_DODGE_NAME` («Esquiva») y `SKILL_GENERAL_DODGE_NAME` («Esquivar») chocan en inglés («Dodge»).
+- `SKILL_DODGE_NAME` («Esquiva») y `SKILL_GENERAL_DODGE_NAME` («Esquivar») chocan en inglés («Dodge»).
 (se vuelcan al cerrar la 27d con la API del informe).
 
 **Character Creation (Spike 26)**

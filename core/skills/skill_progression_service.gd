@@ -6,7 +6,7 @@ extends Node
 ##
 ## Responsabilidades:
 ## - Escuchar inicio/fin de combate para gestionar ciclo de progresion
-## - Registrar resultados de tiradas (exitos, fallos, pity)
+## - Registrar los exitos (un fallo no anula nada: basta un exito para optar a mejorar)
 ## - Ejecutar tiradas de mejora inversa al fin del combate
 ## - Aplicar modificador de estres al umbral de mejora
 ## - Acumular estres por uso exitoso de habilidades
@@ -19,7 +19,6 @@ extends Node
 
 const MIN_IMPROVEMENT: int    = 1
 const MAX_IMPROVEMENT: int    = 2
-const PITY_THRESHOLD: int     = 3
 const DEFAULT_MAX_TICKS: int  = 3
 const PLAYER_ID: String       = "player"
 
@@ -125,11 +124,9 @@ func notify_skill_outcome(
 		print("[SkillProgressionService] %s: challenge too low, no tick" % skill_id)
 		return
 
-	match outcome:
-		"critical", "success":
-			_handle_success(entity_id, skill_id, instance)
-		"partial", "failure":
-			_handle_failure(entity_id, skill_id, instance)
+	# Spike 28a: los fallos no restan. Solo un éxito marca la habilidad para mejorar.
+	if outcome in ["critical", "success"]:
+		_handle_success(entity_id, skill_id, instance)
 
 
 ## Ejecuta una sesión de aprendizaje fuera de combate (entrenador, libro, práctica).
@@ -183,9 +180,6 @@ func execute_learning_session(session: LearningSession) -> Dictionary:
 # ============================================
 
 func _handle_success(entity_id: String, skill_id: String, instance: SkillInstance) -> void:
-	if instance.pity_triggered:
-		return
-
 	var tick_accepted = instance.register_success()
 
 	# Acumular estres por el esfuerzo del uso exitoso
@@ -199,17 +193,6 @@ func _handle_success(entity_id: String, skill_id: String, instance: SkillInstanc
 	else:
 		print("[SkillProgressionService] %s: tick cap reached (%d)" % [
 			skill_id, instance.ticks_this_combat
-		])
-
-
-func _handle_failure(entity_id: String, skill_id: String, instance: SkillInstance) -> void:
-	instance.register_failure()
-
-	if instance.consecutive_failures >= PITY_THRESHOLD:
-		instance.trigger_pity()
-		EventBus.skill_pity_triggered.emit(entity_id, skill_id)
-		print("[SkillProgressionService] %s: pity triggered after %d consecutive failures" % [
-			skill_id, PITY_THRESHOLD
 		])
 
 
@@ -440,10 +423,8 @@ func print_progression_state(entity_id: String = PLAYER_ID) -> void:
 				)
 				var mod = _stress_system.get_modifier(entity_id, stress_enum)
 				stress_info = " stress_mod=%.2f" % mod
-			progression_info = " | ticks=%d, fails=%d%s%s" % [
+			progression_info = " | ticks=%d%s" % [
 				instance.ticks_this_combat,
-				instance.consecutive_failures,
-				" [PITY]" if instance.pity_triggered else "",
 				stress_info
 			]
 

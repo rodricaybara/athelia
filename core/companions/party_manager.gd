@@ -217,7 +217,7 @@ func _register_in_systems(companion_id: String, definition_id: String) -> bool:
 			var companion_skill_ids: Array[String] = companion_def.skills if companion_def else []
 			if companion_skill_ids.is_empty():
 				push_warning("[PartyManager] '%s' tiene skills vacío en su CharacterDefinition" % definition_id)
-			skills_node.register_entity_skills(companion_id, companion_skill_ids)
+			SkillMaterializer.register_kit(companion_id, companion_skill_ids)  # Spike 28d
 			for skill_id in skills_node._entity_skills.get(companion_id, {}).keys():
 				var instance: SkillInstance = skills_node.get_skill_instance(companion_id, skill_id)
 				if instance:

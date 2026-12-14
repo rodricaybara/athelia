@@ -325,6 +325,13 @@ func set_skill_value(entity_id: String, skill_id: String, value: int) -> void:
 		state.set_skill_value(skill_id, value)
 
 
+## Spike 28d — Quita la habilidad de los valores de la entidad.
+func remove_skill_value(entity_id: String, skill_id: String) -> void:
+	var state = get_character_state(entity_id)
+	if state:
+		state.remove_skill_value(skill_id)
+
+
 ## Modifica el valor de una habilidad (incremento/decremento)
 func modify_skill_value(entity_id: String, skill_id: String, delta: int) -> void:
 	var state = get_character_state(entity_id)

@@ -4,6 +4,7 @@
 		{
 			"id": "agility",
 			"name_key": "SKILL_AREA_AGILITY_NAME",
+			"attribute": "dexterity",
 			"order": 10,
 			"materialize": true,
 			"skills": [
@@ -19,6 +20,7 @@
 		{
 			"id": "communication",
 			"name_key": "SKILL_AREA_COMMUNICATION_NAME",
+			"attribute": "charisma",
 			"order": 20,
 			"materialize": true,
 			"skills": [
@@ -31,6 +33,7 @@
 		{
 			"id": "knowledge",
 			"name_key": "SKILL_AREA_KNOWLEDGE_NAME",
+			"attribute": "intelligence",
 			"order": 30,
 			"materialize": true,
 			"skills": [
@@ -46,17 +49,21 @@
 		{
 			"id": "manipulation",
 			"name_key": "SKILL_AREA_MANIPULATION_NAME",
+			"attribute": "dexterity",
 			"order": 40,
 			"materialize": true,
 			"skills": [
 				{ "skill_id": "skill.general.invent" },
 				{ "skill_id": "skill.general.conceal" },
-				{ "skill_id": "skill.general.sleight_of_hand" }
+				{ "skill_id": "skill.general.sleight_of_hand" },
+				{ "skill_id": "skill.exploration.lockpick" },
+				{ "skill_id": "skill.exploration.tanning" }
 			]
 		},
 		{
 			"id": "perception",
 			"name_key": "SKILL_AREA_PERCEPTION_NAME",
+			"attribute": "wisdom",
 			"order": 50,
 			"materialize": true,
 			"skills": [
@@ -69,6 +76,7 @@
 		{
 			"id": "stealth",
 			"name_key": "SKILL_AREA_STEALTH_NAME",
+			"attribute": "dexterity",
 			"order": 60,
 			"materialize": true,
 			"skills": [
@@ -80,9 +88,13 @@
 			"id": "weapons_magic",
 			"name_key": "SKILL_AREA_WEAPONS_MAGIC_NAME",
 			"order": 70,
-			"materialize": false,
+			"materialize": true,
 			"known_filter": { "mode": "COMBAT", "hide_subcategories": ["NONE"] },
-			"skills": []
+			"skills": [
+				{ "skill_id": "skill.weapon.one_handed", "attribute": "dexterity" },
+				{ "skill_id": "skill.weapon.two_handed", "attribute": "strength" },
+				{ "skill_id": "skill.weapon.projectile", "attribute": "dexterity" }
+			]
 		}
 	]
 }

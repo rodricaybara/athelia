@@ -152,7 +152,8 @@ func _drink_potion_if_needed(controller: Node) -> void:
 func _is_available(skill_id: String) -> bool:
 	if skill_id in ControllerScript.SPECIAL_ACTIONS:
 		return true
-	return Skills.has_skill(player_id, skill_id) and Skills.can_use(player_id, skill_id)
+	return Skills.has_skill(player_id, skill_id) and Skills.can_use(player_id, skill_id) \
+			and Combat.get_weapon_block_reason(player_id, skill_id) == ""
 
 
 func _choose_skill(use_fallback: bool) -> String:

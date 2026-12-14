@@ -349,6 +349,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Un destello se calcula donde están los datos, no donde se pinta:** el ViewModel compara el valor anterior y el nuevo **de la misma entidad** y entrega los ids; no se destella al abrir, cambiar de entidad ni al retraducir, y el tween se cancela en `_exit_tree()` (S27d).
 - **Una prueba en vivo que modifica el repo lo restaura por copia byte a byte (en `finally`) y no con `git checkout`**, que descartaría cambios sin confirmar del usuario; imprime `git status --porcelain` antes y después y no se combina con la prueba de integridad si crea datos que la incumplen (una general al 0 %) (S27d). una función añadida a `_create_player_entity` del ViewModel no está en `_create_player()` del runner; se anota qué cubre el banco y qué no (S27b).
 
+- **Meter una habilidad en un área materializada cambia reglas, no solo la ventana:** todos los aliados pasan a tenerla, así que un libro que la enseñaba pasa a mejorarla y los `required_skill` se cumplen solos. Buscar el id en ítems, escenas y objetos de mundo antes de moverla (S28).
+- **La Salida del editor trunca con «output overflow»** si una prueba imprime mucho de golpe: esperar un momento antes del resumen y repetir ahí los fallos (S28).
+
 ---
 
 ## Convenciones de ficheros

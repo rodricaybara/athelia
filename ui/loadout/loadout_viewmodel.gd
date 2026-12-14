@@ -72,6 +72,8 @@ class EntryData:
 	var tag_mode: String = ""            ## "requires" (slot) o "fits" (candidato)
 	var quantity: int = 0
 	var definition: ItemDefinition = null
+	var weapon_name_key: String = ""     ## Spike 28d: arma que exige la técnica ("" = ninguna)
+	var weapon_missing: bool = false     ## true si el arma equipada no sirve
 
 
 class SlotData extends EntryData:
@@ -442,6 +444,13 @@ func _fill_skill(entry: EntryData, def: SkillDefinition) -> void:
 	entry.id = def.id
 	entry.name_key = def.name_key
 	entry.description_key = def.description_key
+	entry.weapon_name_key = ""
+	entry.weapon_missing = false
+	if def.weapon_skill_id != "" and def.requires_weapon:
+		var weapon_def: SkillDefinition = Skills.get_skill_definition(def.weapon_skill_id)
+		if weapon_def != null:
+			entry.weapon_name_key = weapon_def.name_key
+			entry.weapon_missing = Combat.get_weapon_block_reason(_character_id, def.id) != ""
 	entry.costs.clear()
 	for resource_id in def.costs.keys():
 		var cost := CostData.new()

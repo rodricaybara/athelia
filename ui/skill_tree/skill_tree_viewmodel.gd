@@ -37,7 +37,8 @@ extends Node
 ##
 ## REGLAS: el core (Skills, SkillProgression, datos) no se toca desde aquí. Entrenar es
 ## gratis e ilimitado (sin coste ni límite): crea una LearningSession PRACTICE para la
-## entidad mostrada.
+## entidad mostrada. Spike 28a: es una herramienta de desarrollo (free_training_enabled);
+## en una build exportada no hay botón. Libros, entrenador y narrativa no pasan por aquí.
 
 
 # ============================================
@@ -161,6 +162,10 @@ var state: PanelState = PanelState.HIDDEN
 
 var selected_entity_id: String = ""
 var selected_entity_name_key: String = PLAYER_NAME_KEY
+
+## Entrenar gratis: solo al ejecutar desde el editor (ninguna build exportada, tampoco la de
+## depuración, tiene la característica "editor"). Variable para que las pruebas cubran el otro caso.
+var free_training_enabled: bool = OS.has_feature("editor")
 
 ## Jugador + companions activos (selector).
 var entities: Array[EntityData] = []
@@ -319,9 +324,10 @@ func detail_for(skill_id: String) -> SkillDetail:
 	var has_progression: bool = bool(raw.get("has_progression", definition.has_progression()))
 	var prereqs_met: bool = bool(raw.get("prereqs_met", true))
 
-	detail.show_train = not cell.technique
-	detail.can_train = detail.show_train and is_unlocked and has_progression and prereqs_met
-	detail.reason_key = _reason_key(detail, has_instance, is_unlocked, prereqs_met)
+	var trainable: bool = not cell.technique and is_unlocked and has_progression and prereqs_met
+	detail.show_train = free_training_enabled and not cell.technique
+	detail.can_train = detail.show_train and trainable
+	detail.reason_key = _reason_key(detail, trainable, has_instance, is_unlocked, prereqs_met)
 	return detail
 
 
@@ -360,6 +366,8 @@ func request_train_selected_skill() -> void:
 	if detail == null:
 		_fail("SKILL_TREE_ERROR_NO_SKILL_SELECTED")
 		return
+	if not free_training_enabled:
+		return   # sin botón en pantalla: no hay nada que rechazar ni que entrenar
 	if not detail.can_train:
 		var no_progression: bool = detail.technique or detail.reason_key == REASON_NO_PROGRESSION
 		_fail("SKILL_TREE_ERROR_NO_PROGRESSION" if no_progression else "SKILL_TREE_ERROR_SKILL_LOCKED")
@@ -457,9 +465,10 @@ func _refresh_selected_entity(track_flash: bool = false) -> void:
 ##   1. requisitos pendientes
 ##   2. bloqueada (o que la entidad no tiene) → hay que aprenderla de alguien
 ##   3. desbloqueada pero sin progresión
-## Las técnicas no tienen motivo: no llevan botón Entrenar.
-func _reason_key(detail: SkillDetail, has_instance: bool, is_unlocked: bool, prereqs_met: bool) -> String:
-	if detail.technique or detail.can_train:
+## Las técnicas no tienen motivo: no llevan botón Entrenar. El motivo describe la habilidad,
+## así que no depende de que el entrenamiento libre esté disponible.
+func _reason_key(detail: SkillDetail, trainable: bool, has_instance: bool, is_unlocked: bool, prereqs_met: bool) -> String:
+	if detail.technique or trainable:
 		return ""
 	if has_instance and not prereqs_met:
 		return REASON_PREREQS
@@ -552,6 +561,8 @@ func _build_grid_blocks() -> Array[GridBlock]:
 				continue
 			if hidden_subcategories.has(raw_skill.get("subcategory", "") as String):
 				continue
+			if _rolls_with_weapon(skill_id):
+				continue
 			var cell: GridCell = _make_grid_cell(skill_id, raw_skill, "", true)
 			if cell != null:
 				weapons_block.cells.append(cell)
@@ -581,6 +592,13 @@ func _build_grid_blocks() -> Array[GridBlock]:
 		blocks.append(other)
 
 	return blocks
+
+
+## Ataque ligero (Spike 28): tira la habilidad del arma equipada, así que su porcentaje propio
+## no se usa y no se muestra. Lo declara la definición (unarmed_weapon_skill_id).
+func _rolls_with_weapon(skill_id: String) -> bool:
+	var definition: SkillDefinition = Skills.get_skill_definition(skill_id)
+	return definition != null and definition.unarmed_weapon_skill_id != ""
 
 
 ## Ids (y icono opcional) de las habilidades de un bloque del JSON. Acepta {"skill_id": …, "icon": …}

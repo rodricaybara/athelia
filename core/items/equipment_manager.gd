@@ -34,6 +34,14 @@ signal equip_failed(entity_id: String, item_id: String, reason: String)
 
 
 # ============================================
+# CONSTANTES
+# ============================================
+
+const WEAPON_SLOT: String = "weapon"
+const SHIELD_SLOT: String = "shield"
+
+
+# ============================================
 # ESTADO
 # ============================================
 
@@ -108,6 +116,12 @@ func equip_item(entity_id: String, item_id: String) -> bool:
 	if not current_item.is_empty():
 		_unequip_internal(entity_id, slot)
 	
+	# 6b. Dos manos y escudo no conviven (Spike 28c). El ítem sigue en el inventario:
+	#     equipar no lo saca de la mochila, así que desequipar no necesita hueco.
+	var other_slot: String = _two_handed_conflict(entity_id, item_def, slot)
+	if not other_slot.is_empty():
+		_unequip_internal(entity_id, other_slot)
+	
 	# 7. Equipar nuevo ítem
 	_equipped[entity_id][slot] = item_id
 	
@@ -124,6 +138,18 @@ func equip_item(entity_id: String, item_id: String) -> bool:
 	])
 	
 	return true
+
+
+## Slot que además hay que vaciar por la regla de las dos manos ("" si ninguno)
+func _two_handed_conflict(entity_id: String, item_def: ItemDefinition, slot: String) -> String:
+	if slot == WEAPON_SLOT and item_def.two_handed and is_slot_occupied(entity_id, SHIELD_SLOT):
+		return SHIELD_SLOT
+	if slot == SHIELD_SLOT:
+		var weapon_id: String = get_equipped_item(entity_id, WEAPON_SLOT)
+		var weapon: ItemDefinition = Items.get_item(weapon_id) if not weapon_id.is_empty() else null
+		if weapon != null and weapon.two_handed:
+			return WEAPON_SLOT
+	return ""
 
 
 ## Intenta desequipar un ítem de un slot

@@ -411,23 +411,7 @@ func unlock_skill(entity_id: String, skill_id: String) -> bool:
 	if not instance:
 		return false
  
-	var character_system: Node = get_node_or_null("/root/Characters")
- 
-	var missing: Array[String] = []
-	for prereq_id in instance.definition.prerequisite_requirements.keys():
-		var threshold: int = instance.definition.prerequisite_requirements[prereq_id]
- 
-		# Prereq debe estar desbloqueada
-		if not is_skill_unlocked(entity_id, prereq_id):
-			missing.append(prereq_id)
-			continue
- 
-		# Prereq debe superar el umbral de porcentaje
-		if threshold > 0 and character_system:
-			var current_value: int = character_system.get_skill_value(entity_id, prereq_id)
-			if current_value < threshold:
-				missing.append(prereq_id)
- 
+	var missing: Array[String] = get_missing_prerequisites(entity_id, skill_id)
 	if not missing.is_empty():
 		push_warning("[SkillSystem] Cannot unlock '%s' for '%s' — missing prerequisites: %s" % [
 			skill_id, entity_id, str(missing)
@@ -439,6 +423,24 @@ func unlock_skill(entity_id: String, skill_id: String) -> bool:
 	print("[SkillSystem] Unlocked '%s' for '%s'" % [skill_id, entity_id])
 	EventBus.skill_unlocked.emit(entity_id, skill_id)
 	return true
+
+## Spike 28d — Requisitos que la entidad no cumple para aprender `skill_id`, tenga o no
+## instancia de ella. Cada requisito debe estar desbloqueado y llegar a su umbral.
+func get_missing_prerequisites(entity_id: String, skill_id: String) -> Array[String]:
+	var missing: Array[String] = []
+	var definition: SkillDefinition = _skill_definitions.get(skill_id) as SkillDefinition
+	if definition == null:
+		return missing
+
+	var character_system: Node = get_node_or_null("/root/Characters")
+	for prereq_id in definition.prerequisite_requirements.keys():
+		var threshold: int = definition.prerequisite_requirements[prereq_id]
+		if not is_skill_unlocked(entity_id, prereq_id):
+			missing.append(prereq_id)
+		elif threshold > 0 and character_system \
+				and character_system.get_skill_value(entity_id, prereq_id) < threshold:
+			missing.append(prereq_id)
+	return missing
 
 ## Spike 10 — Enseña una skill a una entidad que NO la tiene registrada.
 ## Caso de uso: libro de aprendizaje de una skill fuera del kit inicial

@@ -26,6 +26,10 @@ effects = [{
 "value": 5.0
 }]
 tags = Array[String](["attack", "melee", "physical", "bleed"])
+prerequisite_requirements = {
+"skill.weapon.one_handed": 30
+}
+weapon_skill_id = "skill.weapon.one_handed"
 base_success_rate = 40
 attribute_weights = {
 "dexterity": 0.5,

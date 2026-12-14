@@ -6,7 +6,7 @@ extends Node2D
 ##   T1 - SkillDefinition.has_progression() funciona
 ##   T2 - StressSystem se inicializa al registrar entidad
 ##   T3 - notify_skill_outcome acumula ticks correctamente
-##   T4 - Pity system se activa tras PITY_THRESHOLD fallos
+##   T4 - Los fallos no anulan la marca de mejora (Spike 28a)
 ##   T5 - Estres se acumula en exitos
 ##   T6 - Tirada de mejora se ejecuta al fin del combate
 ##   T7 - Estres sube el umbral de mejora (FATIGUED)
@@ -57,7 +57,7 @@ func _run_all_tests() -> void:
 	# Bloque 3 — Ciclo de combate completo
 	_test_ticks_accumulate_on_success()
 	_test_tick_cap_respected()
-	_test_pity_triggers_after_failures()
+	_test_failures_keep_the_mark()
 	_test_stress_accumulates_on_success()
 	_test_stress_state_after_multiple_successes()
 
@@ -212,17 +212,17 @@ func _test_tick_cap_respected() -> void:
 	EventBus.combat_ended.emit("escaped")
 
 
-func _test_pity_triggers_after_failures() -> void:
+func _test_failures_keep_the_mark() -> void:
 	EventBus.combat_started.emit(["enemy_1"])
 
 	var instance = Skills.get_skill_instance(PLAYER_ID, "skill.attack.heavy")
-	# PITY_THRESHOLD = 3 fallos consecutivos
-	for i in range(3):
-		SkillProgression.notify_skill_outcome(PLAYER_ID, "skill.attack.heavy", "partial")
+	SkillProgression.notify_skill_outcome(PLAYER_ID, "skill.attack.heavy", "success")
+	for i in range(4):
+		SkillProgression.notify_skill_outcome(PLAYER_ID, "skill.attack.heavy", "failure")
 
 	_assert(
-		"T7 — Pity se activa tras 3 fallos consecutivos",
-		instance.pity_triggered == true
+		"T7 — Un acierto y cuatro fallos conservan la marca de mejora",
+		instance.can_attempt_improvement()
 	)
 
 	EventBus.combat_ended.emit("escaped")

@@ -197,6 +197,10 @@ func _request_skill_use(skill_id: String) -> void:
 		print("[PlayerCombatController] Cannot use skill: %s no está disponible (no registrada, en cooldown o sin recursos)" % skill_id)
 		return
 
+	if Combat.get_weapon_block_reason(player_id, skill_id) != "":
+		print("[PlayerCombatController] Cannot use skill: %s necesita otra arma" % skill_id)
+		return
+
 	var skill_def = Skills.get_skill_definition(skill_id)
 	var needs_target: bool = true
 	if skill_def and skill_def.target_type in ["AREA", "MULTI_ENEMY"]:

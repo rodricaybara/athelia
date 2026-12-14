@@ -14,6 +14,11 @@ extends RefCounted
 ## La categoría (viene de un JSON que carga el ViewModel) la rellena quien llama.
 
 
+## Spike 28c: el daño del arma no es un modificador, pero se muestra y se compara
+## como uno más con este destino ficticio (solo presentación).
+const WEAPON_DAMAGE_TARGET: String = "item.weapon_damage"
+
+
 ## Detalle de `item_def` para `entity_id`: modificadores y, si es equipo no
 ## equipado con un slot válido, la comparación con lo que esa entidad lleva.
 func build(entity_id: String, item_def: ItemDefinition, quantity: int, is_equipped: bool) -> ItemDetailData:
@@ -28,6 +33,18 @@ func build(entity_id: String, item_def: ItemDefinition, quantity: int, is_equipp
 
 func build_modifier_lines(item_def: ItemDefinition) -> Array[ItemDetailData.ModLine]:
 	var lines: Array[ItemDetailData.ModLine] = []
+	# Spike 28c: daño del arma y dos manos (datos del arma, no modificadores)
+	if item_def.weapon_damage > 0.0:
+		var damage_line := ItemDetailData.ModLine.new()
+		damage_line.label = modifier_label(WEAPON_DAMAGE_TARGET)
+		damage_line.text = format_signed(item_def.weapon_damage)
+		damage_line.value = item_def.weapon_damage
+		lines.append(damage_line)
+	if item_def.two_handed:
+		var hands_line := ItemDetailData.ModLine.new()
+		hands_line.label = tr("INVENTORY_MOD_HANDS")
+		hands_line.text = tr("INVENTORY_TWO_HANDED")
+		lines.append(hands_line)
 	for mod in item_def.get_modifiers_for_condition("equipped"):
 		var line := ItemDetailData.ModLine.new()
 		line.label = modifier_label(mod.target)
@@ -94,6 +111,8 @@ func slot_for_item(entity_id: String, item_def: ItemDefinition) -> String:
 ## target → suma de valores de los modificadores "add" aplicados al equipar
 func sum_add_modifiers(item_def: ItemDefinition) -> Dictionary:
 	var sums: Dictionary = {}
+	if item_def.weapon_damage > 0.0:
+		sums[WEAPON_DAMAGE_TARGET] = item_def.weapon_damage
 	for mod in item_def.get_modifiers_for_condition("equipped"):
 		if mod.operation != "add":
 			continue

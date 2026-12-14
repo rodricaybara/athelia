@@ -415,7 +415,8 @@ func _create_player() -> void:
 	Resources.restore_resource(PLAYER_ID, "health")
 	Resources.restore_resource(PLAYER_ID, "stamina")
 	var definition: CharacterDefinition = Characters.get_definition(definition_id)
-	Skills.register_entity_skills(PLAYER_ID, definition.skills)
+	# Como en la creación: generales, armas y las técnicas cuyo arma domina (Spike 28d).
+	SkillMaterializer.register_kit(PLAYER_ID, definition.skills)
 	Resources.set_resource(PLAYER_ID, "gold", CharacterCreationViewModel.STARTING_GOLD)
 	Equipment.register_entity(PLAYER_ID)
 	Inventory.register_entity(PLAYER_ID)

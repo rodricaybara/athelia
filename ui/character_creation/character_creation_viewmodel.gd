@@ -289,31 +289,43 @@ func get_derived_preview() -> Array[Dictionary]:
 	return preview
 
 
-## Qué depende de un atributo: { derived_ids, skill_ids, skill_name_keys }.
-##   derived_ids     → derivados visibles cuya fórmula contiene el atributo.
-##   skill_ids       → skills del kit de player_new cuyos attribute_weights lo contienen (peso > 0).
-##   skill_name_keys → { skill_id: SkillDefinition.name_key } de esas skills (la View hace tr()).
+## Qué depende de un atributo: { derived_ids, initial_ids, initial_name_keys }.
+##   derived_ids       → derivados visibles cuya fórmula contiene el atributo.
+##   initial_ids       → áreas (y habilidades de arma) cuyo valor inicial mejora, según el campo
+##                       «attribute» de data/ui/skill_areas.json (Spike 28e).
+##   initial_name_keys → { id: clave de texto } de esas áreas y armas (la View hace tr()).
 ## Ambas listas vacías = «Sin efecto mecánico por ahora» (D5).
 func get_attribute_info(attr_id: String) -> Dictionary:
 	var derived_ids: Array[String] = []
-	var skill_ids: Array[String] = []
-	var skill_name_keys: Dictionary = {}
+	var initial_ids: Array[String] = []
+	var initial_name_keys: Dictionary = {}
+	var info: Dictionary = {
+		"derived_ids": derived_ids, "initial_ids": initial_ids, "initial_name_keys": initial_name_keys}
 	if not attr_id in ALL_ATTRIBUTES:
 		push_warning("[CharacterCreationViewModel] get_attribute_info(): atributo desconocido: %s" % attr_id)
-		return {"derived_ids": derived_ids, "skill_ids": skill_ids, "skill_name_keys": skill_name_keys}
+		return info
 
 	for derived_id in _get_visible_derived_ids():
 		if attr_id in AttributeResolver.get_formula_attributes(derived_id):
 			derived_ids.append(derived_id)
 
-	for skill_id in _get_kit_skill_ids():
-		var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
-		if skill_def == null:
+	for area: Dictionary in SkillMaterializer.load_areas():
+		# Áreas con un atributo común: se nombra el área.
+		if str(area.get("attribute", "")) == attr_id:
+			var area_id: String = str(area.get("id", ""))
+			initial_ids.append(area_id)
+			initial_name_keys[area_id] = str(area.get("name_key", ""))
 			continue
-		if skill_def.attribute_weights.has(attr_id) and float(skill_def.attribute_weights[attr_id]) > 0.0:
-			skill_ids.append(skill_id)
-			skill_name_keys[skill_id] = skill_def.name_key
-	return {"derived_ids": derived_ids, "skill_ids": skill_ids, "skill_name_keys": skill_name_keys}
+		# Áreas en las que cada habilidad tiene el suyo (armas).
+		for entry: Variant in area.get("skills", []):
+			if typeof(entry) != TYPE_DICTIONARY or str((entry as Dictionary).get("attribute", "")) != attr_id:
+				continue
+			var skill_id: String = str((entry as Dictionary).get("skill_id", ""))
+			var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
+			if skill_def != null:
+				initial_ids.append(skill_id)
+				initial_name_keys[skill_id] = skill_def.name_key
+	return info
 
 
 ## Derivados visibles agrupados según «derived_groups» de data/ui/character_creation.json:
@@ -526,7 +538,8 @@ func _create_player_entity() -> void:
 		var skill_ids: Array[String] = definition.skills if definition else []
 		if skill_ids.is_empty():
 			push_warning("[CharacterCreationViewModel] '%s' tiene skills vacío en su CharacterDefinition" % PLAYER_DEFINITION_ID)
-		skills.register_entity_skills("player", skill_ids)
+		# Spike 28d — las técnicas del kit solo si domina el arma.
+		SkillMaterializer.register_kit("player", skill_ids)
 	elif not skills:
 		push_warning("[CharacterCreationViewModel] SkillSystem no encontrado")
 

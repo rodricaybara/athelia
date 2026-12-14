@@ -243,7 +243,6 @@ signal values_consolidated(vectors: Dictionary)
 # ==============================================
 
 signal skill_tick_generated(entity_id: String, skill_id: String, ticks_total: int)
-signal skill_pity_triggered(entity_id: String, skill_id: String)
 signal skill_improvement_attempted(entity_id: String, skill_id: String, roll: int, threshold: int)
 signal skill_improved(entity_id: String, skill_id: String, old_value: int, new_value: int)
 signal skill_improvement_failed(entity_id: String, skill_id: String, roll: int, threshold: int)

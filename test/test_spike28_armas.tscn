@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c8584qc5d3edb"]
+
+[ext_resource type="Script" uid="uid://c0d874v68t0q2" path="res://test/test_spike28_armas.gd" id="1"]
+
+[node name="TestSpike28Armas" type="Node" unique_id=285777653]
+script = ExtResource("1")

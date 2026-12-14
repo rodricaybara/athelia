@@ -108,3 +108,5 @@ COMBAT_SUMMARY_LOOT_COLLECT_ALL,Collect all (Enter),Recoger todo (Intro)
 COMBAT_SUMMARY_LOOT_COLLECTED,Collected,Recogido
 COMBAT_SUMMARY_LOOT_NO_FIT,No room,No cabe
 COMBAT_SUMMARY_CONTINUE_PLAIN,Continue,Continuar
+COMBAT_REASON_WEAPON,Needs a weapon: %s,Necesita arma: %s
+COMBAT_SHORT_WEAPON,Weapon,Arma

@@ -54,7 +54,7 @@ SKILL_SPOT_DESC,Notice distant or hidden details by sight.,Advertir detalles lej
 SKILL_GENERAL_THROW_NAME,Throw,Arrojar
 SKILL_GENERAL_THROW_DESC,Hurl objects accurately.,Arrojar objetos con puntería.
 SKILL_GENERAL_DODGE_NAME,Dodge,Esquivar
-SKILL_GENERAL_DODGE_DESC,Avoid hazards and blows through agile movement.,Evitar peligros y golpes con movimientos ágiles.
+SKILL_GENERAL_DODGE_DESC,Avoid hazards and blows through agile movement. It has no effect in combat.,Evitar peligros y golpes con movimientos ágiles. No actúa en combate.
 SKILL_GENERAL_RIDE_NAME,Ride,Montar
 SKILL_GENERAL_RIDE_DESC,Control a mount and stay in the saddle.,Controlar una montura y mantenerse sobre ella.
 SKILL_GENERAL_SWIM_NAME,Swim,Nadar
@@ -104,3 +104,9 @@ SKILL_AREA_MANIPULATION_NAME,Manipulation,Manipulación
 SKILL_AREA_PERCEPTION_NAME,Perception,Percepción
 SKILL_AREA_STEALTH_NAME,Stealth,Sigilo
 SKILL_AREA_WEAPONS_MAGIC_NAME,Weapons and magic,Armas y magia
+SKILL_WEAPON_ONE_HANDED_NAME,One-handed,1 mano
+SKILL_WEAPON_ONE_HANDED_DESC,"Fighting with one-handed weapons, daggers and bare fists.","Combatir con armas de una mano, dagas y puños."
+SKILL_WEAPON_TWO_HANDED_NAME,Two-handed,2 manos
+SKILL_WEAPON_TWO_HANDED_DESC,Fighting with weapons that need both hands.,Combatir con armas que exigen las dos manos.
+SKILL_WEAPON_PROJECTILE_NAME,Missile,Proyectil
+SKILL_WEAPON_PROJECTILE_DESC,"Shooting with bows, crossbows and slings.","Disparar con arcos, ballestas y hondas."

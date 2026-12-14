@@ -42,6 +42,9 @@ var _pending_skill_context: Dictionary = {}
 
 ## ID del jugador (hardcoded para MVP)
 const PLAYER_ID: String = "player"
+## Slot de EquipmentManager donde va el arma (Spike 28b).
+const UNARMED_WEAPON_SKILL: String = "skill.weapon.one_handed"
+const WEAPON_SLOT: String = "weapon"
 
 ## IA-0c — Grados con acierto (los que hacen daño), de menor a mayor.
 const HIT_GRADES: Array = [
@@ -239,6 +242,14 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 		# skipped) y es el único sitio que cierra el turno de un actor que no es el jugador.
 		return
 	
+	# Spike 28d — técnica sin un arma de su habilidad: se rechaza antes de cobrar.
+	var weapon_block: String = get_weapon_block_reason(actor, skill_id)
+	if weapon_block != "":
+		print("[CombatSystem] ⛔ %s: %s necesita un arma de %s" % [actor, skill_id, skill_def.weapon_skill_id])
+		var failed_request_id: int = _current_request_id
+		EventBus.emit_signal("combat_action_failed", actor, weapon_block, failed_request_id)
+		return
+
 	print("[CombatSystem] Executing action: %s uses %s on %s" % [actor, skill_id, target if not is_self_target else "SELF"])
 	
 	_pending_skill_context = {
@@ -382,8 +393,14 @@ func _on_skill_used(entity_id: String, skill_id: String):
 		roll_result.result_name = "SUCCESS (guaranteed)"
 		print("[CombatSystem] ✨ Guaranteed hit activated!")
 	
+	# Spike 28b: el Ataque ligero tira la habilidad del arma equipada.
+	var roll_skill_id: String = roll_params.skill_id
+	var rolled_label: String = skill_id
+	if roll_skill_id != skill_id:
+		rolled_label = "%s (%s)" % [skill_id, roll_skill_id]
+
 	print("[CombatSystem] %s rolled %d vs %d%% → %s" % [
-		skill_id, roll_result.roll, roll_result.skill_value, roll_result.result_name
+		rolled_label, roll_result.roll, roll_result.skill_value, roll_result.result_name
 	])
 	
 	var result: Dictionary = {}
@@ -430,9 +447,16 @@ func _on_skill_used(entity_id: String, skill_id: String):
 	if is_ally:
 		SkillProgression.notify_skill_outcome(
 			entity_id,
-			skill_id,
+			roll_skill_id,   # mejora lo que se ha tirado
 			SkillRoller.to_progression_outcome(roll_result.result)
 		)
+		# Spike 28d — un acierto con técnica avisa también a la habilidad de arma.
+		if roll_result.success and skill_def.weapon_skill_id != "":
+			SkillProgression.notify_skill_outcome(
+				entity_id,
+				skill_def.weapon_skill_id,
+				SkillRoller.to_progression_outcome(roll_result.result)
+			)
 
 	result["actor"] = entity_id
 	_pending_skill_context.clear()
@@ -653,10 +677,30 @@ func _apply_damage(target_id: String, damage: float, is_critical: bool = false, 
 # log_steps=false, _get_hit_targets, get_grade_probabilities, get_success_chance y
 # estimate_damage) no consumen buffs, no emiten señales y no tocan el RNG.
 
+## Spike 28b. Habilidad cuyo valor se tira cuando `entity_id` usa `skill_id`.
+## Normalmente es ella misma. Si declara unarmed_weapon_skill_id (Ataque ligero), es la
+## del arma equipada, o esa sin arma. Si la entidad no tiene valor en la habilidad del
+## arma (enemigos), su propio valor. PURO.
+func get_roll_skill_id(entity_id: String, skill_id: String) -> String:
+	var definition: SkillDefinition = Skills.get_skill_definition(skill_id)
+	if definition == null or definition.unarmed_weapon_skill_id.is_empty():
+		return skill_id
+
+	var weapon_skill_id: String = definition.unarmed_weapon_skill_id
+	var item: ItemDefinition = _equipped_weapon(entity_id)
+	if item != null and not item.weapon_skill_id.is_empty():
+		weapon_skill_id = item.weapon_skill_id
+
+	if not Characters.get_all_skill_values(entity_id).has(weapon_skill_id):
+		return skill_id
+	return weapon_skill_id
+
+
 ## Parámetros de la tirada de un actor. PURO: no consume buffs (los consume quien
 ## tira de verdad). skill_value NO está recortado a 0..100: roll_skill() lo recorta.
 func _get_roll_params(entity_id: String, skill_id: String) -> Dictionary:
-	var skill_value: int = Characters.get_skill_value(entity_id, skill_id)
+	var roll_skill_id: String = get_roll_skill_id(entity_id, skill_id)
+	var skill_value: int = Characters.get_skill_value(entity_id, roll_skill_id)
 
 	var has_precision: bool = has_buff(entity_id, "precision_up")
 	if has_precision:
@@ -668,6 +712,7 @@ func _get_roll_params(entity_id: String, skill_id: String) -> Dictionary:
 		crit_bonus = int(_get_buff_value(entity_id, "critical_bonus"))
 
 	return {
+		"skill_id": roll_skill_id,
 		"skill_value": skill_value,
 		"has_precision": has_precision,
 		"crit_bonus": crit_bonus,
@@ -722,16 +767,43 @@ func _grade_multiplier(effect: Dictionary, grade: int) -> float:
 
 
 ## Daño bruto de UN efecto DAMAGE (antes de armadura y buffs) para un grado.
+## Spike 28c: (daño del personaje + daño del arma) × técnica × grado.
+##   - "base_damage_attribute" del efecto manda si está.
+##   - Sin él, quien puede empuñar armas usa el derivado del arma (o melee_damage con
+##     el puño); quien no puede (enemigos) sigue con base_damage.
+##   - "uses_weapon": false (piedra, magia) no mira el arma.
 ## Devuelve { damage, base, modifier } (base y modifier solo para el log).
 func _effect_damage(entity_id: String, effect: Dictionary, grade: int) -> Dictionary:
-	var base_damage_attr: String = effect.get("base_damage_attribute", "base_damage")
+	var uses_weapon: bool = effect.get("uses_weapon", true)
+	var weapon: ItemDefinition = _equipped_weapon(entity_id) if uses_weapon else null
+	var base_damage_attr: String = String(effect.get("base_damage_attribute", ""))
+	if base_damage_attr.is_empty():
+		if weapon != null:
+			base_damage_attr = weapon.damage_attribute
+		elif uses_weapon and _can_wield_weapons(entity_id):
+			base_damage_attr = "melee_damage"
+		else:
+			base_damage_attr = "base_damage"
 	var damage_modifier: float = effect.get("value", 1.0)
 
 	var resolved_damage: float = AttributeResolver.resolve(entity_id, base_damage_attr, {})
+	if weapon != null:
+		resolved_damage += weapon.weapon_damage
 	var damage: float = resolved_damage * damage_modifier
 	damage *= _grade_multiplier(effect, grade)
 
 	return {"damage": damage, "base": resolved_damage, "modifier": damage_modifier}
+
+
+## Arma equipada, o null (puño, o entidad sin slot de arma).
+func _equipped_weapon(entity_id: String) -> ItemDefinition:
+	var item_id: String = Equipment.get_equipped_item(entity_id, WEAPON_SLOT)
+	return Items.get_item(item_id) if not item_id.is_empty() else null
+
+
+func _can_wield_weapons(entity_id: String) -> bool:
+	var definition: CharacterDefinition = Characters.get_character_definition(entity_id)
+	return definition != null and definition.has_equipment_slot(WEAPON_SLOT)
 
 
 ## Daño bruto de una skill para un grado: el del último efecto DAMAGE (igual que
@@ -1135,6 +1207,20 @@ func _get_opponents(actor_id: String) -> Array[String]:
 	return result
 
 
+## Spike 28d — "" si el arma equipada permite usar la skill; "WRONG_WEAPON" si no.
+## Solo afecta a técnicas que exigen arma y a quien puede empuñarlas (con slot de arma).
+## Sin arma, el puño cuenta como arma de 1 mano.
+func get_weapon_block_reason(entity_id: String, skill_id: String) -> String:
+	var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
+	if skill_def == null or skill_def.weapon_skill_id == "" or not skill_def.requires_weapon:
+		return ""
+	if not _can_wield_weapons(entity_id):
+		return ""
+	var weapon: ItemDefinition = _equipped_weapon(entity_id)
+	var held: String = weapon.weapon_skill_id if weapon else UNARMED_WEAPON_SKILL
+	return "" if held == skill_def.weapon_skill_id else "WRONG_WEAPON"
+
+
 ## ¿Bloquea DISARMED esta skill? (mismo criterio para ejecutar y para listar candidatas).
 func _blocked_by_disarm(actor_id: String, skill_def: SkillDefinition) -> bool:
 	if skill_def == null or not has_buff(actor_id, "disarmed"):
@@ -1225,7 +1311,7 @@ func get_visible_conditions(entity_id: String) -> Array[StringName]:
 
 ## Amenaza aparente de `target_id` (low / medium / high) con información observable:
 ## `threat_hint` de su definición si existe (IA-0d); si no, el daño base derivado de su
-## arma y atributos (AttributeResolver "base_damage") clasificado con los umbrales de
+## arma y atributos (_effect_damage) clasificado con los umbrales de
 ## ai_scales. Un `disarmed` visible baja un nivel. `observer_side` queda reservado: hoy
 ## ambos bandos ven lo mismo.
 func estimate_threat(_observer_side: StringName, target_id: String) -> StringName:
@@ -1234,7 +1320,8 @@ func estimate_threat(_observer_side: StringName, target_id: String) -> StringNam
 
 	var level: StringName = _threat_from_hint(target_id)
 	if level == &"":
-		var power: float = AttributeResolver.resolve(target_id, "base_damage", {})
+		# Spike 28c: el daño de un ataque básico sin multiplicadores (arma incluida)
+		var power: float = _effect_damage(target_id, {}, SkillRoller.RollResult.SUCCESS)["base"]
 		if power >= float(AIScales.get_value("threat_thresholds.high", 15.0)):
 			level = CombatTags.THREAT_HIGH
 		elif power >= float(AIScales.get_value("threat_thresholds.medium", 8.0)):
@@ -1398,7 +1485,8 @@ func get_candidates(actor_id: String) -> Array:
 			continue
 		var skill_id: String = entry.skill_id
 		var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
-		if skill_def == null or _blocked_by_disarm(actor_id, skill_def):
+		if skill_def == null or _blocked_by_disarm(actor_id, skill_def) \
+				or get_weapon_block_reason(actor_id, skill_id) != "":
 			continue
 		if not _can_afford_silent(actor_id, skill_def) or not Skills.can_use(actor_id, skill_id):
 			continue

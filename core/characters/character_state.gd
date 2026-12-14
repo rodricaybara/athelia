@@ -200,6 +200,11 @@ func set_skill_value(skill_id: String, value: int) -> void:
 	skill_values[skill_id] = clampi(value, 0, 100)
 
 
+## Spike 28d — Quita la habilidad (una técnica no aprendida no tiene valor).
+func remove_skill_value(skill_id: String) -> void:
+	skill_values.erase(skill_id)
+
+
 ## Modifica el valor de una habilidad (incremento/decremento)
 ## Útil para progresión: increase_skill_value("skill.attack.light", 5)
 func modify_skill_value(skill_id: String, delta: int) -> void:

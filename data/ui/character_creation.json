@@ -1,9 +1,9 @@
 {
 	"schema_version": 1,
-	"derived_order": ["health_max", "stamina_max", "melee_damage", "base_damage", "ranged_damage", "initiative"],
+	"derived_order": ["health_max", "stamina_max", "melee_damage", "ranged_damage", "initiative"],
 	"derived_groups": [
 		{"id": "survival", "derived": ["health_max", "stamina_max"]},
-		{"id": "combat", "derived": ["melee_damage", "base_damage", "ranged_damage", "initiative"]}
+		{"id": "combat", "derived": ["melee_damage", "ranged_damage", "initiative"]}
 	],
-	"hidden_derived": ["armor_rating", "armor_class"]
+	"hidden_derived": ["armor_rating", "armor_class", "base_damage"]
 }

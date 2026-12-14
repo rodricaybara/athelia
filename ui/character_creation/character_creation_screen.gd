@@ -742,22 +742,22 @@ func _render_info() -> void:
 
 	var info: Dictionary = _vm.get_attribute_info(_info_attribute)
 	var derived_ids: Array = info.get("derived_ids", [])
-	var skill_ids: Array = info.get("skill_ids", [])
-	var skill_name_keys: Dictionary = info.get("skill_name_keys", {})
+	var initial_ids: Array = info.get("initial_ids", [])
+	var initial_name_keys: Dictionary = info.get("initial_name_keys", {})
 
 	_clear_container(involved_tags)
 	_clear_container(accelerates_tags)
 	for derived_id: String in derived_ids:
 		involved_tags.add_child(_make_tag(_derived_name(derived_id), group_color))
-	for skill_id: String in skill_ids:
-		accelerates_tags.add_child(_make_tag(_skill_name(skill_id, skill_name_keys), group_color))
+	for initial_id: String in initial_ids:
+		accelerates_tags.add_child(_make_tag(_skill_name(initial_id, initial_name_keys), group_color))
 
 	involved_header.visible = not derived_ids.is_empty()
 	involved_tags.visible = not derived_ids.is_empty()
-	accelerates_header.visible = not skill_ids.is_empty()
-	accelerates_tags.visible = not skill_ids.is_empty()
+	accelerates_header.visible = not initial_ids.is_empty()
+	accelerates_tags.visible = not initial_ids.is_empty()
 	# D5: sin efecto mecánico se dice solo, a partir de los datos.
-	no_effect_label.visible = derived_ids.is_empty() and skill_ids.is_empty()
+	no_effect_label.visible = derived_ids.is_empty() and initial_ids.is_empty()
 
 
 ## Columna derecha, parte inferior: derivados base (sin equipo) desde get_derived_preview().

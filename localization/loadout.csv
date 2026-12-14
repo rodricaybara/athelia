@@ -40,3 +40,6 @@ LOADOUT_ERROR_ITEM_NOT_FOUND,That item doesn't exist.,Ese objeto no existe.
 LOADOUT_ERROR_NOT_CONSUMABLE,Only consumables fit here.,Aquí solo caben consumibles.
 LOADOUT_ERROR_ITEM_NOT_IN_INVENTORY,You don't have that item.,No tienes ese objeto.
 LOADOUT_ERROR_DUPLICATE,That is already in another slot.,Eso ya está en otro slot.
+LOADOUT_DETAIL_WEAPON,Weapon: %s,Arma: %s
+LOADOUT_DETAIL_WEAPON_MISSING,Needs a %s weapon equipped,Necesitas equipar un arma de %s
+LOADOUT_NEEDS_WEAPON,Needs %s,Falta %s

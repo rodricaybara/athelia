@@ -345,7 +345,7 @@ func _test_resolver_from_attributes() -> void:
 	EntityLifecycle.unregister_everywhere(PROBE)
 
 	print("   (advertencias provocadas: 2)")
-	_assert(AttributeResolver.resolve_from_attributes({}, "melee_damage") == 0.0, "atributo ausente cuenta 0.0")
+	_assert(AttributeResolver.resolve_from_attributes({}, "health_max") == 0.0, "atributo ausente cuenta 0.0")
 	_assert(AttributeResolver.resolve_from_attributes(attrs, "no_existe") == 0.0, "derivado desconocido → 0.0")
 
 
@@ -386,7 +386,7 @@ func _test_derived_preview() -> void:
 	print("-- get_derived_preview() --")
 	var vm := _new_vm()
 	var preview: Array[Dictionary] = vm.get_derived_preview()
-	_assert(_ids_of(preview) == ["health_max", "stamina_max", "melee_damage", "base_damage", "ranged_damage", "initiative"],
+	_assert(_ids_of(preview) == ["health_max", "stamina_max", "melee_damage", "ranged_damage", "initiative"],
 		"orden de derived_order y sin ocultos (armor_*)")
 	var all_pending := true
 	for entry in preview:
@@ -399,8 +399,7 @@ func _test_derived_preview() -> void:
 	var strength: int = vm.assigned_attributes["strength"]
 	preview = vm.get_derived_preview()
 	var melee: Dictionary = _entry(preview, "melee_damage")
-	_assert(not melee["pending"] and melee["missing"].is_empty(), "melee_damage (solo strength) deja de estar pendiente")
-	_assert(is_equal_approx(melee["value"], strength * 0.5), "melee_damage = strength × 0,5")
+	_assert(melee["pending"] and melee["missing"] == ["dexterity"], "melee_damage falta solo [dexterity] (28c)")
 	var health: Dictionary = _entry(preview, "health_max")
 	_assert(health["pending"] and health["missing"] == ["constitution"] and health["value"] == 0.0,
 		"health_max pendiente: falta [constitution], value 0.0")
@@ -418,6 +417,9 @@ func _test_derived_preview() -> void:
 	vm.request_assign_value(vm.physical_pool[0], "dexterity")
 	vm.request_assign_value(vm.resilient_pool[0], "wisdom")
 	preview = vm.get_derived_preview()
+	var dexterity: int = vm.assigned_attributes["dexterity"]
+	_assert(is_equal_approx(_entry(preview, "melee_damage")["value"], 1.0 + strength * 0.8 + dexterity * 0.2),
+		"melee_damage = 1 + strength × 0,8 + dexterity × 0,2")
 	var none_pending := true
 	for entry in preview:
 		if entry["pending"]:
@@ -453,52 +455,44 @@ func _test_derived_config() -> void:
 func _test_attribute_info() -> void:
 	print("-- get_attribute_info() --")
 	var vm := _new_vm(false)
-	# Con los datos actuales: fórmulas de derived_attributes.json y attribute_weights del kit de player_new.
+	# Con los datos actuales: fórmulas de derived_attributes.json y «attribute» de skill_areas.json (28e).
 	var info: Dictionary = vm.get_attribute_info("strength")
-	_assert(info["derived_ids"] == ["stamina_max", "melee_damage", "base_damage", "ranged_damage"], "strength → stamina, melee, base, ranged")
-	_assert(info["skill_ids"] == ["skill.attack.light", "skill.attack.heavy", "skill.attack.power_strike"], "strength → ataques ligero, pesado y golpe de poder")
+	_assert(info["derived_ids"] == ["stamina_max", "melee_damage", "ranged_damage"], "strength → stamina, melee, ranged")
+	_assert(info["initial_ids"] == ["skill.weapon.two_handed"], "strength → 2 manos")
 	info = vm.get_attribute_info("constitution")
-	_assert(info["derived_ids"] == ["health_max", "stamina_max"] and info["skill_ids"].is_empty(), "constitution → health, stamina; sin skills")
+	_assert(info["derived_ids"] == ["health_max", "stamina_max"] and info["initial_ids"].is_empty(), "constitution → health, stamina; sin habilidades")
 	info = vm.get_attribute_info("dexterity")
-	_assert(info["derived_ids"] == ["base_damage", "ranged_damage", "initiative"], "dexterity → derivados visibles (sin armor_class oculto)")
-	_assert("skill.exploration.stealth" in info["skill_ids"], "dexterity → sigilo")
+	_assert(info["derived_ids"] == ["melee_damage", "ranged_damage", "initiative"], "dexterity → derivados visibles (sin armor_class oculto)")
+	_assert(info["initial_ids"] == ["agility", "manipulation", "stealth", "skill.weapon.one_handed", "skill.weapon.projectile"],
+		"dexterity → Agilidad, Manipulación, Sigilo, 1 mano y Proyectil")
 	info = vm.get_attribute_info("intelligence")
-	_assert(info["derived_ids"].is_empty(), "intelligence: sin derivados")
-	_assert(info["skill_ids"] == ["skill.exploration.perception", "skill.exploration.track", "skill.exploration.search"],
-		"intelligence: SÍ tiene skills (percepción, rastrear, buscar); no es «sin efecto»")
+	_assert(info["derived_ids"].is_empty() and info["initial_ids"] == ["knowledge"], "intelligence → Conocimiento")
 	info = vm.get_attribute_info("charisma")
-	_assert(info["derived_ids"].is_empty() and info["skill_ids"].is_empty(), "charisma: sin efecto mecánico (ambas listas vacías)")
+	_assert(info["derived_ids"].is_empty() and info["initial_ids"] == ["communication"], "charisma → Comunicación")
 	info = vm.get_attribute_info("wisdom")
-	_assert(info["derived_ids"] == ["initiative"] and info["skill_ids"].size() == 3, "wisdom → initiative y 3 skills")
+	_assert(info["derived_ids"] == ["initiative"] and info["initial_ids"] == ["perception"], "wisdom → initiative y Percepción")
 
-	var no_dodge := true
-	for attr_id in CharacterCreationViewModel.ALL_ATTRIBUTES:
-		if "skill.combat.dodge" in vm.get_attribute_info(attr_id)["skill_ids"]:
-			no_dodge = false
-	_assert(no_dodge, "dodge (sin attribute_weights) no aparece en ningún atributo")
-
-	# NUEVO 26d — skill_name_keys de get_attribute_info() (la View hace tr(name_key); las claves de
-	# skills.csv no siguen una regla única respecto al id). Antes solo lo cubría get_summary_data().
+	# initial_name_keys: una clave traducible por cada id (la View hace tr()).
 	var keys_ok: bool = true
 	var keys_translate: bool = true
-	var total_skill_refs: int = 0
+	var total_refs: int = 0
 	for attr_id: String in CharacterCreationViewModel.ALL_ATTRIBUTES:
 		var attr_info: Dictionary = vm.get_attribute_info(attr_id)
-		var attr_skill_ids: Array = attr_info["skill_ids"]
-		var attr_name_keys: Dictionary = attr_info["skill_name_keys"]
-		if attr_name_keys.size() != attr_skill_ids.size():
+		var ids: Array = attr_info["initial_ids"]
+		var name_keys: Dictionary = attr_info["initial_name_keys"]
+		if name_keys.size() != ids.size():
 			keys_ok = false
-		for skill_id: String in attr_skill_ids:
-			total_skill_refs += 1
-			var skill_key: String = str(attr_name_keys.get(skill_id, ""))
-			if skill_key == "" or Skills.get_skill_definition(skill_id).name_key != skill_key:
+		for initial_id: String in ids:
+			total_refs += 1
+			var key: String = str(name_keys.get(initial_id, ""))
+			if key == "":
 				keys_ok = false
-			elif tr(skill_key) == skill_key:
+			elif tr(key) == key:
 				keys_translate = false
-	_assert(keys_ok and total_skill_refs > 0, "skill_name_keys: una clave = SkillDefinition.name_key por cada skill de cada atributo")
-	_assert(keys_translate, "skill_name_keys: todas las claves tienen traducción (ninguna sale cruda)")
+	_assert(keys_ok and total_refs > 0, "initial_name_keys: una clave por cada área o arma de cada atributo")
+	_assert(keys_translate, "initial_name_keys: todas las claves tienen traducción (ninguna sale cruda)")
 	var charisma_info: Dictionary = vm.get_attribute_info("charisma")
-	_assert(charisma_info["skill_name_keys"].is_empty(), "charisma: skill_name_keys vacío")
+	_assert(charisma_info["initial_name_keys"].size() == 1, "charisma: una clave (Comunicación)")
 	vm.queue_free()
 
 
@@ -625,7 +619,7 @@ func _test_derived_groups() -> void:
 	var groups: Array[Dictionary] = vm.get_derived_groups()
 	_assert(groups.size() == 2, "dos grupos: supervivencia y combate")
 	_assert(groups[0]["id"] == "survival" and _ids_of(groups[0]["derived"]) == ["health_max", "stamina_max"], "supervivencia = vida y estamina máximas")
-	_assert(groups[1]["id"] == "combat" and _ids_of(groups[1]["derived"]) == ["melee_damage", "base_damage", "ranged_damage", "initiative"], "combate = 4 derivados en orden del JSON")
+	_assert(groups[1]["id"] == "combat" and _ids_of(groups[1]["derived"]) == ["melee_damage", "ranged_damage", "initiative"], "combate = 3 derivados en orden del JSON")
 	var flat: Array = []
 	for group: Dictionary in groups:
 		flat.append_array(_ids_of(group["derived"]))

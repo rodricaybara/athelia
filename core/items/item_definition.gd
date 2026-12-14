@@ -77,6 +77,20 @@ extends Resource
 ## Define QUÉ efectos tiene el ítem, NO cómo se aplican
 @export var modifiers: Array[ModifierDefinition] = []
 
+## Spike 28b. Habilidad que se tira al atacar con este objeto (solo armas).
+## Ej: "skill.weapon.one_handed", "skill.weapon.projectile", "skill.general.throw".
+@export var weapon_skill_id: String = ""
+
+## Spike 28c. Daño que suma el arma al daño del personaje (media del dado − puño).
+@export var weapon_damage: float = 0.0
+
+## Spike 28c. Derivado que da el daño del personaje con esta arma
+## ("melee_damage" o "ranged_damage", ver derived_attributes.json).
+@export var damage_attribute: String = "melee_damage"
+
+## Spike 28c. Ocupa las dos manos: no convive con un escudo.
+@export var two_handed: bool = false
+
 ## Datos de sesión de aprendizaje para ítems de tipo libro/pergamino.
 ## Si no está vacío, al usar el ítem se ejecuta una LearningSession
 ## en lugar de (o además de) aplicar modificadores estándar.

@@ -2,6 +2,9 @@
 	"default_skill": "res://ui/design_system/assets/icons/combat/generic.svg",
 	"default_item": "res://ui/design_system/assets/icons/combat/potion.svg",
 	"skills": {
+		"skill.weapon.one_handed": "res://ui/design_system/assets/icons/combat/weapon_one_handed.svg",
+		"skill.weapon.two_handed": "res://ui/design_system/assets/icons/combat/weapon_two_handed.svg",
+		"skill.weapon.projectile": "res://ui/design_system/assets/icons/combat/weapon_projectile.svg",
 		"skill.attack.light": "res://ui/design_system/assets/icons/combat/attack_light.svg",
 		"skill.attack.heavy": "res://ui/design_system/assets/icons/combat/attack_heavy.svg",
 		"skill.attack.power_strike": "res://ui/design_system/assets/icons/combat/power_strike.svg",

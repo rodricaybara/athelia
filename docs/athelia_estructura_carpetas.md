@@ -1,6 +1,6 @@
 # Athelia — Estructura de carpetas
  
-Árbol de carpetas y ficheros con una línea por entrada. El comportamiento de cada sistema está en `athelia_referencia_sistemas.md`; la historia de cada cambio, en `athelia_historial_spikes.md`.
+Árbol de carpetas y ficheros con una línea por entrada. El comportamiento de cada sistema está en `athelia_referencia_sistemas.md`; la historia de cada cambio, en `athelia_historial_spikes.md`. Revisado el 2026-12-13 contra el árbol real del repo y actualizado el 2026-12-14 con el Spike 28.
  
 Leyenda: `[Autoload: X]` = singleton global · `[obsoleto]` = candidato a borrar, sin uso en el camino jugable · `[test]` = solo desarrollo.
  
@@ -14,7 +14,7 @@ athelia/
 │   ├── scene_orchestrator.gd        # [Autoload: SceneOrchestrator] overlays y escenas; retiene la salida del combate hasta continue_after_combat() (25d)
 │   │
 │   ├── characters/
-│   │   ├── character_system.gd      # [Autoload: Characters]
+│   │   ├── character_system.gd      # [Autoload: Characters]; restore_skill_values() fusiona los valores guardados de un compañero (27b-2)
 │   │   ├── character_definition.gd  # Resource estático (+ token_color, type_icon, behavior_profile_id, threat_hint)
 │   │   ├── character_state.gd       # Resource runtime (character_name solo se rellena para el jugador)
 │   │   ├── loadout_state.gd         # estado de loadout (campo de CharacterState)
@@ -121,8 +121,9 @@ athelia/
 │   │   └── session_reset.gd         # SessionReset.apply() al entrar en MENU
 │   │
 │   ├── skills/
-│   │   ├── skill_system.gd          # [Autoload: Skills] (+ learn_skill())
-│   │   ├── skill_progression_service.gd  # [Autoload: SkillProgression]
+│   │   ├── skill_system.gd          # [Autoload: Skills] (+ learn_skill(); ensure_skill_instance() añade la instancia sin señales, 27b)
+│   │   ├── skill_materializer.gd    # SkillMaterializer: materialize(entity_id) rellena las 32 generales leyendo data/ui/skill_areas.json (valor primero, idempotente, nunca sobrescribe); register_kit() da de alta el kit sin las técnicas cuyo requisito no se cumple (28d); load_areas() es el lector público que reutiliza la UI (27b)
+│   │   ├── skill_progression_service.gd  # [Autoload: SkillProgression]; _is_challenge_valid() compara con el valor de la entidad que entrena, no con el del jugador (27d)
 │   │   ├── skill_event_handler.gd   # [Autoload: SkillEventHandler]
 │   │   ├── stress_system.gd         # [Autoload: Stress]
 │   │   ├── skill_definition.gd
@@ -143,7 +144,7 @@ athelia/
 ├── data/
 │   ├── characters/
 │   │   ├── player_base.tres         # plantilla de TEST/DEBUG
-│   │   ├── player_new.tres          # plantilla real de Character Creation (kit fijo de skills)
+│   │   ├── player_new.tres          # plantilla real de Character Creation (kit fijo de skills; valores de prueba en las tres armas, 28)
 │   │   ├── enemy_base.tres
 │   │   ├── wolf_test.tres
 │   │   ├── telmori/                 # personajes de la aventura Los Telmori
@@ -153,7 +154,7 @@ athelia/
 │   │   ├── icons/                   # iconos de tipo de enemigos genéricos (se COPIA el fichero, no se apunta a carpetas de aventura)
 │   │   ├── companions/
 │   │   │   ├── companion_base.tres
-│   │   │   └── companion_mira.tres  # kit de 9 skills (incluye skill.attack.heavy; companion.defend/recover sin starting_skill_values); perfil companion
+│   │   │   └── companion_mira.tres  # kit de 8 skills (sin skill.attack.heavy desde el 28; companion.defend/recover sin starting_skill_values) y 1 mano en starting_skill_values; perfil companion
 │   │   └── portrait/                # retratos PNG
 │   │       └── telmori/             # por aventura (portrait_folder): <id>.png + <id>_<mood>.png
 │   │
@@ -165,7 +166,7 @@ athelia/
 │   ├── dialogue/                    # JSON de diálogos
 │   │   ├── dialogue_prince_intro.json, dlg_companion_mira_01.json, dlg_maestro_01.json, dlg_trainer_01.json, …
 │   │   ├── telmori/
-│   │   │   ├── (briefing del sheriff)            # hub con guardado, DLG_TELMORI_SHERIFF_BRIEFING
+│   │   │   ├── dlg_telmori_sheriff_briefing.json            # hub con guardado, DLG_TELMORI_SHERIFF_BRIEFING
 │   │   │   ├── dlg_telmori_sheriff_reward.json
 │   │   │   ├── dlg_telmori_sheriff_training.json
 │   │   │   └── dlg_telmori_tavern_keeper.json    # esqueleto; retrato/fondo provisionales
@@ -177,15 +178,17 @@ athelia/
 │   │   ├── inventory_categories.json  # categorías del inventario (versión 1, por prioridad)
 │   │   ├── combat_icons.json          # iconos de acciones y estados de la ventana de combate (25c)
 │   │   ├── combat_board.json          # medidas del tablero 18×10 y de las fichas (25c)
-│   │   └── character_creation.json    # Character Creation: derived_order, derived_groups y hidden_derived (26a/26c)
+│   │   ├── character_creation.json    # Character Creation: derived_order, derived_groups y hidden_derived (26a/26c)
+│   │   └── skill_areas.json           # ventana de habilidades: áreas, orden, materialize, attribute (característica que mejora el valor inicial, 28e), iconos y known_filter del bloque «Armas y magia» (27b/27c)
 │   │
 │   ├── formulas/derived_attributes.json
 │   │
 │   ├── items/                       # .tres y PNG
-│   │   ├── book_combat_basic, health_potion, stamina_potion_small, lockpick_quality, steel_sword …
-│   │   ├── telmori/                 # ítems de la aventura: silver_arrow, telmori_magic_bag, obsidian_spearhead, wolf_tail_trophy, book_tanning_basics
+│   │   ├── book_combat_basic, book_tanning, health_potion, stamina_potion_small, lockpick_quality, steel_sword …
+│   │   ├── telmori/                 # ítems de la aventura: silver_arrow, telmori_magic_bag, obsidian_spearhead, wolf_tail_trophy
 │   │   └── weapons/<slot>/          # por slot: weapon, body, head, feet, shield, accesory
-│   │       └── weapon/enchanted_spear.tres   # tag quest_loan (préstamo)
+│   │       ├── weapon/enchanted_spear.tres   # tag quest_loan (préstamo)
+│   │       └── weapon/iron_sword, shortbow, great_axe (2 manos), javelin (arrojadiza) .tres   # con habilidad y daño de arma (28c); gran hacha y jabalina aún no se consiguen
 │   │
 │   ├── narrative/
 │   │   ├── checkpoints.json
@@ -198,16 +201,16 @@ athelia/
 │   │   └── icons/telmori/           # medallones PNG: icon_sheriff / blacksmith / tavern / exit
 │   │
 │   ├── narrative_scenes/            # un JSON por escena (Los Telmori: pueblo, guarida, recompensa)
-│   │   │                            # sin uso: telmori_sheriff_briefing, telmori_equipment_arrows/_spear
+│   │   │                            # sin uso: telmori_equipment_arrows/_spear (telmori_sheriff_briefing ya no existe)
 │   │   │                            # marcador: telmori_village_departure (salida final)
-│   │   │                            # renombrar: telmori_lair_loot_obsidian.json.json
+│   │   │                            # (telmori_lair_loot_obsidian ya está bien nombrado)
 │   │   └── images/telmori/          # fondos de escena 16:9, por TIPO de escenario (no por escena)
 │   │
 │   ├── resources/                   # gold.tres, health.tres, stamina.tres
 │   ├── shops/                       # blacksmith_01.tres, blacksmith_telmori.tres
 │   ├── ai/ai_scales.json            # escalas de IA de combate: umbrales, effect_value, reglas de etiquetas y magnitudes de las órdenes (provisionales hasta IA-5)
 │   ├── ai/profiles/                 # perfiles de comportamiento .tres (el id = nombre del fichero): beast, bandit, soldier, coward (IA-1a) y companion (IA-3a); valores provisionales
-│   ├── skills/                      # combat/ (melee, ranged), enemy/ (basic_attack, heavy_attack, defend, recover, flee y las dos de Mira: companion_defend, companion_recover), exploration/ (incl. search, track, stealth, tanning); defend y flee del jugador como .tres sin coste (25a)
+│   ├── skills/                      # combat/ (basic, melee, ranged; dodge.tres, la técnica Esquiva, está en melee), weapons/ (one_handed, two_handed y projectile: skill.weapon.*, 28b), enemy/ (basic_attack, heavy_attack, defend, recover, flee y las dos de Mira: companion_defend, companion_recover), exploration/ (incl. search, track, stealth, perception, lockpick y tanning), general/<área>/ (23 generales, id skill.general.*; con 6 de exploración y las 3 de arma forman las 32 de la ventana, 28e); sprint, dash y brute_force retiradas (27b); defend y flee del jugador como .tres sin coste (25a)
 │   └── world_objects/               # chest, loot tables (la tabla de botín de combate sigue en enemy_base_drops)
 │
 ├── debug/                           # herramientas de debug (no activas en producción)
@@ -215,15 +218,15 @@ athelia/
 ├── docs/                            # informes de cierre, specs y referencias (ver nota abajo)
 │
 ├── localization/                    # CSV → .translation (ES/EN)
-│   ├── translations.csv             # textos generales (+ SKILL_SUBCATEGORY_*, SKILL_FILTER_*, SKILL_EFFECT_*)
+│   ├── translations.csv             # textos generales
 │   ├── dialogues.csv
 │   ├── dialogues_scenes_telmori.csv
-│   ├── skills.csv                   # SKILL_<ID>_NAME / _DESC de todas las habilidades
+│   ├── skills.csv                   # SKILL_<ID>_NAME / _DESC de todas las habilidades (incl. SKILL_GENERAL_*, SKILL_SPOT_* y SKILL_AREA_<ÁREA>_NAME, 27b)
 │   ├── shops.csv                    # SHOP_*
 │   ├── inventory.csv                # INVENTORY_* (58 claves)
 │   ├── party.csv                    # PARTY_* (30 claves)
 │   ├── loadout.csv                  # LOADOUT_* (41 claves)
-│   ├── skill_tree.csv               # SKILL_TREE_* (37 claves, incl. SKILL_BUFF_*)
+│   ├── skill_tree.csv               # SKILL_TREE_* (rejilla, detalle y Entrenar; las 27c/27d quitaron las de la lista antigua; recontar claves)
 │   ├── player_menu.csv              # PLAYER_MENU_* (14 claves)
 │   ├── main_menu.csv                # MAIN_MENU_* (13 claves; pantalla de inicio)
 │   ├── options.csv                  # OPTIONS_* (8 claves; OptionsPanel)
@@ -242,7 +245,8 @@ athelia/
 ├── scenes/
 │   ├── combat/
 │   │   ├── combat_production_scene.gd / .tscn  # producción: sin UI (IA + PlayerCombatController); es SCENE_COMBAT; _get_enemy_kit() lee el kit de la definición; crea y libera el CombatAIContext, registra un CombatAIState por IA (IA-1a) y crea el CombatTelemetryRecorder (IA-1b/1c)
-│   │   ├── combat_test.tscn, combat_test_scene.gd  # escena de test independiente
+│   │   ├── combat_test.tscn, combat_test.gd  # escena de test independiente (combat_test.tscn_bak es un respaldo)
+│   │   ├── combat_arena_test_scene.gd / .tscn, combat_arena_viasual_test.gd, combat_arena_visual_test.tscn  # escenas de prueba de la arena de la 25 (el nombre «viasual» es una errata del fichero)
 │   │   └── enemy_combat_node.gd / .tscn         # sin uso en producción; solo combat_test
 │   ├── companions/                  # companion_base.tscn, companion_mira.tscn
 │   ├── exploration/
@@ -267,7 +271,7 @@ athelia/
 ├── test/                            # [test] unitarios e integración
 │   ├── test_character_creation_viewmodel.gd, test_narrative_scene_viewmodel.gd,
 │   │   test_character_persistence.gd, test_spike6_investigacion.gd,
-│   │   test_tokens_alias.gd,
+│   │   test_tokens_alias.gd, save_system_test.gd / .tscn (guardado y carga, T1-T17), run_ia_tests.ps1 (tests de IA) y los test_*.gd heredados de checkpoints, economía, inventario, tienda, diálogo, narrativa y localización (sin describir uno a uno),
 │   ├── ia0c_test.gd / .tscn         # IA-0c: estimaciones, candidatas, SELF/FLEE
 │   ├── ia0d_test.gd / .tscn         # IA-0d: máximos, kits, campos, skills nuevas, dodge, multi-objetivo por bando, DefenseModule
 │   ├── ia1a_test.gd / .tscn         # IA-1a: perfiles, registry, estado y contexto de IA, RNG, snapshot congelado, contrato sin privados
@@ -284,7 +288,10 @@ athelia/
 │   ├── ia5a_test.gd / .tscn         # IA-5a: kill_possible observable, SimPlayer, runner, informe y contrato «el código de producción no conoce el banco» (61 comprobaciones)
 │   ├── ia26a_test.tscn              # Spike 26: ejecuta test_character_creation_viewmodel.gd (resolver sin entidad, ViewModel, resumen, formato de nombre, grupos de derivados, confirmación; 138 tras la 26c)
 │   ├── ia25e_test.gd / .tscn        # 25e: tirada de botín en core, solo abatidos, entrega, estados de la lista del resumen, localización y contratos (27 comprobaciones)
-│   ├── tools/                       # banco de pruebas de combate (IA-5): sim_player.gd, combat_sim_runner.gd / .tscn, combat_report.gd, combat_report_cli.gd y data/ (combat_scenarios.json, sim_player_policy.json); salida en user://logs/combat_sim/
+│   ├── test_skill_catalog_integrity.gd / .tscn  # integridad del catálogo de habilidades y de skill_areas.json (27b; 21 correctas)
+│   ├── test_skill_grid_viewmodel.gd / .tscn     # ViewModel de la ventana de habilidades sin UI: rejilla, detalle, Entrenar a jugador y compañero, destello (27c/27d; 62 correctas)
+│   ├── test_spike28_armas.gd / .tscn            # Spike 28: progresión, tirada según arma, objetos y daño, técnicas, áreas, textos y guardado (146 OK)
+│   ├── tools/                       # skill_values_dump.gd / .tscn (volcado de valores de habilidades; admite --bump=skill_id:delta, 27b) y banco de pruebas de combate (IA-5): sim_player.gd, combat_sim_runner.gd / .tscn, combat_report.gd, combat_report_cli.gd y data/ (combat_scenarios.json, sim_player_policy.json); salida en user://logs/combat_sim/
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
@@ -300,6 +307,10 @@ athelia/
     │   ├── combat_summary_data.gd       # CombatSummaryData: datos del resumen de fin de combate, con botín (25d/25e)
     │   ├── combat_summary_view.gd       # CombatSummaryView: capa modal del resumen; «Recoger», «Recoger todo» y «Continuar» (25d/25e)
     │   ├── combat_token_data.gd, log_entry_data.gd
+    │   ├── combat_board_view.gd, combat_figure.gd, combat_unit_card.gd  # tablero, fichas y tarjetas de la arena (25c; roles por nombre: confirmar en spike_25_informe.md)
+    │   ├── combat_action_bar.gd, combat_action_button.gd  # barra y botones de acción (25; confirmar)
+    │   ├── combat_log_view.gd           # registro de combate (25c; confirmar)
+    │   ├── combat_icons.gd              # CombatIcons: resuelve iconos desde data/ui/combat_icons.json; for_skill() lo usa la ventana de habilidades (25c/27c)
     │   ├── combat_arena_divider_line.gd # [obsoleto] sin uso desde la 25c
     │   ├── combat_hud.gd / .tscn        # solo para combat_test
     │   └── damage_number.tscn           # [obsoleto] parece no usarse (script incrustado)
@@ -338,9 +349,11 @@ athelia/
     │   ├── shop_ui.gd / .tscn
     │   └── shop_item_slot.gd / .tscn  # fila de lista (extends UIPanel)
     ├── skill_tree/
-    │   ├── skill_tree_viewmodel.gd      # estado, TierGroup/SkillData, TrainResult, ComparisonRow
+    │   ├── skill_tree_viewmodel.gd      # estado, GridBlock/GridCell, SkillDetail, EntityData, TrainResult; razones de changed: opened, entity_changed, selection, grid, grid_values, training_done, error, closed (27c/27d)
     │   ├── skill_tree_screen.gd / .tscn # View (UIPanel OVERLAY con marco)
-    │   └── skill_card.gd                # SkillCard (class_name): ficha de habilidad con barra fina
+    │   ├── skill_grid_view.gd           # SkillGridView: seis áreas a la vez + columna «Armas y magia» / «Otras habilidades»; flash_cells() (27c/27d)
+    │   ├── skill_icon_cell.gd           # SkillIconCell: icono + %, estados, flash() (27c/27d)
+    │   └── skill_detail_card.gd         # SkillDetailCard: detalle, probabilidades con rango de tirada y botón Entrenar (27d)
     ├── world_objects/               # panel vestigial
     │
     └── design_system/
@@ -349,7 +362,7 @@ athelia/
         │   ├── ui_panel/            # + decorative_frame, corner_texture
         │   ├── ui_slot/             # + owner_id, slot_item_dropped
         │   ├── ui_resource_bar/
-        │   ├── ui_radial_gauge/     # anillo de progreso (_draw())
+        │   ├── ui_radial_gauge/     # [en realidad está en ui/design_system/ui_radial_gauge/, fuera de components/, junto a test_gauge.tscn] anillo de progreso (_draw())
         │   ├── ui_combat_token/     # ficha de combate (3 scripts helper sin class_name)
         │   └── title_backdrop/      # title_backdrop.gd / .tscn: fondo + título (Spike 23; lo usan MainMenu y GameOver; title_tone ACCENT/DANGER desde el 24)
         ├── assets/
@@ -363,7 +376,8 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_maqueta.md`, `spike_25e_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas) y `spike_28.md` con su prompt. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (16 de 16 en verde tras la 27d).
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

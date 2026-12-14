@@ -25,5 +25,6 @@ starting_resources = {
 }
 skills = Array[String](["bite", "howl"])
 behavior_profile_id = &"beast"
+equipment_slots = Array[String]([])
 threat_hint = "medium"
 metadata/_custom_type_script = "uid://cmvsxyq5sohf4"

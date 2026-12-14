@@ -12,7 +12,7 @@ extends Node
 const MIRA: String = "companion_mira"
 const PLAYER: String = "player"
 const PLAYER_DEFINITION: String = "player_base"
-const HEAVY: String = "skill.attack.heavy"
+const KIT_SKILL: String = "skill.companion.recover"
 const SCENE_SCRIPT: String = "res://scenes/combat/combat_production_scene.gd"
 const PARTY_UI: String = "res://ui/party/party_ui.tscn"
 const CODE_DIRS: Array[String] = ["res://core", "res://ui", "res://scenes", "res://data", "res://debug"]
@@ -143,11 +143,11 @@ func _test_d_save_roundtrip() -> void:
 	legacy["party_members"][0].erase("default_order")
 	legacy["party_members"][0]["strategy"] = 1
 	var legacy_skills: Dictionary = legacy["party_members"][0]["skills"]
-	legacy_skills.erase(HEAVY)
+	legacy_skills.erase(KIT_SKILL)
 	Party.load_save_state(_through_json(legacy, 6))
 	_check(Party.get_default_order(MIRA) == CombatOrders.ATTACK_DANGEROUS, "partida v6 DEFENSIVE → attack_dangerous")
-	var heavy: SkillInstance = Skills.get_skill_instance(MIRA, HEAVY)
-	_check(heavy != null and heavy.is_unlocked, "partida sin ataque pesado: queda desbloqueado")
+	var kit_skill: SkillInstance = Skills.get_skill_instance(MIRA, KIT_SKILL)
+	_check(kit_skill != null and kit_skill.is_unlocked, "partida sin una habilidad del kit: queda desbloqueada")
 
 	var unknown: Dictionary = state.duplicate(true)
 	unknown["party_members"][0]["default_order"] = "ia3c_saved"

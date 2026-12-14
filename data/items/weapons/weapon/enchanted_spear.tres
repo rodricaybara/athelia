@@ -6,6 +6,8 @@
 [resource]
 script = ExtResource("1_item")
 id = "enchanted_spear"
+weapon_skill_id = "skill.weapon.one_handed"
+weapon_damage = 4.0
 name_key = "ITEM_ENCHANTED_SPEAR_NAME"
 description_key = "ITEM_ENCHANTED_SPEAR_DESC"
 weight = 2.5

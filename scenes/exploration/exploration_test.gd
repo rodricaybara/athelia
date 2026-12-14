@@ -90,7 +90,6 @@ func _register_player() -> void:
 		resources.set_resource("player", "gold", 500.0)  # set, no add — evita acumular sobre el max inicial
 		print("[ExplorationTest] Added 500 gold for testing")
 
-	_unlock_starting_skills()
 
 ## Instancia nodos visuales para los companions que ya están en el grupo.
 ## Se llama en _ready() y también cuando un companion se une durante la sesión.
@@ -148,30 +147,6 @@ func _on_companion_left(companion_id: String) -> void:
 	if node:
 		node.queue_free()
 		print("[ExplorationTest] Companion node removed: %s" % companion_id)
-		
-func _unlock_starting_skills() -> void:
-	## skill.attack.light comienza desbloqueada para el jugador.
-	## skill.attack.heavy requiere unlock explícito (via NPC_Maestro).
-	var skills = get_node_or_null("/root/Skills")
-	if not skills:
-		push_warning("[ExplorationTest] SkillSystem not found — cannot unlock starting skills")
-		return
-
-	# Iterar todas las entidades/skills registradas y ajustar is_unlocked directamente.
-	# No usamos unlock_skill() porque ese método valida prerequisites y emite eventos —
-	# aquí solo queremos establecer el estado inicial sin efectos secundarios.
-	if not skills._entity_skills.has("player"):
-		push_warning("[ExplorationTest] Player not registered in SkillSystem")
-		return
-
-	for skill_id in skills._entity_skills["player"].keys():
-		var instance = skills._entity_skills["player"][skill_id]
-		if skill_id == "skill.attack.heavy":
-			instance.is_unlocked = false
-			print("[ExplorationTest] %s → LOCKED (requiere NPC_Maestro)" % skill_id)
-		else:
-			instance.is_unlocked = true
-			print("[ExplorationTest] %s → UNLOCKED (starter)" % skill_id)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F1:

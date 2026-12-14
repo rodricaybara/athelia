@@ -19,6 +19,7 @@ range_type = "LONG"
 effects = [{
 "duration": 0.5,
 "type": "DAMAGE",
+"uses_weapon": false,
 "value": 1.5
 }]
 tags = Array[String](["magic", "ranged", "fire", "elemental"])

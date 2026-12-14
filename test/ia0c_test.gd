@@ -184,6 +184,12 @@ func _register(entity_id: String, definition_id: String, skill_ids: Array) -> vo
 	Characters.register_entity(entity_id, definition_id)
 	Resources.register_entity(entity_id)
 	Skills.register_entity_skills(entity_id, skill_ids)
+	# Spike 28d: el pesado y el barrido exigen un arma de 2 manos.
+	if definition_id == ATTACKER_DEFINITION:
+		Equipment.register_entity(entity_id)
+		Inventory.register_entity(entity_id)
+		Inventory.add_item(entity_id, "great_axe", 1)
+		Equipment.equip_item(entity_id, "great_axe")
 
 
 ## La prueba necesita acierto > 0: si el personaje no trae valor, lo fija (si hay API).

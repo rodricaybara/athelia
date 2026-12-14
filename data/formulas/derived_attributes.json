@@ -58,31 +58,32 @@
 
   "melee_damage": {
 	"type": "linear_combination",
-	"description": "Base melee damage bonus from strength. Increased by melee weapons via equipped modifier.",
-	"base_constant": 0.0,
+	"description": "Character melee damage, without weapon (Spike 28c). The weapon adds ItemDefinition.weapon_damage. Formula: 1 + (strength x 0.8) + (dexterity x 0.2)",
+	"base_constant": 1.0,
 	"terms": [
 	  {
 		"attribute": "strength",
-		"coefficient": 0.5,
-		"description": "Melee power scales with strength"
+		"coefficient": 0.8
+	  },
+	  {
+		"attribute": "dexterity",
+		"coefficient": 0.2
 	  }
 	]
   },
 
   "ranged_damage": {
 	"type": "linear_combination",
-	"description": "Base ranged damage bonus. Increased by ranged weapons via equipped modifier.",
-	"base_constant": 0.0,
+	"description": "Character projectile/thrown damage, without weapon (Spike 28c). Formula: 1 + (dexterity x 0.7) + (strength x 0.3)",
+	"base_constant": 1.0,
 	"terms": [
 	  {
 		"attribute": "dexterity",
-		"coefficient": 0.7,
-		"description": "Primary stat for ranged attacks (aim, precision)"
+		"coefficient": 0.7
 	  },
 	  {
 		"attribute": "strength",
-		"coefficient": 0.3,
-		"description": "Secondary stat (draw weight, throw force)"
+		"coefficient": 0.3
 	  }
 	]
   },
