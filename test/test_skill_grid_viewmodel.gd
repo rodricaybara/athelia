@@ -1,5 +1,8 @@
 extends Node
 
+## Héroe de pruebas: player_new ya no trae valores (Spike 30b).
+const ReferenceHero = preload("res://test/tools/reference_hero.gd")
+
 ## Prueba del ViewModel de la ventana de habilidades — Spikes 27c y 27d (sin UI).
 ##
 ## Ruta: res://test/test_skill_grid_viewmodel.gd · escena res://test/test_skill_grid_viewmodel.tscn
@@ -67,8 +70,8 @@ func _register_entities() -> bool:
 	Characters.register_entity(PLAYER, "player_new")
 	if not Characters.has_entity(PLAYER):
 		return false
-	var definition: Variant = Characters.get_character_definition(PLAYER)
-	Skills.register_entity_skills(PLAYER, definition.skills)
+	ReferenceHero.apply_values(PLAYER)
+	Skills.register_entity_skills(PLAYER, ReferenceHero.skills())
 	SkillMaterializer.materialize(PLAYER)
 	if not Party.join_party(MIRA, MIRA):
 		return false

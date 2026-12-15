@@ -226,6 +226,10 @@ Cinco fases (2026-12-13 y 14), primero de la creación de personaje bárbara. De
 
 Tres fases (2026-12-14), segundo de la creación bárbara. Cinco técnicas: Finta, Tiro certero y Tiro incapacitante (solo datos), Estocada precisa (porcentaje reducido e ignora armadura, ambos por datos) y Tiro rápido (dos tiradas en una sola acción). Desaparece «Ataque a distancia» y sin arma empuñada ya no vale ninguna técnica con arma. Con las técnicas puestas primero, el jugador automático gana menos (cadena 131/300 frente a 223), sobre todo por Finta: rebalanceo pendiente. Informe: `docs/spike_29.md`.
 
+## Spike 30 — Creación por profesiones (cerrado 2026-12-15; rebalanceo fuera del spike)
+
+Cuatro fases (2026-12-14 y 15), tercero de la creación bárbara. 30a: datos de la cultura (`data/cultures/barbarian.json`: 5 orígenes, 21 experiencias, 8 profesiones) y cálculo puro (`CultureDefinition`, `CreationCalculator`, `CreationCatalog`); valor = base + característica + niñez + profesión, la iniciación sube su arma a 30. 30b: objetos y riqueza (`CreationOutfitter`), alta desde una selección (`CharacterBuilder`), cuarto hueco de ataque (tecla 4) y `player_new` sin valores; el personaje guarda `culture_id/origin_id/profession_id` como claves opcionales. 30c: pantallas de elecciones (maqueta A de tres columnas: pasos, opciones con sus `+N` y hoja de habilidades con vista previa), con el nombre en el segundo paso, «Volver atrás» que conserva lo válido y avisa de lo elegido antes, y la selección provisional retirada del juego. 30d: banco por profesión con personajes creados de verdad: solo Guerrero y Noble pasan la cadena emboscada + guarida (44 % y 60 %), las demás casi nunca; el efecto de la armadura y las propuestas de ajuste quedan en el informe, pendientes de decisión. Informe: `docs/spike_30.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

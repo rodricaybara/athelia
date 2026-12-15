@@ -1,5 +1,7 @@
 extends Node
 
+const CreationDriver = preload("res://test/tools/creation_driver.gd")
+
 ## test_character_persistence.gd
 ##
 ## Test aislado del roundtrip de guardado/carga para los datos de personaje
@@ -80,7 +82,8 @@ func _test_roundtrip() -> void:
 		vm.request_assign_value(vm.resilient_pool[0], attr_id)
 	vm.request_continue_to_naming()
 	vm.set_character_name("Persistencia Test")
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
+	CreationDriver.complete(vm)
 
 	var original_attributes: Dictionary = vm.assigned_attributes.duplicate()
 	var original_name: String = vm.character_name

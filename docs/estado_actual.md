@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces y Spikes 25 a 29 cerrados)
+# Athelia — Estado actual (hito de interfaces y Spikes 25 a 30 cerrados)
 
-*Actualizado: 2026-12-14, tras el Spike 29 (técnicas de combate nuevas; informe `docs/spike_29.md`). Siguiente: Spike 30, creación por profesiones (diseño en `docs/creacion_personaje_diseno_barbaro.md`). IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-15, tras el Spike 30 (creación de personaje por profesiones; informe `docs/spike_30.md`). Spike 30 cerrado; el rebalanceo de la aventura por profesiones queda para otro spike (§30d del informe). IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -85,6 +85,19 @@ Informe: `docs/spike_29.md`. Prueba: `test/test_spike29_tecnicas.tscn` (112 OK).
 
 **Banco tras el 29** (N=300), con la política nueva del jugador automático: `chain_forest_lair` 131 · `_nopot` 9 · `forest_ambush` 283 · `lair_alerted` 267 · `lair_stealth` 287 · `wolves_3` y `weak_warriors_3` 300. Para comparar solo cambios de código, política `["skill.attack.heavy", "skill.attack.light"]`: cifras de la 28d (cadena 223).
 
+## Spike 30 — Creación por profesiones
+
+Informe: `docs/spike_30.md`; diseño: `docs/creacion_personaje_diseno_barbaro.md`. Pruebas: `test_spike30_creacion` (97 OK), `test_spike30c_pantallas` (102 OK), creación (137 OK).
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 30a | Datos de la cultura bárbara y calculadora de habilidades | **cerrada y validada** |
+| 30b | Objetos, riqueza, alta desde una selección, cuarto ataque (tecla 4), guardado del origen | **cerrada y validada** |
+| 30c | Pantallas de elecciones, «Volver atrás», fuera la selección provisional | **cerrada y validada** (2026-12-15) |
+| 30d | Banco por profesión (N=300) | **cerrada** (2026-12-15); rebalanceo de la aventura fuera del spike |
+
+**Banco 30d** (cadena `chain_forest_lair`, victorias de 300, serie sin técnicas de la 29 / con todas): Guerrero 1M 132 / 73 · Guerrero 2M 127 / 115 · Noble 179 / 88 · Cazador 5 / 12 · Pastor 1 / 3 · Granjero 21 / 15 · Pescador 1 / 3 · Artista 1 / 0 · Fabricante 1 / 0 · Artista con DES 6 3 / 2. Referencia del héroe de pruebas anterior: 223 / 131. Armadura 3 (variante del banco): Artista 1 → 49 y Cazador 5 → 90.
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -118,7 +131,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 ## Pendientes sin spike asignado
 
 **Armas y creación bárbara (tras el Spike 28)**
-- Spike 30 (creación por profesiones). La bonificación de la característica al valor inicial que anuncia la creación no existe hasta el Spike 30.
+- Rebalanceo de la aventura para las profesiones, fuera del Spike 30 (solo Guerrero y Noble superan la cadena inicial; palancas: armadura inicial, enemigos, salidas sin combate, Finta; cifras en `docs/spike_30.md` §30d). Sin iconos para los 12 objetos nuevos. Las pantallas de elecciones son una primera versión: irán con ventanas narrativas. Sin probar en partida: Tab/flechas y el ratón en la pantalla completa.
 - Unificar Esquivar (general) y Esquiva (combate); hoy la descripción de Esquivar avisa de que no actúa en combate. Cambios de armadura sin hacer.
 - Gran hacha y jabalina no se consiguen en el juego ni tienen icono.
 - La comparación de objetos no avisa de que un arma a dos manos quitará el escudo (solo «Manos: Dos»).

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://b1aa4t2pb83xl" path="res://core/items/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "quarterstaff"
+name_key = "ITEM_QUARTERSTAFF_NAME"
+description_key = "ITEM_QUARTERSTAFF_DESC"
+weapon_skill_id = "skill.weapon.one_handed"
+weapon_damage = 3.0
+weight = 2.0
+base_value = 20
+item_type = "EQUIPMENT"
+stackable = false
+usable = true
+use_action = "toggle_equip"
+tags = Array[String](["weapon", "melee", "equipment"])

@@ -1,4 +1,7 @@
 extends Node
+
+## Héroe de pruebas: player_new ya no trae valores (Spike 30b).
+const ReferenceHero = preload("res://test/tools/reference_hero.gd")
 ## Test IA-5a: kill_possible con solo información observable y banco de pruebas de combate.
 ## Ejecutar: abrir test/ia5a_test.tscn y pulsar F6. Resultado en Output; sale con código 1 si hay fallos.
 ## Bloques: A kill_possible · B jugador automático · C ejecutor y variantes · D informe · E contratos.
@@ -414,7 +417,11 @@ func _register(entity_id: String, definition_id: String, attributes: Dictionary)
 	for attribute_id in attributes:
 		Characters.set_base_attribute(entity_id, attribute_id, attributes[attribute_id])
 	Resources.restore_resource(entity_id, "health")   # el máximo cambió con la constitución
-	Skills.register_entity_skills(entity_id, Characters.get_definition(definition_id).skills)
+	if definition_id == HERO_DEFINITION:
+		ReferenceHero.apply_values(entity_id)
+		Skills.register_entity_skills(entity_id, ReferenceHero.skills())
+	else:
+		Skills.register_entity_skills(entity_id, Characters.get_definition(definition_id).skills)
 
 
 ## Vuelve a registrar al enemigo con otra constitución, a plena salud.

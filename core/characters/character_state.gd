@@ -32,6 +32,11 @@ var attributes: Dictionary = {}
 ## que no lo necesitan (enemigos, companions con nombre fijo en su definición).
 var character_name: String = ""
 
+## Spike 30b — Origen del personaje creado por profesiones. "" en el resto de entidades.
+var culture_id: String = ""
+var origin_id: String = ""
+var profession_id: String = ""
+
 ## Recursos ACTUALES (NO mÃ¡ximos)
 ## Ejemplos: { "health": 28, "stamina": 15, "gold": 150 }
 ## Los mÃ¡ximos (health_max, stamina_max) se calculan dinÃ¡micamente
@@ -324,6 +329,11 @@ func get_save_state() -> Dictionary:
 		"loadout":           loadout.get_save_state(),
 		"equipped_modifiers": []  # TODO: Serializar modificadores
 	}
+	# Spike 30b — claves opcionales: solo quien se creó por profesiones.
+	if not profession_id.is_empty():
+		save_data["culture_id"] = culture_id
+		save_data["origin_id"] = origin_id
+		save_data["profession_id"] = profession_id
 	return save_data
 
 
@@ -331,6 +341,10 @@ func get_save_state() -> Dictionary:
 func load_save_state(save_data: Dictionary) -> void:
 	if save_data.has("character_name"):
 		character_name = save_data["character_name"]
+
+	culture_id = str(save_data.get("culture_id", ""))
+	origin_id = str(save_data.get("origin_id", ""))
+	profession_id = str(save_data.get("profession_id", ""))
 
 	if save_data.has("attributes"):
 		attributes = save_data["attributes"].duplicate()

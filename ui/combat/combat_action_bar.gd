@@ -1,12 +1,12 @@
 class_name CombatActionBar
 extends VBoxContainer
 
-## CombatActionBar — Fila de 8 acciones y línea de ayuda de la acción bajo el ratón (Spike 25c)
+## CombatActionBar — Fila de 9 acciones y línea de ayuda de la acción bajo el ratón (Spike 25c)
 
 signal slot_pressed(slot_id: String)
 
 const SLOT_ORDER: Array[String] = [
-	"attack_1", "attack_2", "attack_3",
+	"attack_1", "attack_2", "attack_3", "attack_4",
 	"dodge", "defense", "escape",
 	"consumable_1", "consumable_2",
 ]

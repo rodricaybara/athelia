@@ -1,0 +1,140 @@
+{
+	"_comment": "Banco de equilibrio por profesión (Spike 30d). SOLO PRUEBAS. Cada héroe se crea con CharacterBuilder (como en el juego) y luego la aventura. Atributos medios: 3D6 ≈ 10-11 en los físicos (FUE y DES 11, CAR 10) y 2D6+6 = 13 en los resistentes. Elecciones fijas para todos: origen Comunidad y guerra, niñez Seguías huellas, aprendizaje Peleabas con los mayores. La iniciación y las armas son las naturales de cada profesión; 'techniques_b' es la preferencia de la serie con todas las técnicas. Las técnicas anteriores a la 29 (pesado, golpe de poder) exigen arma a dos manos: solo 'warrior_2h' puede usarlas en la serie a; con 1 mano esa serie es solo Ataque ligero.",
+	"attributes": {
+		"standard": {
+			"strength": 11,
+			"dexterity": 11,
+			"charisma": 10,
+			"constitution": 13,
+			"intelligence": 13,
+			"wisdom": 13
+		},
+		"weak_dexterity": {
+			"strength": 10,
+			"dexterity": 6,
+			"charisma": 11,
+			"constitution": 13,
+			"intelligence": 13,
+			"wisdom": 13
+		}
+	},
+	"common": {
+		"culture_id": "barbarian",
+		"origin_id": "community_war",
+		"childhood_id": "child_tracks",
+		"apprenticeship_id": "brawls"
+	},
+	"policy_a": [
+		"skill.attack.heavy",
+		"skill.attack.power_strike",
+		"skill.attack.light"
+	],
+	"techniques_a": [
+		"skill.attack.heavy",
+		"skill.attack.power_strike"
+	],
+	"heroes": {
+		"warrior": {
+			"profession_id": "warrior",
+			"initiation_id": "init_shield",
+			"choices": {
+				"melee": "one_handed",
+				"ranged": "projectile"
+			},
+			"techniques_b": [
+				"skill.attack.feint",
+				"skill.attack.precise_thrust",
+				"skill.attack.bleeding_strike"
+			]
+		},
+		"warrior_2h": {
+			"profession_id": "warrior",
+			"initiation_id": "init_split",
+			"choices": {
+				"melee": "two_handed",
+				"ranged": "projectile"
+			},
+			"techniques_b": [
+				"skill.attack.heavy",
+				"skill.attack.power_strike",
+				"skill.attack.precise_thrust"
+			]
+		},
+		"noble": {
+			"profession_id": "noble",
+			"initiation_id": "init_shield",
+			"choices": {
+				"melee": "one_handed",
+				"ranged": "projectile"
+			},
+			"techniques_b": [
+				"skill.attack.feint",
+				"skill.attack.precise_thrust"
+			]
+		},
+		"hunter": {
+			"profession_id": "hunter",
+			"initiation_id": "init_hunt",
+			"choices": {
+				"ranged": "projectile"
+			},
+			"techniques_b": [
+				"skill.attack.aimed_shot",
+				"skill.attack.rapid_shot"
+			]
+		},
+		"herder": {
+			"profession_id": "herder",
+			"initiation_id": "init_shield",
+			"choices": {
+				"ranged": "projectile"
+			},
+			"techniques_b": [
+				"skill.attack.aimed_shot"
+			]
+		},
+		"farmer": {
+			"profession_id": "farmer",
+			"initiation_id": "init_shield",
+			"choices": {
+				"melee": "one_handed"
+			},
+			"techniques_b": [
+				"skill.attack.bleeding_strike"
+			]
+		},
+		"fisher": {
+			"profession_id": "fisher",
+			"initiation_id": "init_shield",
+			"choices": {},
+			"techniques_b": [
+				"skill.attack.precise_thrust"
+			]
+		},
+		"artist": {
+			"profession_id": "artist",
+			"initiation_id": "init_shield",
+			"choices": {},
+			"techniques_b": [
+				"skill.attack.feint"
+			]
+		},
+		"maker": {
+			"profession_id": "maker",
+			"initiation_id": "init_shield",
+			"choices": {},
+			"techniques_b": [
+				"skill.attack.stunning_blow"
+			]
+		},
+		"artist_weak": {
+			"profession_id": "artist",
+			"initiation_id": "init_shield",
+			"choices": {},
+			"attributes": "weak_dexterity",
+			"techniques_b": [
+				"skill.attack.feint"
+			]
+		}
+	}
+}

@@ -2,7 +2,8 @@ id,en,es
 CC_TITLE,Character Creation,Creación de personaje
 CC_STAGE_1,1 · Attributes,1 · Atributos
 CC_STAGE_2,2 · Name,2 · Nombre
-CC_STAGE_3,3 · Summary,3 · Resumen
+CC_STAGE_HISTORY,3 · Story,3 · Historia
+CC_STAGE_3,4 · Summary,4 · Resumen
 CC_BTN_REROLL,Reroll,Repetir tirada
 CC_BTN_REROLL_ONE,Reroll · 1 left,Repetir tirada · queda 1
 CC_BTN_REROLL_NONE,Reroll · none left,Repetir tirada · sin repeticiones
@@ -89,3 +90,82 @@ CC_ATTR_WISDOM_DESC,Perception and intuition.,Percepción e intuición.
 CC_ATTR_CHARISMA_DESC,Presence and influence.,Presencia e influencia.
 CC_DERIVED_GROUP_SURVIVAL,Survival,Supervivencia
 CC_DERIVED_GROUP_COMBAT,Combat,Combate
+CC_CULTURE_BARBARIAN,Barbarian,Bárbara
+CC_STAGE_CHILDHOOD,Childhood (5-8),Niñez (5-8)
+CC_STAGE_APPRENTICESHIP,Apprenticeship (9-12),Aprendizaje (9-12)
+CC_STAGE_INITIATION,Initiation (13-15),Iniciación (13-15)
+CC_ORIGIN_SUBSISTENCE,"Among forests, herds and fields","Entre bosques, rebaños y campos"
+CC_ORIGIN_CRAFTS_TRADE,"Among workshops, boats and markets","Entre talleres, barcas y mercados"
+CC_ORIGIN_COMMUNITY_WAR,Among warriors and horses,Entre guerreros y caballos
+CC_ORIGIN_RELIGION_LORE,Beside the shaman and the songs,Junto al chamán y los cantos
+CC_ORIGIN_POWER_RULE,In the chief's shadow,A la sombra del jefe
+CC_EXP_CHILD_TRACKS,You followed tracks your elders did not see,Seguías huellas que los mayores no veían
+CC_EXP_CHILD_CLIMBING,You climbed where no one would look for you,Trepabas donde nadie iba a buscarte
+CC_EXP_CHILD_ELDERS,You listened to the elders by the fire,Escuchabas a los ancianos junto al fuego
+CC_EXP_NIGHT_HERD,You watched over the herd at night,Guardabas el rebaño de noche
+CC_EXP_GATHERING,You gathered what the land gave,Recogías lo que daba la tierra
+CC_EXP_TRAPS,You checked the traps before dawn,Revisabas las trampas antes del alba
+CC_EXP_FORGE_FIRE,You stoked the workshop fire,Avivabas el fuego del taller
+CC_EXP_MARKET,You carried goods to market,Llevabas la mercancía al mercado
+CC_EXP_RIVER_BOATS,You loaded the river boats,Cargabas las barcas del río
+CC_EXP_WAR_HORSES,You tended the warriors' horses,Cuidabas los caballos de los guerreros
+CC_EXP_BRAWLS,You fought with the older ones,Peleabas con los mayores
+CC_EXP_WOUNDED,You looked after the wounded,Atendías a los heridos
+CC_EXP_RITE_SONGS,You learned the songs of the rite,Aprendías los cantos del rito
+CC_EXP_SHAMAN_HERBS,You gathered herbs for the shaman,Recogías hierbas para el chamán
+CC_EXP_STARS,You learned the stars and the roads,Aprendías las estrellas y los caminos
+CC_EXP_JUDGEMENTS,You attended the chief's judgements,Asistías a los juicios del jefe
+CC_EXP_TALLIES,You counted the loot and the grain,Contabas el botín y el grano
+CC_EXP_ERRANDS,You carried messages between clans,Llevabas recados entre clanes
+CC_EXP_INIT_SHIELD,You held your ground with short axe and shield,Aguantaste en pie con hacha corta y escudo
+CC_EXP_INIT_SPLIT,You split a veteran's shield,Partiste el escudo de un veterano
+CC_EXP_INIT_HUNT,Your first prey fell without ever seeing you,Tu primera pieza cayó sin llegar a verte
+CC_CHOICE_MELEE,Hand weapon,Arma cuerpo a cuerpo
+CC_CHOICE_RANGED,Missile weapon,Arma arrojadiza
+CC_PROF_WARRIOR,Warrior,Guerrero
+CC_PROF_NOBLE,Noble,Noble
+CC_PROF_HUNTER,Hunter,Cazador
+CC_PROF_HERDER,Herder,Pastor
+CC_PROF_FARMER,Farmer,Granjero
+CC_PROF_FISHER,Fisher,Pescador
+CC_PROF_ARTIST,Artist,Artista
+CC_PROF_MAKER,Crafter,Fabricante
+CC_STEPS_TITLE,Your story,Tu historia
+CC_STEP_ORIGIN,Origin,Origen
+CC_STEP_PROFESSION,Profession and weapons,Profesión y armas
+CC_STEP_TECHNIQUES,Techniques,Técnicas
+CC_PROMPT_ORIGIN,Where did you grow up?,¿Dónde creciste?
+CC_PROMPT_CHILDHOOD,What marked your childhood?,¿Qué marcó tu niñez?
+CC_PROMPT_APPRENTICESHIP,What did you learn as a youth?,¿Qué aprendiste de joven?
+CC_PROMPT_INITIATION,How did you earn your place?,¿Cómo te ganaste tu lugar?
+CC_PROMPT_PROFESSION,What do you do for a living?,¿A qué te dedicas?
+CC_PROMPT_TECHNIQUES,Choose %d combat techniques,Elige %d técnicas de combate
+CC_TECH_COUNT,%d of %d chosen,%d de %d elegidas
+CC_TECH_NOTE,Each technique starts 10 points below its weapon.,Cada técnica empieza 10 puntos por debajo de su arma.
+CC_SHEET_TITLE,Skills,Habilidades
+CC_SHEET_SUBTITLE,starting value,valor inicial
+CC_SHEET_PREVIEW,with this choice,con esta elección
+CC_PERCENT,%d %%,%d %%
+CC_CHOICE_MORE,and %d more,y %d más
+CC_CHOICE_WEALTH,Wealth %d,Riqueza %d
+CC_BTN_NEXT,Next,Siguiente
+CC_BTN_TO_SUMMARY,See summary,Ver resumen
+CC_ERROR_STEP_INCOMPLETE,Complete this step to continue.,Completa este paso para continuar.
+CC_ERROR_TECHNIQUES_FULL,You have all the techniques you can choose. Deselect one first.,Ya tienes todas las técnicas que puedes elegir. Quita una antes.
+CC_SUMMARY_HISTORY_TITLE,Your story,Tu historia
+CC_SUMMARY_SKILL_VALUES_TITLE,Best starting skills,Mejores habilidades iniciales
+CC_ORIGIN_SUBSISTENCE_DESC,"Your clan lives off what the land gives: hunting, herding and gathering.","Tu clan vive de lo que da la tierra: caza, pastoreo y recolección."
+CC_ORIGIN_CRAFTS_TRADE_DESC,"Your people work metal, wood and river, and trade with other clans.","Tu gente trabaja metal, madera y río, y comercia con otros clanes."
+CC_ORIGIN_COMMUNITY_WAR_DESC,"You grew up beside those who defend the clan: mounts, brawls and wounds.","Creciste junto a quienes defienden el clan: monturas, peleas y heridas."
+CC_ORIGIN_RELIGION_LORE_DESC,"Your people keep the rites, the herbs and the knowledge of the stars.","Tu gente guarda los ritos, las hierbas y el saber de las estrellas."
+CC_ORIGIN_POWER_RULE_DESC,"You grew up near those who rule: judgements, tallies and messages between clans.","Creciste cerca de quien manda: juicios, cuentas y mensajes entre clanes."
+CC_ORIGIN_LEADS_TO,Then you will choose among: %s,Después podrás elegir entre: %s
+CC_NOTE_ORIGIN,Your origin adds no points yet: it decides which apprenticeships you can choose at 9-12.,El origen todavía no suma puntos: decide qué aprendizajes podrás elegir de los 9 a los 12 años.
+CC_NOTE_PROFESSION,"Choose a profession. Below it, pick the weapons you master.","Elige una profesión. Debajo de ella, marca las armas que dominas."
+CC_WEAPONS_PENDING,Choose a weapon in each group: %s,Elige un arma en cada grupo: %s
+CC_WEAPONS_DONE,Weapons chosen. You can continue.,Armas elegidas. Puedes continuar.
+CC_WEAPONS_NONE,This profession has no weapon to choose.,Esta profesión no tiene arma a elegir.
+CC_WEAPONS_FIXED,Fixed weapon of the trade,Arma fija del oficio
+CC_WEAPON_FIXED_ITEM,%s (%s),%s (%s)
+CC_ERROR_WEAPONS_PENDING,Choose a weapon in each group before continuing.,Elige un arma en cada grupo antes de continuar.
+CC_NOTE_REVISIT,"You chose this before. You can change it or press Next.","Esto lo elegiste antes. Puedes cambiarlo o pulsar «Siguiente»."

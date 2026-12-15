@@ -278,6 +278,24 @@ func get_character_name(entity_id: String) -> String:
 	return state.character_name if state else ""
 
 
+## Spike 30b — Cultura, origen y profesión elegidos al crear el personaje.
+func set_background(entity_id: String, culture_id: String, origin_id: String, profession_id: String) -> void:
+	var state: CharacterState = get_character_state(entity_id)
+	if state == null:
+		return
+	state.culture_id = culture_id
+	state.origin_id = origin_id
+	state.profession_id = profession_id
+
+
+## {culture_id, origin_id, profession_id}; cadenas vacías si no se creó por profesiones.
+func get_background(entity_id: String) -> Dictionary:
+	var state: CharacterState = get_character_state(entity_id)
+	if state == null:
+		return {"culture_id": "", "origin_id": "", "profession_id": ""}
+	return {"culture_id": state.culture_id, "origin_id": state.origin_id, "profession_id": state.profession_id}
+
+
 # ============================================
 # RECURSOS
 # ============================================

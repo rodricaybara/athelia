@@ -15,6 +15,9 @@ extends Node
 ##   --label=<texto>       etiqueta de la serie → version.run_label y carpeta de logs
 ##   --order=<orden>       orden de Mira (por defecto la del fichero)
 ##   --seed-base=<int>     primera semilla (por defecto la del fichero)
+##   --hero=<id>           protagonista creado por profesión con CharacterBuilder (Spike 30d, ver
+##                         test/tools/data/creation_bank.json); sin él, el héroe de referencia
+##   --series=<a|b>        con --hero: a = solo técnicas anteriores a la 29; b = todas las elegidas
 ##   --no-report           no generar report.md / report.json al terminar (por defecto sí)
 ##   --variant=<id>        variante de data/combat_scenarios.json ("variants"): p. ej. armor_0,
 ##                         armor_6, armor_12 fijan el armor_rating del grupo aliado. Sin variante,
@@ -28,6 +31,8 @@ const PLAYER_ID: String = "player"
 const SETTLE_FRAMES: int = 10
 # preload y no el class_name: en headless la caché de clases globales no incluye ficheros nuevos
 const ReportScript = preload("res://test/tools/combat_report.gd")
+const ReferenceHeroScript = preload("res://test/tools/reference_hero.gd")
+const BankHeroScript = preload("res://test/tools/bank_hero.gd")
 
 var _data: Dictionary = {}
 var _label: String = "sim"
@@ -43,6 +48,7 @@ var _out_dir: String = ""
 var _variant_id: String = ""
 var _write_report: bool = true
 var _armor_override: Variant = null   # null = equipo del juego
+var _bank_plan: Dictionary = {}   # héroe creado por profesión (--hero); vacío = héroe de referencia
 var _skip_reset: bool = false   # cadenas: no reiniciar la sesión entre combates
 
 
@@ -62,6 +68,12 @@ func _ready() -> void:
 	var wanted: String = String(args.get("scenario", "all"))
 	_variant_id = String(args.get("variant", ""))
 	_write_report = not args.has("no-report")
+	if args.has("hero"):
+		_bank_plan = BankHeroScript.plan(String(args["hero"]), String(args.get("series", "b")))
+		if _bank_plan.is_empty():
+			push_error("[CombatSimRunner] Héroe desconocido: %s" % String(args["hero"]))
+			get_tree().quit(2)
+			return
 	if not _variant_id.is_empty():
 		var variants: Dictionary = _data.get("variants", {})
 		if not variants.has(_variant_id):
@@ -205,7 +217,9 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 
 	_sim_player = SimPlayer.new()
 	add_child(_sim_player)
-	_sim_player.setup(scenario.get("player_policy", {}))
+	var policy: Dictionary = (scenario.get("player_policy", {}) as Dictionary).duplicate()
+	policy.merge(_bank_plan.get("policy", {}), true)
+	_sim_player.setup(policy)
 	_sim_player.stuck.connect(_on_player_stuck)
 
 	var before: Array[String] = _log_files()
@@ -403,27 +417,14 @@ func _reset_session() -> void:
 		await get_tree().process_frame
 
 
-## Réplica de CharacterCreationViewModel._create_player_entity() con el protagonista de
-## referencia de los datos (atributos fijos en vez de tiradas) y la aventura por defecto.
+## El protagonista de referencia de los datos (ver ReferenceHero) y la aventura por defecto,
+## que une a Mira. No depende de la creación de personaje.
 func _create_player() -> void:
-	var reference: Dictionary = (_data.get("reference_player", {}) as Dictionary).get("attributes", {})
-	var definition_id: String = CharacterCreationViewModel.PLAYER_DEFINITION_ID
-	Characters.register_entity(PLAYER_ID, definition_id)
-	Resources.register_entity(PLAYER_ID)   # antes de tocar atributos (ver el viewmodel)
-	for attribute_id in reference:
-		Characters.set_base_attribute(PLAYER_ID, String(attribute_id), float(reference[attribute_id]))
-	Resources.restore_resource(PLAYER_ID, "health")
-	Resources.restore_resource(PLAYER_ID, "stamina")
-	var definition: CharacterDefinition = Characters.get_definition(definition_id)
-	# Como en la creación: generales, armas y las técnicas cuyo arma domina (Spike 28d).
-	SkillMaterializer.register_kit(PLAYER_ID, definition.skills)
-	Resources.set_resource(PLAYER_ID, "gold", CharacterCreationViewModel.STARTING_GOLD)
-	Equipment.register_entity(PLAYER_ID)
-	Inventory.register_entity(PLAYER_ID)
-	for item_id in CharacterCreationViewModel.STARTING_ITEMS:
-		Inventory.add_item(PLAYER_ID, String(item_id), int(CharacterCreationViewModel.STARTING_ITEMS[item_id]))
 	var adventure: String = String((_data.get("defaults", {}) as Dictionary).get("adventure", "telmori"))
-	AdventureStarter.apply(adventure)
+	if _bank_plan.is_empty():
+		ReferenceHeroScript.create(PLAYER_ID, _data.get("reference_player", {}), adventure)
+	elif not BankHeroScript.create(PLAYER_ID, _bank_plan, adventure):
+		push_error("[CombatSimRunner] No se pudo crear el héroe del banco")
 	_apply_armor_override()
 
 

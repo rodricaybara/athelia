@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://b1aa4t2pb83xl" path="res://core/items/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "hand_axe"
+name_key = "ITEM_HAND_AXE_NAME"
+description_key = "ITEM_HAND_AXE_DESC"
+weapon_skill_id = "skill.weapon.one_handed"
+weapon_damage = 3.0
+weight = 1.5
+base_value = 25
+item_type = "EQUIPMENT"
+stackable = false
+usable = true
+use_action = "toggle_equip"
+tags = Array[String](["weapon", "melee", "equipment"])

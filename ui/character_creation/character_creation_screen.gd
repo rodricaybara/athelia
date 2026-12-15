@@ -8,8 +8,11 @@ extends CanvasLayer
 ##   - _on_vm_changed(reason) es el único punto de entrada de renderizado.
 ##
 ## Spike 26b: etapa 1 (tirada y asignación) con el layout L1 de tres columnas.
-## Spike 26c: etapa 2 (nombre, panel centrado) y etapa 3 (resumen en tres columnas: nombre y
+## Spike 26c: etapa 2 (nombre, panel centrado) y resumen en tres columnas (nombre y
 ## atributos · habilidades, equipo y oro · derivados base), todo desde get_summary_data().
+## Spike 30c: entre el nombre y el resumen, la etapa de elecciones de la cultura (origen, etapas
+## de la vida, profesión y armas, técnicas) con CCChoiceStage: pasos · opciones · hoja de
+## habilidades. Etapas de la cabecera: 1 Atributos · 2 Nombre · 3 Historia · 4 Resumen.
 ## Estado propio de la View (solo interacción): dado seleccionado, orden de los dados
 ## de la tirada en curso y atributo en foco de la columna derecha.
 
@@ -132,6 +135,7 @@ const MODAL_MAX_WIDTH: float = 460.0
 @onready var btn_back_to_assign: Button = %BtnBackToAssign
 @onready var btn_continue_name: Button = %BtnContinueName
 
+@onready var stage_box: HBoxContainer = stage1_label.get_parent()
 @onready var stage3_body: VBoxContainer = %Stage3Body
 @onready var stage3_columns: HBoxContainer = %Stage3Columns
 @onready var summary_title_label: Label = %SummaryTitleLabel
@@ -163,6 +167,15 @@ const MODAL_MAX_WIDTH: float = 460.0
 # ============================================
 
 var _vm: CharacterCreationViewModel = null
+
+## Etapa de elecciones (Spike 30c), creada en código entre el nombre y el resumen.
+var _choice_stage: CCChoiceStage = null
+var _history_label: Label = null
+var _history_separator: Label = null
+var _summary_history_title: Label = null
+var _summary_history_rows: VBoxContainer = null
+var _summary_values_title: Label = null
+var _summary_value_rows: VBoxContainer = null
 
 ## Componentes locales, creados una sola vez en _ready() y actualizados por setters.
 var _dice_nodes: Dictionary = {}    # grupo → Array de CCDie
@@ -205,8 +218,10 @@ func _ready() -> void:
 	add_child(_vm)
 	_vm.changed.connect(_on_vm_changed)
 
-	_stage_labels.assign([stage1_label, stage2_label, stage3_label])
-	_stage_separators.assign([stage_sep1, stage_sep2])
+	_build_choice_stage()
+	_build_summary_extras()
+	_stage_labels.assign([stage1_label, stage2_label, _history_label, stage3_label])
+	_stage_separators.assign([stage_sep1, stage_sep2, _history_separator])
 
 	_build_stage1_controls()
 	_apply_static_style()
@@ -231,6 +246,8 @@ func _notification(what: int) -> void:
 		_apply_texts()
 		if stage1_body.visible:
 			_render_stage1()
+		elif _choice_stage.visible:
+			_render_choosing(false)
 		elif stage3_body.visible:
 			_render_summary()
 
@@ -311,6 +328,48 @@ func _build_instruction_glyphs() -> void:
 		_glyph_labels.append(label)
 
 
+## Etapa de elecciones y etiqueta «3 · Historia» de la cabecera (Spike 30c).
+func _build_choice_stage() -> void:
+	_choice_stage = CCChoiceStage.new()
+	_choice_stage.visible = false
+	layout_box.add_child(_choice_stage)
+	layout_box.move_child(_choice_stage, stage3_body.get_index())
+	_choice_stage.step_requested.connect(func(step_id: String) -> void: _vm.request_select_step(step_id))
+	_choice_stage.option_pressed.connect(_on_choice_option_pressed)
+	_choice_stage.option_previewed.connect(func(step_id: String, option_id: String) -> void:
+			_vm.request_preview_option(step_id, option_id))
+	_choice_stage.weapon_pressed.connect(func(choice_id: String, option_id: String) -> void:
+			_vm.request_select_weapon_choice(choice_id, option_id))
+	_choice_stage.technique_pressed.connect(func(skill_id: String) -> void: _vm.request_toggle_technique(skill_id))
+	_choice_stage.back_pressed.connect(func() -> void: _vm.request_previous_step())
+	_choice_stage.next_pressed.connect(func() -> void: _vm.request_next_step())
+
+	_history_label = Label.new()
+	_history_separator = Label.new()
+	stage_box.add_child(_history_label)
+	stage_box.add_child(_history_separator)
+	# Orden de la cabecera: 1 · sep · 2 · sep · 3 (historia) · sep · 4 (resumen).
+	stage_box.move_child(_history_label, stage3_label.get_index())
+	stage_box.move_child(_history_separator, stage3_label.get_index())
+
+
+## Historia y valores reales de las habilidades en la columna de equipo del resumen (Spike 30c).
+func _build_summary_extras() -> void:
+	var kit_box: VBoxContainer = summary_skills_title.get_parent()
+	_summary_history_title = Label.new()
+	_summary_history_rows = VBoxContainer.new()
+	_summary_values_title = Label.new()
+	_summary_value_rows = VBoxContainer.new()
+	kit_box.add_child(_summary_history_title)
+	kit_box.add_child(_summary_history_rows)
+	kit_box.add_child(_summary_values_title)
+	kit_box.add_child(_summary_value_rows)
+	kit_box.move_child(_summary_history_title, 0)
+	kit_box.move_child(_summary_history_rows, 1)
+	kit_box.move_child(_summary_values_title, summary_skill_tags.get_index() + 1)
+	kit_box.move_child(_summary_value_rows, summary_skill_tags.get_index() + 2)
+
+
 func _connect_buttons() -> void:
 	btn_back_to_menu.pressed.connect(func() -> void: _vm.request_back_to_menu())
 	btn_continue_assign.pressed.connect(func() -> void: _vm.request_continue_to_naming())
@@ -320,9 +379,9 @@ func _connect_buttons() -> void:
 	btn_modal_confirm.pressed.connect(_on_reroll_confirmed)
 
 	btn_back_to_assign.pressed.connect(func() -> void: _vm.request_back_to_assigning())
-	btn_continue_name.pressed.connect(func() -> void: _vm.request_continue_to_summary())
+	btn_continue_name.pressed.connect(func() -> void: _vm.request_continue_to_choices())
 	name_line_edit.text_changed.connect(func(new_text: String) -> void: _vm.set_character_name(new_text))
-	btn_back_to_naming.pressed.connect(func() -> void: _vm.request_back_to_naming())
+	btn_back_to_naming.pressed.connect(func() -> void: _vm.request_back_to_choosing())
 	btn_confirm.pressed.connect(func() -> void: _vm.request_confirm_character())
 
 
@@ -407,6 +466,14 @@ func _apply_stage23_style() -> void:
 	(name_title_label.get_parent() as VBoxContainer).add_theme_constant_override("separation", UITokens.SPACE_MD)
 	(btn_continue_name.get_parent() as HBoxContainer).add_theme_constant_override("separation", UITokens.SPACE_MD)
 
+	_style_label(_history_label, UITokens.FONT_SIZE_MD, UITokens.TEXT_MUTED)
+	_style_label(_history_separator, UITokens.FONT_SIZE_MD, UITokens.TEXT_MUTED)
+	_history_separator.text = "—"
+	for label: Label in [_summary_history_title, _summary_values_title]:
+		_style_label(label, UITokens.FONT_SIZE_SM, UITokens.COLOR_ACCENT)
+	for box: VBoxContainer in [_summary_history_rows, _summary_value_rows]:
+		box.add_theme_constant_override("separation", UITokens.SPACE_XS)
+	(_summary_history_title.get_parent() as VBoxContainer).add_theme_constant_override("separation", UITokens.SPACE_MD)
 	_style_label(summary_title_label, UITokens.FONT_SIZE_SM, UITokens.TEXT_MUTED)
 	# Sin autowrap ni recorte con puntos suspensivos: la combinación dejaba el nombre invisible.
 	summary_name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -433,7 +500,8 @@ func _apply_texts() -> void:
 	title_label.text = tr("CC_TITLE")
 	_stage_labels[0].text = tr("CC_STAGE_1")
 	_stage_labels[1].text = tr("CC_STAGE_2")
-	_stage_labels[2].text = tr("CC_STAGE_3")
+	_stage_labels[2].text = tr("CC_STAGE_HISTORY")
+	_stage_labels[3].text = tr("CC_STAGE_3")
 
 	left_title.text = tr("CC_INSTR_TITLE")
 	step1_title.text = tr("CC_STEP1_TITLE")
@@ -485,6 +553,8 @@ func _apply_texts() -> void:
 	summary_skills_title.text = tr("CC_SUMMARY_SKILLS_TITLE").to_upper()
 	summary_gear_title.text = tr("CC_SUMMARY_EQUIPMENT_TITLE").to_upper()
 	summary_gold_title.text = tr("CC_SUMMARY_GOLD")
+	_summary_history_title.text = tr("CC_SUMMARY_HISTORY_TITLE").to_upper()
+	_summary_values_title.text = tr("CC_SUMMARY_SKILL_VALUES_TITLE").to_upper()
 	summary_derived_title.text = tr("CC_DERIVED_TITLE")
 	summary_derived_subtitle.text = tr("CC_DERIVED_SUBTITLE")
 	btn_back_to_naming.text = tr("CC_BTN_BACK")
@@ -542,6 +612,9 @@ func _apply_layout() -> void:
 	for attr_id: String in CARD_ORDER:
 		(_cards[attr_id] as CCAttributeCard).set_card_layout(card_height, not compact_now)
 
+	_choice_stage.apply_layout(roundf(lerpf(LEFT_WIDTH.x, LEFT_WIDTH.y, factor)),
+			roundf(lerpf(RIGHT_WIDTH.x, RIGHT_WIDTH.y, factor)), gap)
+
 	# Etapa 2: panel de nombre por fracción de la pantalla, con tope.
 	name_panel.custom_minimum_size.x = clampf(screen.x * NAME_PANEL_FRACTION, NAME_PANEL_MIN_WIDTH, NAME_PANEL_MAX_WIDTH)
 	# Etapa 3: tres columnas que se reparten el ancho por proporción (1 · 1,1 · 1), sin anchos fijos.
@@ -573,6 +646,13 @@ func _on_vm_changed(reason: String) -> void:
 		"error_empty_name":             _show_stage_feedback(tr("CC_ERROR_EMPTY_NAME"))
 		"error_name_too_long":          _show_stage_feedback(tr("CC_ERROR_NAME_TOO_LONG"))
 		"error_invalid_name":            _show_stage_feedback(tr("CC_ERROR_INVALID_NAME"))
+		"choosing":                     _render_choosing(true)
+		"choice_step":                  _render_choosing(true)
+		"choice":                       _render_choosing(false)
+		"choice_preview":               _choice_stage.render_sheet(_vm.get_skill_sheet(), _vm.get_choice_view()["preview"])
+		"error_step_incomplete":        _choice_stage.show_feedback(tr("CC_ERROR_STEP_INCOMPLETE"))
+		"error_weapons_pending":        _choice_stage.show_feedback(tr("CC_ERROR_WEAPONS_PENDING"))
+		"error_techniques_full":        _choice_stage.show_feedback(tr("CC_ERROR_TECHNIQUES_FULL"))
 		"summary":                      _render_summary()
 		"transitioning":                _set_all_buttons_enabled(false)
 		_: push_warning("[CharacterCreationScreen] Razón desconocida: %s" % reason)
@@ -585,7 +665,8 @@ func _on_vm_changed(reason: String) -> void:
 func _show_stage(stage: int) -> void:
 	stage1_body.visible = stage == 1
 	stage2_body.visible = stage == 2
-	stage3_body.visible = stage == 3
+	_choice_stage.visible = stage == 3
+	stage3_body.visible = stage == 4
 	for i in range(_stage_labels.size()):
 		var color: Color = UITokens.COLOR_ACCENT if i == stage - 1 else UITokens.TEXT_MUTED
 		_stage_labels[i].add_theme_color_override("font_color", color)
@@ -830,9 +911,26 @@ func _render_naming() -> void:
 	name_line_edit.grab_focus()
 
 
-## Etapa 3: todo sale de get_summary_data(); la View solo traduce y pinta.
-func _render_summary() -> void:
+## Etapa 3 (Spike 30c): elecciones de la cultura. Todo sale de get_choice_view().
+func _render_choosing(grab_focus: bool) -> void:
 	_show_stage(3)
+	_choice_stage.set_enabled(true)
+	_choice_stage.render(_vm.get_choice_view(), grab_focus)
+
+
+func _on_choice_option_pressed(step_id: String, option_id: String) -> void:
+	match step_id:
+		CharacterCreationViewModel.STEP_ORIGIN:
+			_vm.request_select_origin(option_id)
+		CharacterCreationViewModel.STEP_PROFESSION:
+			_vm.request_select_profession(option_id)
+		_:
+			_vm.request_select_experience(step_id, option_id)
+
+
+## Etapa 4: todo sale de get_summary_data(); la View solo traduce y pinta.
+func _render_summary() -> void:
+	_show_stage(4)
 	stage_feedback_label.text = ""
 	var data: Dictionary = _vm.get_summary_data()
 
@@ -844,6 +942,15 @@ func _render_summary() -> void:
 		var value: int = attributes.get(attr_id, 0)
 		summary_attr_rows.add_child(_make_summary_row(
 			_attr_short(attr_id), tr(ATTRIBUTE_LABEL_KEYS[attr_id]), str(value), _group_color(_group_of(attr_id))))
+
+	_clear_container(_summary_history_rows)
+	for entry: Dictionary in data.get("history", []):
+		_summary_history_rows.add_child(_make_history_row(tr(str(entry["label_key"])), tr(str(entry["value_key"]))))
+	_clear_container(_summary_value_rows)
+	for row: Dictionary in data.get("skill_rows", []):
+		_summary_value_rows.add_child(_make_value_row(
+				_skill_name(str(row["skill_id"]), {str(row["skill_id"]): row["name_key"]}),
+				tr("CC_PERCENT") % int(row["value"])))
 
 	_clear_container(summary_skill_tags)
 	var skill_ids: Array = data.get("skill_ids", [])
@@ -866,6 +973,7 @@ func _render_summary() -> void:
 
 
 func _set_all_buttons_enabled(enabled: bool) -> void:
+	_choice_stage.set_enabled(enabled)
 	btn_back_to_menu.disabled = not enabled
 	btn_back_to_assign.disabled = not enabled
 	btn_continue_name.disabled = not enabled
@@ -1121,6 +1229,40 @@ func _make_summary_row(badge_text: String, name_text: String, value_text: String
 	value_label.text = value_text
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_style_label(value_label, UITokens.FONT_SIZE_LG, UITokens.TEXT_PRIMARY)
+	row.add_child(value_label)
+	return row
+
+
+## Fila de historia del resumen: la etapa en gris pequeño y, debajo, lo elegido.
+func _make_history_row(label_text: String, value_text: String) -> VBoxContainer:
+	var row: VBoxContainer = VBoxContainer.new()
+	var label: Label = Label.new()
+	label.text = label_text
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(label, UITokens.FONT_SIZE_SM, UITokens.TEXT_MUTED)
+	row.add_child(label)
+	var value: Label = Label.new()
+	value.text = value_text
+	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_label(value, UITokens.FONT_SIZE_MD, UITokens.TEXT_PRIMARY)
+	row.add_child(value)
+	return row
+
+
+## Fila de habilidad del resumen: nombre y valor (sin columna de siglas).
+func _make_value_row(name_text: String, value_text: String) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", UITokens.SPACE_SM)
+	var name_label: Label = Label.new()
+	name_label.text = name_text
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(name_label, UITokens.FONT_SIZE_MD, UITokens.TEXT_PRIMARY)
+	row.add_child(name_label)
+	var value_label: Label = Label.new()
+	value_label.text = value_text
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_style_label(value_label, UITokens.FONT_SIZE_MD, UITokens.TEXT_GOLD)
 	row.add_child(value_label)
 	return row
 

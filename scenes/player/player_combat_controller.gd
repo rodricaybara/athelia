@@ -23,7 +23,7 @@ extends Node
 ## - Reactivo: escucha turn_phase_changed para habilitar/deshabilitar UI
 ##
 ## InputMap esperado (Project Settings → Input Map). Qué hace cada tecla lo dice el loadout.
-##   combat_attack_1..3  → 1, 2, 3
+##   combat_attack_1..4  → 1, 2, 3, 4
 ##   combat_dodge        → Q
 ##   combat_defense      → E
 ##   combat_scape        → R
@@ -43,6 +43,7 @@ const SLOT_ACTIONS: Dictionary = {
 	"combat_attack_1":     "attack_1",
 	"combat_attack_2":     "attack_2",
 	"combat_attack_3":     "attack_3",
+	"combat_attack_4":     "attack_4",
 	"combat_dodge":        "dodge",
 	"combat_defense":      "defense",
 	"combat_scape":        "escape",

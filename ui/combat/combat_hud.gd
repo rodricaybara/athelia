@@ -47,6 +47,7 @@ const SLOT_INPUT_ACTION: Dictionary = {
 	"attack_1":    "combat_attack_1",
 	"attack_2":    "combat_attack_2",
 	"attack_3":    "combat_attack_3",
+	"attack_4":    "combat_attack_4",
 	"dodge":       "combat_dodge",
 	"defense":     "combat_defense",
 	"escape":      "combat_scape",

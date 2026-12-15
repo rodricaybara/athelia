@@ -223,6 +223,17 @@ Informe: `docs/spike_28.md`.
 - **Alta del kit:** `SkillMaterializer.register_kit()` (creación y party) registra las técnicas solo si se cumple el requisito; las demás salen también del loadout. Aprendida por libro o narrativa: valor del arma − 10. `Skills.get_missing_prerequisites()`.
 - **Uso:** `Combat.get_weapon_block_reason()` (`""` o `WRONG_WEAPON`) rechaza antes de cobrar y filtra las candidatas (sin arma empuñada no vale ninguna técnica con `requires_weapon`); lo leen HUD y Loadout. Un acierto con técnica avisa también a la habilidad de arma.
 
+## Creación por profesiones (Spike 30)
+
+Informe: `docs/spike_30.md`; diseño: `docs/creacion_personaje_diseno_barbaro.md`.
+
+- **Datos:** `data/cultures/<id>.json` (orígenes, experiencias por etapa, profesiones con multiplicadores, opciones de arma, técnicas, objetos y riqueza). Añadir una cultura es añadir su JSON y sus textos; `CultureDefinition` lo lee.
+- **Cálculo puro:** `CreationCalculator.calculate()` (valor = base + (característica − 10) + niñez + profesión, mínimo 1, sin máximo; el arma de la iniciación sube a 30 si queda por debajo) admite selecciones a medias y devuelve el desglose; `get_selection_errors()` valida una completa. `CreationCatalog` es la única pieza que consulta `Skills`.
+- **Equipo y alta:** `CreationOutfitter` decide objetos, qué sale puesto y riqueza; `CharacterBuilder.preview()/create()` da de alta con las APIs públicas (valida antes de crear). La aventura se aplica aparte (`AdventureStarter`): ya no da equipo al protagonista (Mira igual).
+- **Guardado:** `CharacterState` guarda `culture_id`, `origin_id`, `profession_id` (claves opcionales, `Characters.set_background()/get_background()`).
+- **Cuatro ataques:** hueco `attack_4` (tecla 4): el Ataque ligero ocupa uno y las técnicas elegidas los otros tres.
+- **Banco:** `test/tools/bank_hero.gd` + `creation_bank.json` + `--hero/--series` en `combat_sim_runner` crean un héroe por profesión con `CharacterBuilder`; `reference_hero.gd` conserva el héroe de pruebas anterior.
+
 ## ItemCharacterBridge
 
 Target de un modificador: `tipo.id` (`resource.health` → valor **actual**, no el máximo; `attribute.strength` → atributo **base**; `skill.exploration.lockpick` → valor de skill, el id puede contener puntos). Operaciones: `add`, `mul`, `override`.

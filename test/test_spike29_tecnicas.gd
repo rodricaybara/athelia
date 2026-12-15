@@ -1,5 +1,8 @@
 extends Node
 
+## Héroe de pruebas: player_new ya no trae valores (Spike 30b).
+const ReferenceHero = preload("res://test/tools/reference_hero.gd")
+
 ## Spike 29 — técnicas nuevas. Una sección por «Acepta» de cada fase.
 ## Ejecutar: godot --headless --path . res://test/test_spike29_tecnicas.tscn
 ##
@@ -39,7 +42,7 @@ func _ready() -> void:
 	Resources.register_entity(PLAYER)
 	Equipment.register_entity(PLAYER)
 	Inventory.register_entity(PLAYER)
-	SkillMaterializer.register_kit(PLAYER, Characters.get_definition("player_new").skills)
+	ReferenceHero.apply_skills(PLAYER)
 
 	_test_29a_data()
 	_test_29a_ranged_attack_removed()
@@ -238,14 +241,11 @@ func _test_29a_crippling_shot_weakens_two_attacks() -> void:
 
 
 func _test_29a_test_hero_gets_bow() -> void:
-	print("\n-- 29a: la aventura de pruebas deja un arco corto en la mochila --")
-	var hero: String = PLAYER
-	Equipment.unequip_slot(hero, "weapon")
-	while Inventory.has_item(hero, "shortbow"):
-		Inventory.remove_item(hero, "shortbow", 1)
-	AdventureStarter.apply("telmori")
-	_assert(Inventory.has_item(hero, "shortbow"), "Arco corto en la mochila")
-	_assert(Equipment.get_equipped_item(hero, "weapon") == "iron_sword", "Sigue empuñando la espada")
+	print("\n-- 30b: la aventura ya no da equipo al protagonista --")
+	var data: Dictionary = AdventureStarter.read_adventure("telmori")
+	_assert(not (data.get("starting_gear", {}) as Dictionary).has(PLAYER)
+		and not (data.get("starting_items", {}) as Dictionary).has(PLAYER), "Sin equipo ni objetos para el jugador")
+	_assert(not (data.get("starting_gear", {}).get("companion_mira", []) as Array).is_empty(), "Mira conserva su equipo")
 
 
 # ============================================

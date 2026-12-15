@@ -7,11 +7,11 @@ extends RefCounted
 ## Almacena qué skill o ítem está asignado a cada slot de combate.
 ## Es estado PERSISTENTE — vive en CharacterState y se serializa en SaveData.
 ##
-## Slots de skill:   attack_1/2/3, dodge, defense, escape
+## Slots de skill:   attack_1/2/3/4, dodge, defense, escape
 ## Slots de consumible: consumable_1, consumable_2
 ##
 ## Restricciones por slot (se validan en LoadoutViewModel, no aquí):
-##   attack_1/2/3  → SkillDefinition con tag "attack"
+##   attack_1..4   → SkillDefinition con tag "attack"
 ##   dodge         → SkillDefinition con tag "dodge"
 ##   defense       → SkillDefinition con tag "defensive"
 ##   escape        → SkillDefinition con tag "escape"
@@ -28,6 +28,7 @@ const SKILL_SLOTS: Array[String] = [
 	"attack_1",
 	"attack_2",
 	"attack_3",
+	"attack_4",
 	"dodge",
 	"defense",
 	"escape"
@@ -46,6 +47,7 @@ const SLOT_REQUIRED_TAG: Dictionary = {
 	"attack_1":  "attack",
 	"attack_2":  "attack",
 	"attack_3":  "attack",
+	"attack_4":  "attack",
 	"dodge":     "dodge",
 	"defense":   "defensive",
 	"escape":    "escape"

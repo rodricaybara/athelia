@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://b1aa4t2pb83xl" path="res://core/items/item_definition.gd" id="1_item"]
+[ext_resource type="Script" uid="uid://brpajd07w4urf" path="res://core/items/modifier_definition.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_mod"]
+script = ExtResource("2_mod")
+target = "attribute.armor_rating"
+value = 3.0
+condition = "equipped"
+
+[resource]
+script = ExtResource("1_item")
+id = "cuirbouilli_armor"
+name_key = "ITEM_CUIRBOUILLI_ARMOR_NAME"
+description_key = "ITEM_CUIRBOUILLI_ARMOR_DESC"
+weight = 10.0
+base_value = 225
+item_type = "EQUIPMENT"
+stackable = false
+usable = true
+use_action = "toggle_equip"
+tags = Array[String](["body", "armor", "equipment"])
+modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_mod")])

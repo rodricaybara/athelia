@@ -37,6 +37,7 @@ const SLOT_KEYBIND_LABEL: Dictionary = {
 	"attack_1":    "1",
 	"attack_2":    "2",
 	"attack_3":    "3",
+	"attack_4":    "4",
 	"dodge":       "Q",
 	"defense":     "E",
 	"escape":      "R",

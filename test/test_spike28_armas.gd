@@ -1,5 +1,8 @@
 extends Node
 
+## Héroe de pruebas: player_new ya no trae valores (Spike 30b).
+const ReferenceHero = preload("res://test/tools/reference_hero.gd")
+
 ## Spike 28 — habilidades de arma. Una sección por «Acepta» de cada fase.
 ## Ejecutar: godot --headless --path . res://test/test_spike28_armas.tscn
 ##
@@ -29,7 +32,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Characters.register_entity(PLAYER, "player_new")
 	Resources.register_entity(PLAYER)
-	Skills.register_entity_skills(PLAYER, Characters.get_character_definition(PLAYER).skills)
+	ReferenceHero.apply_values(PLAYER)
+	Skills.register_entity_skills(PLAYER, ReferenceHero.skills())
 	SkillMaterializer.materialize(PLAYER)
 	EventBus.skill_improvement_attempted.connect(_on_attempt)
 
@@ -159,7 +163,7 @@ func _test_28b_weapon_skills() -> void:
 		_assert(CombatIcons.for_skill(skill_id) != generic_icon, "%s: tiene icono propio" % skill_id)
 	_assert(Characters.get_skill_value(PLAYER, ONE_HANDED) == 80
 		and Characters.get_skill_value(PLAYER, TWO_HANDED) == 60
-		and Characters.get_skill_value(PLAYER, PROJECTILE) == 80, "player_new: 80 / 60 / 80")
+		and Characters.get_skill_value(PLAYER, PROJECTILE) == 80, "héroe de referencia: 80 / 60 / 80")
 	var mira: CharacterDefinition = Characters.get_definition("companion_mira")
 	_assert(mira.starting_skill_values.get(ONE_HANDED) == mira.starting_skill_values.get(SKILL),
 		"Mira: 1 mano igual a su Ataque ligero")
@@ -412,8 +416,9 @@ func _test_28d_kit() -> void:
 		var id: String = case[0]
 		Characters.register_entity(id, "player_new")
 		Resources.register_entity(id)
+		ReferenceHero.apply_values(id)
 		Characters.set_skill_value(id, TWO_HANDED, case[1])
-		SkillMaterializer.register_kit(id, Characters.get_definition("player_new").skills)
+		SkillMaterializer.register_kit(id, ReferenceHero.skills())
 		var learned: bool = case[1] >= 30
 		var state: CharacterState = Characters.get_character_state(id)
 		_assert(Skills.has_skill(id, HEAVY) == learned and Skills.has_skill(id, POWER) == learned
@@ -575,7 +580,7 @@ func _test_28e_save_and_load() -> void:
 	EntityLifecycle.unregister_everywhere(PLAYER)
 	Characters.register_entity(PLAYER, "player_new")
 	Resources.register_entity(PLAYER)
-	SkillMaterializer.register_kit(PLAYER, Characters.get_definition("player_new").skills)
+	ReferenceHero.apply_skills(PLAYER)
 	Equipment.register_entity(PLAYER)
 	Inventory.register_entity(PLAYER)
 	Characters.set_skill_value(PLAYER, ONE_HANDED, 63)

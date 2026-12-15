@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://rxuttcubmjas"]
+
+[ext_resource type="Script" uid="uid://muvvv6wuxaxt" path="res://test/test_spike30_creacion.gd" id="1"]
+
+[node name="TestSpike30Creacion" type="Node" unique_id=1643587581]
+script = ExtResource("1")

@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"active": "warrior",
+	"selections": {
+		"warrior": {"culture_id": "barbarian", "origin_id": "community_war", "childhood_id": "child_elders", "apprenticeship_id": "brawls", "initiation_id": "init_shield", "profession_id": "warrior", "choices": {"melee": "one_handed", "ranged": "projectile"}, "techniques": ["skill.attack.feint", "skill.attack.bleeding_strike", "skill.attack.precise_thrust"]},
+		"noble": {"culture_id": "barbarian", "origin_id": "power_rule", "childhood_id": "child_elders", "apprenticeship_id": "errands", "initiation_id": "init_shield", "profession_id": "noble", "choices": {"melee": "one_handed", "ranged": "projectile"}, "techniques": ["skill.attack.feint", "skill.attack.precise_thrust"]},
+		"hunter": {"culture_id": "barbarian", "origin_id": "subsistence", "childhood_id": "child_tracks", "apprenticeship_id": "traps", "initiation_id": "init_hunt", "profession_id": "hunter", "choices": {"ranged": "projectile"}, "techniques": ["skill.attack.aimed_shot", "skill.attack.crippling_shot"]},
+		"herder": {"culture_id": "barbarian", "origin_id": "subsistence", "childhood_id": "child_tracks", "apprenticeship_id": "night_herd", "initiation_id": "init_shield", "profession_id": "herder", "choices": {"ranged": "throw"}, "techniques": ["skill.attack.throw_rock"]},
+		"farmer": {"culture_id": "barbarian", "origin_id": "subsistence", "childhood_id": "child_climbing", "apprenticeship_id": "gathering", "initiation_id": "init_split", "profession_id": "farmer", "choices": {"melee": "two_handed"}, "techniques": ["skill.attack.heavy"]},
+		"fisher": {"culture_id": "barbarian", "origin_id": "crafts_trade", "childhood_id": "child_climbing", "apprenticeship_id": "river_boats", "initiation_id": "init_shield", "profession_id": "fisher", "choices": {}, "techniques": ["skill.attack.precise_thrust"]},
+		"artist": {"culture_id": "barbarian", "origin_id": "religion_lore", "childhood_id": "child_elders", "apprenticeship_id": "rite_songs", "initiation_id": "init_shield", "profession_id": "artist", "choices": {}, "techniques": ["skill.attack.feint"]},
+		"maker": {"culture_id": "barbarian", "origin_id": "crafts_trade", "childhood_id": "child_elders", "apprenticeship_id": "forge_fire", "initiation_id": "init_split", "profession_id": "maker", "choices": {}, "techniques": ["skill.attack.stunning_blow"]}
+	}
+}

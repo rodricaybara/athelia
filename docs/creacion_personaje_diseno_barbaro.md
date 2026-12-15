@@ -1,6 +1,6 @@
 # Creación de personaje — diseño de la cultura bárbara
 
-**Estado:** diseño de la primera versión acordado, con las decisiones posteriores a la Fase 0 (2026-12-13). Implementados los Spikes 28 (habilidades de arma) y 29 (técnicas nuevas); la creación por profesiones, pendiente.
+**Estado:** diseño de la primera versión acordado, con las decisiones posteriores a la Fase 0 (2026-12-13). Implementados los Spikes 28 (habilidades de arma), 29 (técnicas nuevas) y 30 (creación por profesiones: datos, pantallas, equipo y banco; informe `docs/spike_30.md`). Spike cerrado el 2026-12-15; el equilibrio de la aventura para las profesiones queda fuera, con las cifras de §30d como referencia.
 **Base:** sistema de profesiones de RuneQuest Avanzado (RQA).
 **Relacionados:** `profesiones_multiplicadores.md`, `profesiones_fase0_informe.md`, `spike_28_prompt.md`.
 
@@ -217,7 +217,7 @@ Armadura, provisional hasta ver las tablas: cuero duro 1, cuirbouilli 2.
 
 1. **Spike 28 — Habilidades de arma:** las tres habilidades, objetos, dominio, progresión y ventana.
 2. **Spike 29 — Técnicas nuevas:** antes que la creación, porque las tres de Proyectil son nuevas.
-3. **Spike 30 — Creación por profesiones:** datos, pantallas, equipo y medida del equilibrio.
+3. **Spike 30 — Creación por profesiones** (hecho): datos, pantallas, equipo y medida del equilibrio. Flujo real: Atributos → Nombre → Origen → Niñez → Aprendizaje (según el origen) → Iniciación → Profesión y armas → Técnicas → Resumen. La niñez es común a todos los orígenes. Volver atrás conserva lo válido y avisa de lo elegido antes. La pregunta abierta de guardar origen y profesión se resolvió con claves opcionales del guardado (`culture_id`, `origin_id`, `profession_id`). Medida: solo Guerrero y Noble pasan la cadena inicial de la aventura (44 % y 60 %).
 4. **Después:** unificar Esquivar y Esquiva en un spike propio. Hasta entonces, la descripción de Esquivar avisa de que no actúa en combate.
 
 ## 8. Pendiente

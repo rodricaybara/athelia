@@ -16,6 +16,7 @@ extends Node
 ##   - AdventureStarter.read_adventure() de una aventura inexistente (1 error)
 ## Las pruebas de confirmación usan los autoloads reales (player_new, telmori) y limpian después.
 
+const CreationDriver = preload("res://test/tools/creation_driver.gd")
 const PROBE: String = "ia26a_probe"
 const TMP_CONFIG: String = "user://ia26a_ui_config.json"
 
@@ -173,27 +174,27 @@ func _test_continuar_incompleto_falla() -> void:
 
 
 func _test_nombre_vacio_falla() -> void:
-	print("-- request_continue_to_summary() con nombre vacío --")
+	print("-- request_continue_to_choices() con nombre vacío --")
 	var vm := _new_vm()
 	_fill_all_attributes(vm)
 	vm.request_continue_to_naming()
 	vm.set_character_name("   ")
 	var reasons: Array[String] = []
 	vm.changed.connect(func(reason): reasons.append(reason))
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
 	_assert("error_empty_name" in reasons, "Emite error_empty_name con nombre en blanco")
 	_assert(vm.state == CharacterCreationViewModel.CreationState.NAMING, "Estado se mantiene en NAMING")
 	vm.queue_free()
 
 
 func _test_nombre_valido_pasa_a_summary() -> void:
-	print("-- request_continue_to_summary() con nombre válido --")
+	print("-- request_continue_to_choices() con nombre válido --")
 	var vm := _new_vm()
 	_fill_all_attributes(vm)
 	vm.request_continue_to_naming()
 	vm.set_character_name("Aldric")
-	vm.request_continue_to_summary()
-	_assert(vm.state == CharacterCreationViewModel.CreationState.SUMMARY, "Estado pasa a SUMMARY")
+	vm.request_continue_to_choices()
+	_assert(vm.state == CharacterCreationViewModel.CreationState.CHOOSING, "Estado pasa a CHOOSING")
 	_assert(vm.character_name == "Aldric", "character_name guardado correctamente")
 	vm.queue_free()
 
@@ -211,19 +212,19 @@ func _test_nombre_formato() -> void:
 	var reasons: Array[String] = []
 	vm.changed.connect(func(reason): reasons.append(reason))
 	vm.set_character_name("  i       i  ")
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
 	_assert("error_invalid_name" in reasons and vm.state == CharacterCreationViewModel.CreationState.NAMING, "«i       i» → error_invalid_name y sigue en NAMING")
 	reasons.clear()
 	vm.set_character_name("Ana-2")
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
 	_assert("error_invalid_name" in reasons, "«Ana-2» → error_invalid_name")
 	reasons.clear()
 	vm.set_character_name("a".repeat(21))
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
 	_assert("error_name_too_long" in reasons and not "error_invalid_name" in reasons, "21 letras → error_name_too_long (no el de formato)")
 	vm.set_character_name("  María José  ")
-	vm.request_continue_to_summary()
-	_assert(vm.state == CharacterCreationViewModel.CreationState.SUMMARY and vm.character_name == "María José", "«  María José  » pasa y se guarda recortado")
+	vm.request_continue_to_choices()
+	_assert(vm.state == CharacterCreationViewModel.CreationState.CHOOSING and vm.character_name == "María José", "«  María José  » pasa y se guarda recortado")
 	vm.queue_free()
 
 
@@ -301,11 +302,11 @@ func _test_back_to_assigning() -> void:
 	vm.request_continue_to_naming()
 	_assert(vm.state == CharacterCreationViewModel.CreationState.NAMING, "se puede volver a continuar a nombre")
 
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
 	reasons.clear()
 	vm.request_back_to_assigning()
-	_assert(vm.state == CharacterCreationViewModel.CreationState.SUMMARY and reasons.is_empty(),
-		"desde SUMMARY no hace nada (D10: solo vuelve a nombre)")
+	_assert(vm.state == CharacterCreationViewModel.CreationState.CHOOSING and reasons.is_empty(),
+		"desde las elecciones no hace nada (solo se vuelve a la asignación desde el nombre)")
 	vm.queue_free()
 
 
@@ -371,7 +372,7 @@ func _test_adventure_read() -> void:
 	_assert(not data.is_empty() and int(data.get("schema_version", 0)) == AdventureStarter.SUPPORTED_SCHEMA, "lee la aventura por defecto")
 	var gear: Dictionary = data.get("starting_gear", {})
 	var player_gear: Array = gear.get("player", [])
-	_assert(player_gear.size() == 5, "starting_gear.player tiene 5 piezas")
+	_assert(player_gear.is_empty(), "Spike 30b: la aventura no da equipo al protagonista")
 	var companions: Array = data.get("companions", [])
 	_assert("companion_mira" in companions, "companions incluye companion_mira")
 	print("   (error provocado: 1)")
@@ -506,37 +507,37 @@ func _test_summary_data() -> void:
 	_fill_all_attributes(vm)
 	vm.request_continue_to_naming()
 	vm.set_character_name("Aldric")
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
+	CreationDriver.complete(vm)
 	var data: Dictionary = vm.get_summary_data()
-	var definition: CharacterDefinition = Characters.get_definition(CharacterCreationViewModel.PLAYER_DEFINITION_ID)
+	var selection: Dictionary = vm.get_selection()
+	var plan: Dictionary = CharacterBuilder.preview(vm.assigned_attributes, selection)
 	_assert(data["name"] == "Aldric", "name")
 	_assert(data["attributes"].size() == 6 and data["attributes"] == vm.assigned_attributes, "attributes (6)")
 	_assert(_ids_of(data["derived"]) == _ids_of(vm.get_derived_preview()), "derived igual que get_derived_preview()")
-	_assert(data["skill_ids"] == definition.skills and data["skill_ids"].size() == 13, "skill_ids = kit de la definición (13)")
-	var adventure: Dictionary = AdventureStarter.read_adventure(CharacterCreationViewModel.DEFAULT_ADVENTURE_ID)
-	var gear: Dictionary = adventure["starting_gear"]
-	_assert(data["gear_item_ids"] == gear["player"] and data["gear_item_ids"].size() == 5, "gear_item_ids = starting_gear.player (5)")
-	_assert(is_equal_approx(data["gold"], CharacterCreationViewModel.STARTING_GOLD) and is_equal_approx(data["gold"], 50.0), "gold = 50")
+	var expected_skills: Array = CharacterBuilder.BASIC_SKILLS.duplicate()
+	expected_skills.append_array(selection["techniques"])
+	_assert(data["skill_ids"] == expected_skills, "skill_ids = acciones básicas y técnicas elegidas")
+	_assert(data["gear_item_ids"] == plan["outfit"]["items"] and not data["gear_item_ids"].is_empty(), "gear_item_ids = objetos de la profesión")
+	_assert(is_equal_approx(data["gold"], float(plan["outfit"]["wealth"])), "gold = riqueza de la profesión")
 
 	# NUEVO 26c — claves de nombre para el resumen (la View hace tr(); aquí solo se comprueban las claves)
-	var skill_keys_ok: bool = data["skill_name_keys"].size() == 13
+	var skill_keys_ok: bool = data["skill_name_keys"].size() == data["skill_ids"].size()
 	for skill_id: String in data["skill_ids"]:
 		var skill_key: String = str(data["skill_name_keys"].get(skill_id, ""))
 		if skill_key == "" or Skills.get_skill_definition(skill_id).name_key != skill_key:
 			skill_keys_ok = false
-	_assert(skill_keys_ok, "skill_name_keys: 13 claves = SkillDefinition.name_key de cada skill del kit")
-	var gear_keys_ok: bool = data["gear_name_keys"].size() == 5
+	_assert(skill_keys_ok, "skill_name_keys = SkillDefinition.name_key de cada habilidad")
+	var gear_keys_ok: bool = data["gear_name_keys"].size() == data["gear_item_ids"].size()
 	for item_id: String in data["gear_item_ids"]:
 		var item_key: String = str(data["gear_name_keys"].get(item_id, ""))
 		if item_key == "" or Items.get_item(item_id).name_key != item_key:
 			gear_keys_ok = false
-	_assert(gear_keys_ok, "gear_name_keys: 5 claves = ItemDefinition.name_key de cada pieza del equipo inicial")
-	_assert(data["gear_name_keys"].get("iron_helmet", "") == "ITEM_IRON_HELMET_NAME" and data["gear_name_keys"].get("iron_sword", "") == "ITEM_IRON_SWORD_NAME", "gear_name_keys: yelmo y espada de hierro con sus claves reales")
+	_assert(gear_keys_ok, "gear_name_keys = ItemDefinition.name_key de cada objeto")
 
-	var skill_count: int = definition.skills.size()
 	data["skill_ids"].append("skill.ia26a.fake")
 	data["attributes"]["strength"] = 99
-	_assert(definition.skills.size() == skill_count, "modificar skill_ids devuelto no toca la definición compartida")
+	_assert(CharacterBuilder.BASIC_SKILLS.size() == 2, "modificar skill_ids devuelto no toca las acciones básicas")
 	_assert(vm.assigned_attributes["strength"] != 99, "attributes devuelto es una copia")
 	vm.queue_free()
 
@@ -558,7 +559,10 @@ func _test_confirmar_personaje() -> void:
 	_fill_all_attributes(vm)
 	vm.request_continue_to_naming()
 	vm.set_character_name("TestHero")
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
+	CreationDriver.complete(vm)
+	var selection: Dictionary = vm.get_selection()
+	var plan: Dictionary = CharacterBuilder.preview(vm.assigned_attributes, selection)
 	vm.request_confirm_character()
 	await get_tree().create_timer(0.2).timeout
 
@@ -569,37 +573,24 @@ func _test_confirmar_personaje() -> void:
 	var stamina: float = Resources.get_resource_amount("player", "stamina")
 	var stamina_max: float = Resources.get_resource_state("player", "stamina").max_effective
 	_assert(is_equal_approx(stamina, stamina_max), "stamina curada a su máximo")
-	_assert(is_equal_approx(Resources.get_resource_amount("player", "gold"), 50.0), "Oro inicial = 50")
+	_assert(is_equal_approx(Resources.get_resource_amount("player", "gold"), float(plan["outfit"]["wealth"])), "Oro inicial = riqueza de la profesión")
 
-	var definition: CharacterDefinition = Characters.get_definition(CharacterCreationViewModel.PLAYER_DEFINITION_ID)
-	var kit_ok := true
-	for skill_id in definition.skills:
-		if not Skills.has_skill("player", skill_id):
-			kit_ok = false
-	_assert(definition.skills.size() == 13 and kit_ok, "Las 13 skills del kit de la definición están registradas")
-	# Spike 27b: fuera del kit solo puede haber las habilidades generales materializadas
-	# (las del JSON de áreas con materialize=true), y deben estar todas.
-	var generals: Array[String] = SkillMaterializer.get_general_skill_ids()
-	var extra: int = 0
-	var generals_ok := true
-	for skill_id in Skills.list_skills():
-		if not skill_id in definition.skills and Skills.has_skill("player", skill_id):
-			extra += 1
-			if not skill_id in generals:
-				generals_ok = false
-	for skill_id in generals:
-		if not skill_id in definition.skills and not Skills.has_skill("player", skill_id):
-			generals_ok = false
-	_assert(generals_ok, "Fuera del kit solo están registradas las generales del JSON de áreas (y todas)")
-	_assert(extra == generals.size() - _count_in(generals, definition.skills), "Nº de skills fuera del kit = generales no incluidas en el kit")
+	var known: Array = []
+	known.append_array(CharacterBuilder.BASIC_SKILLS)
+	known.append_array(selection["techniques"])
+	known.append_array(SkillMaterializer.get_general_skill_ids())
+	var only_known := true
+	for skill_id: String in Skills.list_skills():
+		if Skills.has_skill("player", skill_id) != (skill_id in known):
+			only_known = false
+			print("    sobra o falta: %s" % skill_id)
+	_assert(only_known, "Solo conoce las acciones básicas, las técnicas elegidas y las generales")
 
-	var adventure: Dictionary = AdventureStarter.read_adventure(CharacterCreationViewModel.DEFAULT_ADVENTURE_ID)
-	var gear: Dictionary = adventure["starting_gear"]
 	var gear_ok := true
-	for item_id in gear["player"]:
-		if not Inventory.has_item("player", item_id):
+	for item_id in plan["outfit"]["items"]:
+		if Inventory.get_item_quantity("player", item_id) != 1:
 			gear_ok = false
-	_assert(gear_ok, "El equipo inicial de la aventura está en el inventario (apply() sin cambios)")
+	_assert(gear_ok, "Cada objeto de la profesión está una vez en el inventario")
 
 	# Limpieza
 	vm.queue_free()
@@ -626,5 +617,6 @@ func _test_derived_groups() -> void:
 	_assert(flat == _ids_of(vm.get_derived_preview()), "los grupos contienen exactamente los derivados visibles, sin duplicados")
 	vm.request_continue_to_naming()
 	vm.set_character_name("Aldric")
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
+	CreationDriver.complete(vm)
 	_assert(vm.get_summary_data()["derived_groups"].size() == 2, "get_summary_data() incluye derived_groups")

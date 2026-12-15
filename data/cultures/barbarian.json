@@ -1,0 +1,211 @@
+{
+	"schema_version": 1,
+	"id": "barbarian",
+	"name_key": "CC_CULTURE_BARBARIAN",
+	"profession_step": 6,
+	"initiation_weapon_floor": 30,
+	"weapon_items": {"skill.weapon.one_handed": "iron_sword", "skill.weapon.two_handed": "great_axe", "skill.weapon.projectile": "shortbow"},
+	"stages": [
+		{"id": "childhood", "name_key": "CC_STAGE_CHILDHOOD", "primary_bonus": 10, "secondary_bonus": 5},
+		{"id": "apprenticeship", "name_key": "CC_STAGE_APPRENTICESHIP", "primary_bonus": 10, "secondary_bonus": 5, "by_origin": true},
+		{"id": "initiation", "name_key": "CC_STAGE_INITIATION", "primary_bonus": 20, "secondary_bonus": 5, "weapon": true}
+	],
+	"origins": [
+		{"id": "subsistence", "name_key": "CC_ORIGIN_SUBSISTENCE", "desc_key": "CC_ORIGIN_SUBSISTENCE_DESC"},
+		{"id": "crafts_trade", "name_key": "CC_ORIGIN_CRAFTS_TRADE", "desc_key": "CC_ORIGIN_CRAFTS_TRADE_DESC"},
+		{"id": "community_war", "name_key": "CC_ORIGIN_COMMUNITY_WAR", "desc_key": "CC_ORIGIN_COMMUNITY_WAR_DESC"},
+		{"id": "religion_lore", "name_key": "CC_ORIGIN_RELIGION_LORE", "desc_key": "CC_ORIGIN_RELIGION_LORE_DESC"},
+		{"id": "power_rule", "name_key": "CC_ORIGIN_POWER_RULE", "desc_key": "CC_ORIGIN_POWER_RULE_DESC"}
+	],
+	"experiences": [
+		{"id": "child_tracks", "stage": "childhood", "name_key": "CC_EXP_CHILD_TRACKS", "skills": ["skill.exploration.track", "skill.exploration.search"]},
+		{"id": "child_climbing", "stage": "childhood", "name_key": "CC_EXP_CHILD_CLIMBING", "skills": ["skill.general.climb", "skill.general.hide"]},
+		{"id": "child_elders", "stage": "childhood", "name_key": "CC_EXP_CHILD_ELDERS", "skills": ["skill.general.listen", "skill.general.native_language"]},
+		{"id": "night_herd", "stage": "apprenticeship", "origin": "subsistence", "name_key": "CC_EXP_NIGHT_HERD", "skills": ["skill.exploration.perception", "skill.general.animal_lore"]},
+		{"id": "gathering", "stage": "apprenticeship", "origin": "subsistence", "name_key": "CC_EXP_GATHERING", "skills": ["skill.general.plant_lore", "skill.exploration.search"]},
+		{"id": "traps", "stage": "apprenticeship", "origin": "subsistence", "name_key": "CC_EXP_TRAPS", "skills": ["skill.exploration.track", "skill.exploration.stealth"]},
+		{"id": "forge_fire", "stage": "apprenticeship", "origin": "crafts_trade", "name_key": "CC_EXP_FORGE_FIRE", "skills": ["skill.general.crafting", "skill.general.invent"]},
+		{"id": "market", "stage": "apprenticeship", "origin": "crafts_trade", "name_key": "CC_EXP_MARKET", "skills": ["skill.general.appraise", "skill.general.fluent_speech"]},
+		{"id": "river_boats", "stage": "apprenticeship", "origin": "crafts_trade", "name_key": "CC_EXP_RIVER_BOATS", "skills": ["skill.general.row", "skill.general.swim"]},
+		{"id": "war_horses", "stage": "apprenticeship", "origin": "community_war", "name_key": "CC_EXP_WAR_HORSES", "skills": ["skill.general.ride", "skill.general.animal_lore"]},
+		{"id": "brawls", "stage": "apprenticeship", "origin": "community_war", "name_key": "CC_EXP_BRAWLS", "skills": ["skill.general.dodge", "skill.general.jump"]},
+		{"id": "wounded", "stage": "apprenticeship", "origin": "community_war", "name_key": "CC_EXP_WOUNDED", "skills": ["skill.general.first_aid", "skill.general.human_lore"]},
+		{"id": "rite_songs", "stage": "apprenticeship", "origin": "religion_lore", "name_key": "CC_EXP_RITE_SONGS", "skills": ["skill.general.sing", "skill.general.world_lore"]},
+		{"id": "shaman_herbs", "stage": "apprenticeship", "origin": "religion_lore", "name_key": "CC_EXP_SHAMAN_HERBS", "skills": ["skill.general.plant_lore", "skill.general.first_aid"]},
+		{"id": "stars", "stage": "apprenticeship", "origin": "religion_lore", "name_key": "CC_EXP_STARS", "skills": ["skill.general.world_lore", "skill.exploration.perception"]},
+		{"id": "judgements", "stage": "apprenticeship", "origin": "power_rule", "name_key": "CC_EXP_JUDGEMENTS", "skills": ["skill.general.oratory", "skill.general.human_lore"]},
+		{"id": "tallies", "stage": "apprenticeship", "origin": "power_rule", "name_key": "CC_EXP_TALLIES", "skills": ["skill.general.appraise", "skill.general.world_lore"]},
+		{"id": "errands", "stage": "apprenticeship", "origin": "power_rule", "name_key": "CC_EXP_ERRANDS", "skills": ["skill.general.ride", "skill.general.fluent_speech"]},
+		{"id": "init_shield", "stage": "initiation", "name_key": "CC_EXP_INIT_SHIELD", "skills": ["skill.weapon.one_handed", "skill.general.dodge"]},
+		{"id": "init_split", "stage": "initiation", "name_key": "CC_EXP_INIT_SPLIT", "skills": ["skill.weapon.two_handed", "skill.general.jump"]},
+		{"id": "init_hunt", "stage": "initiation", "name_key": "CC_EXP_INIT_HUNT", "skills": ["skill.weapon.projectile", "skill.exploration.stealth"]}
+	],
+	"professions": [
+		{
+			"id": "warrior",
+			"name_key": "CC_PROF_WARRIOR",
+			"wealth": 200,
+			"equipment": ["wooden_shield", "iron_helmet", "hard_leather_armor"],
+			"multipliers": {
+				"skill.general.throw": 2,
+				"skill.general.ride": 2,
+				"skill.general.world_lore": 2,
+				"skill.general.first_aid": 2,
+				"skill.general.conceal": 2,
+				"skill.exploration.search": 1,
+				"skill.general.listen": 3,
+				"skill.exploration.perception": 3,
+				"skill.exploration.stealth": 1,
+				"skill.general.hide": 1
+			},
+			"weapon_choices": [{"id": "melee", "name_key": "CC_CHOICE_MELEE", "options": [{"id": "one_handed", "skill": "skill.weapon.one_handed", "multiplier": 4}, {"id": "two_handed", "skill": "skill.weapon.two_handed", "multiplier": 4}]}, {"id": "ranged", "name_key": "CC_CHOICE_RANGED", "options": [{"id": "projectile", "skill": "skill.weapon.projectile", "multiplier": 2}, {"id": "throw", "skill": "skill.general.throw", "multiplier": 2, "item": "javelin"}]}],
+			"techniques": {"count": 3, "all_dominated": true}
+		},
+		{
+			"id": "noble",
+			"name_key": "CC_PROF_NOBLE",
+			"wealth": 500,
+			"equipment": ["wooden_shield", "iron_helmet", "cuirbouilli_armor"],
+			"multipliers": {
+				"skill.general.throw": 1,
+				"skill.general.ride": 4,
+				"skill.general.fluent_speech": 2,
+				"skill.general.oratory": 3,
+				"skill.general.native_language": 1,
+				"skill.general.world_lore": 2,
+				"skill.general.human_lore": 2,
+				"skill.general.first_aid": 1,
+				"skill.general.appraise": 2,
+				"skill.exploration.search": 1
+			},
+			"weapon_choices": [{"id": "melee", "name_key": "CC_CHOICE_MELEE", "options": [{"id": "one_handed", "skill": "skill.weapon.one_handed", "multiplier": 4}, {"id": "two_handed", "skill": "skill.weapon.two_handed", "multiplier": 4}]}, {"id": "ranged", "name_key": "CC_CHOICE_RANGED", "options": [{"id": "projectile", "skill": "skill.weapon.projectile", "multiplier": 2}, {"id": "throw", "skill": "skill.general.throw", "multiplier": 2, "item": "javelin"}]}],
+			"techniques": {"count": 2, "options": ["skill.attack.feint", "skill.attack.precise_thrust", "skill.attack.heavy", "skill.attack.power_strike", "skill.attack.aimed_shot", "skill.attack.throw_rock"]}
+		},
+		{
+			"id": "hunter",
+			"name_key": "CC_PROF_HUNTER",
+			"wealth": 120,
+			"equipment": ["hand_axe", "knife", "snares"],
+			"multipliers": {
+				"skill.general.throw": 2,
+				"skill.general.jump": 1,
+				"skill.general.climb": 1,
+				"skill.general.animal_lore": 2,
+				"skill.general.world_lore": 1,
+				"skill.general.first_aid": 1,
+				"skill.general.invent": 2,
+				"skill.general.conceal": 1,
+				"skill.exploration.search": 2,
+				"skill.exploration.perception": 2,
+				"skill.exploration.track": 3,
+				"skill.exploration.stealth": 3,
+				"skill.general.hide": 2,
+				"skill.weapon.one_handed": 2
+			},
+			"weapon_choices": [{"id": "ranged", "name_key": "CC_CHOICE_RANGED", "options": [{"id": "projectile", "skill": "skill.weapon.projectile", "multiplier": 4}, {"id": "throw", "skill": "skill.general.throw", "multiplier": 4, "item": "javelin"}]}],
+			"techniques": {"count": 2, "options": ["skill.attack.aimed_shot", "skill.attack.rapid_shot", "skill.attack.crippling_shot", "skill.attack.bleeding_strike", "skill.attack.throw_rock"]}
+		},
+		{
+			"id": "herder",
+			"name_key": "CC_PROF_HERDER",
+			"wealth": 120,
+			"equipment": ["quarterstaff", "hand_axe", "knife"],
+			"profession_weapon": "quarterstaff",
+			"multipliers": {
+				"skill.general.throw": 2,
+				"skill.general.jump": 1,
+				"skill.general.climb": 2,
+				"skill.general.animal_lore": 5,
+				"skill.general.world_lore": 3,
+				"skill.general.plant_lore": 3,
+				"skill.exploration.search": 1,
+				"skill.general.listen": 2,
+				"skill.exploration.perception": 4,
+				"skill.weapon.one_handed": 2
+			},
+			"weapon_choices": [{"id": "ranged", "name_key": "CC_CHOICE_RANGED", "options": [{"id": "projectile", "skill": "skill.weapon.projectile", "multiplier": 3}, {"id": "throw", "skill": "skill.general.throw", "multiplier": 3, "item": "javelin"}]}],
+			"techniques": {"count": 1, "options": ["skill.attack.throw_rock", "skill.attack.aimed_shot", "skill.attack.reckless_strike"]}
+		},
+		{
+			"id": "farmer",
+			"name_key": "CC_PROF_FARMER",
+			"wealth": 120,
+			"equipment": ["hard_leather_armor", "sickle", "hand_axe", "knife"],
+			"multipliers": {
+				"skill.general.throw": 2,
+				"skill.general.animal_lore": 3,
+				"skill.general.world_lore": 3,
+				"skill.general.plant_lore": 5,
+				"skill.general.crafting": 2,
+				"skill.general.first_aid": 3,
+				"skill.general.invent": 2,
+				"skill.exploration.search": 2,
+				"skill.exploration.perception": 3
+			},
+			"weapon_choices": [{"id": "melee", "name_key": "CC_CHOICE_MELEE", "options": [{"id": "one_handed", "skill": "skill.weapon.one_handed", "multiplier": 2}, {"id": "two_handed", "skill": "skill.weapon.two_handed", "multiplier": 2}]}],
+			"techniques": {"count": 1, "options": ["skill.attack.bleeding_strike", "skill.attack.heavy", "skill.attack.sweep"]}
+		},
+		{
+			"id": "fisher",
+			"name_key": "CC_PROF_FISHER",
+			"wealth": 120,
+			"equipment": ["harpoon", "knife"],
+			"profession_weapon": "harpoon",
+			"multipliers": {
+				"skill.general.throw": 2,
+				"skill.general.swim": 4,
+				"skill.general.row": 5,
+				"skill.general.climb": 2,
+				"skill.general.sing": 1,
+				"skill.general.animal_lore": 3,
+				"skill.general.world_lore": 3,
+				"skill.general.plant_lore": 1,
+				"skill.general.first_aid": 1,
+				"skill.general.invent": 1,
+				"skill.exploration.perception": 3,
+				"skill.weapon.one_handed": 2
+			},
+			"techniques": {"count": 1, "options": ["skill.attack.precise_thrust", "skill.attack.throw_rock", "skill.attack.bleeding_strike"]}
+		},
+		{
+			"id": "artist",
+			"name_key": "CC_PROF_ARTIST",
+			"wealth": 30,
+			"equipment": ["musical_instrument", "knife", "hatchet"],
+			"multipliers": {
+				"skill.general.throw": 2,
+				"skill.general.sing": 3,
+				"skill.general.fluent_speech": 3,
+				"skill.general.oratory": 3,
+				"skill.general.native_language": 1,
+				"skill.general.human_lore": 3,
+				"skill.general.first_aid": 2,
+				"skill.general.invent": 1,
+				"skill.general.conceal": 2,
+				"skill.general.sleight_of_hand": 3,
+				"skill.weapon.one_handed": 1
+			},
+			"techniques": {"count": 1, "options": ["skill.attack.feint", "skill.attack.throw_rock", "skill.attack.reckless_strike"]}
+		},
+		{
+			"id": "maker",
+			"name_key": "CC_PROF_MAKER",
+			"wealth": 120,
+			"equipment": ["craft_tools", "hammer", "hand_axe", "knife"],
+			"profession_weapon": "hammer",
+			"multipliers": {
+				"skill.general.throw": 2,
+				"skill.general.fluent_speech": 3,
+				"skill.general.world_lore": 1,
+				"skill.general.human_lore": 3,
+				"skill.general.crafting": 5,
+				"skill.general.first_aid": 1,
+				"skill.general.appraise": 3,
+				"skill.general.invent": 4,
+				"skill.general.conceal": 2,
+				"skill.weapon.one_handed": 1
+			},
+			"techniques": {"count": 1, "options": ["skill.attack.stunning_blow", "skill.attack.power_strike", "skill.attack.reckless_strike"]}
+		}
+	]
+}

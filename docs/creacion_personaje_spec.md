@@ -1,6 +1,6 @@
 # Athelia — Rediseño de Character Creation: especificación vigente
 
-*2026-12-09. Estado: **implementada** (26a-d cerradas; validada en partida el 2026-12-09). Puesta al día en la 26d con el código real: donde esta versión difiere de la spec cerrada con Fernando por la mañana, **manda esta versión** (resumen de lo que cambió en §15). Sustituye a la propuesta inicial (ChatGPT). Numeración «Spike 26 / 26a-d».*
+*2026-12-09 (nota del 2026-12-15: desde el Spike 30 el flujo es Atributos → Nombre → Historia (origen, niñez, aprendizaje, iniciación, profesión y armas, técnicas) → Resumen, con cuatro etapas en la cabecera; ver `docs/spike_30.md`). Estado: **implementada** (26a-d cerradas; validada en partida el 2026-12-09). Puesta al día en la 26d con el código real: donde esta versión difiere de la spec cerrada con Fernando por la mañana, **manda esta versión** (resumen de lo que cambió en §15). Sustituye a la propuesta inicial (ChatGPT). Numeración «Spike 26 / 26a-d».*
 Referencias: hallazgos de la Fase 0 en `docs/creacion_personaje_fase0.md` (histórico; si discrepa, **manda esta spec**) · informes `docs/creacion_personaje_26a_informe.md`, `26b`, `26c` y de cierre `docs/creacion_personaje_informe.md` · maqueta elegida **L1** en https://claude.ai/artifact/6x9KHSwEJYJVBfhR12xcVV (lienzo «Athelia — Creación de personaje: maquetas L1-L3»; la elegida es la artboard «L1 · Tres columnas», con «L1 a 1152×648» como prueba de estrés).
 
 ## 1. Objetivo y alcance

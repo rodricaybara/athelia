@@ -1,5 +1,7 @@
 extends Node
 
+const CreationDriver = preload("res://test/tools/creation_driver.gd")
+
 ## skill_values_dump — Spike 27b. Herramienta de validación (NO es código de juego).
 ##
 ## Vuelca los skill_values y las instancias de habilidad del jugador y de Mira a un
@@ -123,7 +125,8 @@ func _create_new_character() -> bool:
 			vm.request_assign_value(vm.resilient_pool[0], attr_id)
 	vm.request_continue_to_naming()
 	vm.set_character_name("DumpHero")
-	vm.request_continue_to_summary()
+	vm.request_continue_to_choices()
+	CreationDriver.complete(vm)
 	vm.request_confirm_character()
 	await get_tree().create_timer(0.3).timeout
 

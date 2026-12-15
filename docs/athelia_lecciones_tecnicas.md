@@ -359,6 +359,13 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Cuando cambian a la vez el código y la política del jugador automático, se miden por separado:** primero el código con la política anterior (debe dar la línea base) y después la nueva; cada técnica aislada señala cuál mueve la cifra (S29).
 - **`duplicate_definition()` de `SkillDefinition` había perdido `weapon_skill_id` y `requires_weapon`:** al añadir un campo, repasar también los anteriores (S29).
 
+- **El depurador del editor corta con «output overflow» si recibe más de ~32 KB por segundo:** una prueba que da de alta muchos personajes (cada alta imprime ~100 líneas) espacia las altas con `await get_tree().create_timer(0.4).timeout` (S30b).
+- **Un dato de prueba no vive en `data/` del juego:** la selección provisional que usaba la pantalla se retiró de `data/` y pasó a `test/tools/data/`, con un ayudante (`CreationDriver`) que completa las elecciones por las intenciones públicas del ViewModel (S30c).
+- **Una lista que se rehace al elegir pierde el scroll y el foco:** se guardan y se restauran dos fotogramas después, y la vista previa (foco u hover) repinta solo la hoja de habilidades, no las tarjetas (S30c).
+- **Un elemento condicional se pinta solo en su paso:** el bloque de armas colgaba de «opción elegida» en todos los pasos y aparecía bajo el origen; se condiciona al paso (S30c).
+- **Volver atrás conserva lo válido, y lo conservado hay que decirlo:** sin un aviso («esto lo elegiste antes») un paso con una opción ya marcada parece un fallo; el ViewModel marca `revisiting` y lo apaga al cambiar algo (S30c).
+- **El banco de equilibrio por profesión parte de personajes creados con `CharacterBuilder`, con atributos medios y elecciones fijas anotadas,** y solo vale con la misma semilla por celda; una serie A (solo técnicas antiguas) y una B (todas) separan lo que mueve el código de lo que mueve la política (S30d). Un banco de 20 series de 300 cadenas tarda ~2,5 h con dos núcleos: se lanza en segundo plano y se leen `runs.jsonl` (los pasos de la cadena dan emboscada y guarida por separado).
+
 ---
 
 ## Convenciones de ficheros

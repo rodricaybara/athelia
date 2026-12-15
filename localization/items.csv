@@ -31,3 +31,27 @@ ITEM_GREAT_AXE_NAME,Great Axe,Gran hacha
 ITEM_GREAT_AXE_DESC,A heavy axe that needs both hands.,Un hacha pesada que exige las dos manos.
 ITEM_JAVELIN_NAME,Javelin,Jabalina
 ITEM_JAVELIN_DESC,A light spear made to be thrown.,Una lanza ligera hecha para arrojarla.
+ITEM_KNIFE_NAME,Knife,Cuchillo
+ITEM_KNIFE_DESC,A short blade for work and for close fighting.,"Una hoja corta, para el trabajo y para el cuerpo a cuerpo."
+ITEM_HAND_AXE_NAME,Hand axe,Hacha de mano
+ITEM_HAND_AXE_DESC,"A one-handed axe, as useful for wood as for war.","Un hacha a una mano, tan útil con la leña como en la guerra."
+ITEM_HATCHET_NAME,Hatchet,Hacha pequeña
+ITEM_HATCHET_DESC,"A small, light axe.",Un hacha pequeña y ligera.
+ITEM_QUARTERSTAFF_NAME,Shepherd's staff,Cayado
+ITEM_QUARTERSTAFF_DESC,A stout staff to drive the flock and keep wolves away.,Un palo recio para guiar el rebaño y apartar a los lobos.
+ITEM_HARPOON_NAME,Harpoon,Arpón
+ITEM_HARPOON_DESC,A short barbed spear for fishing.,"Una lanza corta con lengüeta, para pescar."
+ITEM_HAMMER_NAME,Hammer,Martillo
+ITEM_HAMMER_DESC,A craftsman's hammer that also works as a mace.,Un martillo de oficio que también sirve de maza.
+ITEM_HARD_LEATHER_ARMOR_NAME,Hard leather armour,Armadura de cuero duro
+ITEM_HARD_LEATHER_ARMOR_DESC,Stiffened leather. Reduces incoming damage by 2.,Cuero endurecido. Reduce el daño recibido en 2.
+ITEM_CUIRBOUILLI_ARMOR_NAME,Cuirbouilli armour,Armadura de cuirbouilli
+ITEM_CUIRBOUILLI_ARMOR_DESC,Boiled and moulded leather. Reduces incoming damage by 3.,Cuero cocido y moldeado. Reduce el daño recibido en 3.
+ITEM_MUSICAL_INSTRUMENT_NAME,Musical instrument,Instrumento musical
+ITEM_MUSICAL_INSTRUMENT_DESC,"A well-worn instrument, the tool of your trade.","Un instrumento muy usado, la herramienta de tu oficio."
+ITEM_CRAFT_TOOLS_NAME,Craft tools,Herramientas de oficio
+ITEM_CRAFT_TOOLS_DESC,The tools of your craft.,Las herramientas de tu oficio.
+ITEM_SNARES_NAME,Snares,Cepos
+ITEM_SNARES_DESC,Snares for small game.,Cepos para caza menor.
+ITEM_SICKLE_NAME,Sickle,Hoz
+ITEM_SICKLE_DESC,A harvest sickle.,Una hoz de segar.
