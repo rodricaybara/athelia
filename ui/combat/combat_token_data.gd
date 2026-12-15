@@ -20,6 +20,9 @@ var stamina_max: int = 1
 
 var is_current_turn: bool = false
 var is_targeted: bool = false
+## M-1A — Casilla del tablero (x = columna, y = fila), copia de Combat.get_cell(). La View no
+## decide posiciones: solo la dibuja. (-1, -1) = sin casilla: la View no dibuja la ficha.
+var cell: Vector2i = Vector2i(-1, -1)
 ## IA-4b — Ha huido (enemy_fled): la View oculta la ficha y conserva su hueco.
 var has_fled: bool = false
 

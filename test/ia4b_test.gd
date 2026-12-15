@@ -36,6 +36,8 @@ const NAME_KEYS: Array[String] = [
 var _passed: int = 0
 var _failed: int = 0
 var _results: Array = []
+## M-1A — las fichas de esta prueba se fabrican a mano, sin Combat: cada una lleva su casilla.
+var _next_cell: int = 0
 
 
 func _ready() -> void:
@@ -80,6 +82,8 @@ func _token(entity_id: String, is_party: bool) -> CombatTokenData:
 	data.is_party = is_party
 	data.hp_current = 30
 	data.hp_max = 60
+	data.cell = Vector2i(_next_cell % 18, _next_cell / 18)
+	_next_cell += 1
 	return data
 
 

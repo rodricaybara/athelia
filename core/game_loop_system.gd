@@ -317,6 +317,7 @@ func start_combat(enemy_ids: Array[String], encounter: CombatEncounterDefinition
 		_apply_surprise(_current_encounter)
  
 	_transition_game_state(GameState.COMBAT_ACTIVE)
+	EventBus.emit_signal("combat_preparing", participants.duplicate())
 	EventBus.emit_signal("combat_started", participants.duplicate())
 	_start_new_round()
 

@@ -37,7 +37,7 @@ func _apply_style() -> void:
 		custom_minimum_size = Vector2(min_square, min_square)
 	else:
 		custom_minimum_size.y = _min_height()
-	var pad_h := UITokens.SPACE_XS if min_square > 0 else _padding_h()
+	var pad_h: int = UITokens.SPACE_XS if min_square > 0 else _padding_h()
 
 	if min_square > 0 and icon_backdrop:
 		_apply_icon_backdrop_style()

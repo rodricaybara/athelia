@@ -81,6 +81,10 @@ var _fled: Dictionary = {}
 ## línea en cada consulta de candidatas.
 var _noted: Dictionary = {}
 
+## M-1A — Modelo espacial del tablero: única fuente de verdad de las posiciones. Solo se
+## expone en lectura (get_cell, get_board_size, get_occupant); nadie recibe el módulo.
+var _board: CombatBoardState = null
+
 # ============================================
 # REFERENCIAS A SISTEMAS
 # ============================================
@@ -96,7 +100,10 @@ func _ready():
 	# Instanciar módulos
 	_defense_module = DefenseModule.new()
 	_escape_module = EscapeModule.new()
-	
+	_board = CombatBoardState.new()
+	if not _board.load_layout():
+		push_error("[CombatSystem] No se puede cargar %s" % CombatBoardState.LAYOUT_PATH)
+
 	# Bridge señales de módulos → EventBus
 	_defense_module.defense_activated.connect(func(): EventBus.emit_signal("defense_activated", PLAYER_ID))
 	_defense_module.defense_expired.connect(func(): EventBus.emit_signal("defense_expired", PLAYER_ID))
@@ -115,6 +122,10 @@ func _ready():
 		EventBus.enemy_turn_started.connect(_on_enemy_turn_started)
 		EventBus.companion_turn_started.connect(_on_companion_turn_started)
 		EventBus.combat_ended.connect(_on_combat_ended)
+		EventBus.combat_preparing.connect(_on_combat_preparing)
+		EventBus.reinforcement_spawned.connect(_on_reinforcement_spawned)
+		EventBus.companion_joined.connect(_on_companion_joined)
+		EventBus.round_started.connect(_on_round_started)
 		EventBus.combat_started.connect(_on_combat_started)
 	else:
 		push_error("[CombatSystem] EventBus autoload not found!")
@@ -161,6 +172,7 @@ func _on_combat_ended(_result: String) -> void:
 	# Se reinicia en _on_combat_started().
 	_fled.clear()
 	_noted.clear()
+	_board.reset()
 	if _defense_module:
 		_defense_module.reset()
 	if _escape_module:
@@ -1205,6 +1217,9 @@ func _apply_flee(entity_id: String) -> bool:
 	if is_fled(entity_id):
 		return false
 	_fled[entity_id] = true
+	# M-1A — el huido libera su casilla antes de avisar: quien oiga enemy_fled ya la ve libre.
+	# Los caídos, en cambio, conservan la suya hasta el final del combate.
+	_board.remove(entity_id)
 	print("[CombatSystem] 🏃 %s huye del combate (FLED)" % entity_id)
 	EventBus.emit_signal("enemy_fled", entity_id)
 	return true
@@ -1239,6 +1254,30 @@ func get_combatant_ids(side: StringName) -> Array[String]:
 ## ¿Ha huido este combatiente en el combate en curso?
 func is_fled(entity_id: String) -> bool:
 	return _fled.has(entity_id)
+
+
+# ============================================
+# TABLERO (M-1A) — SOLO LECTURA
+# ============================================
+
+## Casilla del combatiente en el combate en curso; CombatBoardState.INVALID_CELL si no tiene.
+func get_cell(entity_id: String) -> Vector2i:
+	return _board.cell_of(entity_id)
+
+
+## Columnas y filas del tablero.
+func get_board_size() -> Vector2i:
+	return _board.size()
+
+
+## Quién ocupa la casilla ("" si está libre o fuera del tablero).
+func get_occupant(cell: Vector2i) -> String:
+	return _board.occupant_at(cell)
+
+
+## ¿Está en el combate pero aún sin casilla (tablero lleno)? Se reintenta cada ronda.
+func is_board_pending(entity_id: String) -> bool:
+	return _board.is_pending(entity_id)
 
 
 # ============================================
@@ -1751,6 +1790,44 @@ func _expire_turn_buffs(entity_id: String) -> void:
 ## La validez del atacante (¿sigue en pie?) la decide quien consulta, no Combat.
 func get_last_attacker(target_id: String) -> String:
 	return _last_attacker.get(target_id, "")
+
+
+## M-1A — Coloca a todos antes de que nadie reciba combat_started. Orden = el de las fichas de
+## la arena: protagonista, toda la party (también incapacitados; participants solo trae a los
+## activos) y los enemigos en orden de iniciativa. Con los datos actuales cada ficha cae en
+## la casilla de siempre. Reinicia primero: un combate anterior mal cerrado no deja restos.
+func _on_combat_preparing(_participants: Array) -> void:
+	_board.reset()
+	_place_on_board(PLAYER_ID, true)
+	var party: Node = get_node_or_null("/root/Party")
+	if party:
+		for companion_id in party.get_party_members():
+			_place_on_board(companion_id, true)
+	for enemy_id in GameLoop.get_active_enemies():
+		_place_on_board(enemy_id, false)
+
+
+## M-1A — Refuerzo enemigo: se coloca en el acto, en orden de emisión. Para colocarlo no hace
+## falta que la escena lo haya registrado ya (otro oyente de esta misma señal): solo el id.
+func _on_reinforcement_spawned(enemy_id: String, _definition_id: String) -> void:
+	_place_on_board(enemy_id, false)
+
+
+## M-1A — Compañero que se une a mitad de combate. join_party también se llama fuera de
+## combate: esos se colocan al empezar el siguiente.
+func _on_companion_joined(companion_id: String) -> void:
+	if GameLoop.is_in_combat():
+		_place_on_board(companion_id, true)
+
+
+## M-1A — Los pendientes (tablero lleno) lo reintentan al empezar cada ronda.
+func _on_round_started(_round_number: int) -> void:
+	_board.retry_pending()
+
+
+func _place_on_board(entity_id: String, is_party: bool) -> void:
+	if _board.place_next(entity_id, is_party) == CombatBoardState.INVALID_CELL and not _board.has(entity_id):
+		push_error("[CombatSystem] Sin casilla libre para %s: queda pendiente" % entity_id)
 
 
 ## Al empezar un combate no puede quedar un atacante del anterior.

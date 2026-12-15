@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+
+[ext_resource type="Script" uid="uid://cmvsxyq5sohf4" path="res://core/characters/character_definition.gd" id="1_char_def"]
+
+[resource]
+script = ExtResource("1_char_def")
+id = "companion_piku"
+name_key = "character_companion_piku_name"
+description_key = "character_companion_piku_desc"
+base_attributes = {
+"charisma": 15,
+"constitution": 15,
+"dexterity": 14,
+"intelligence": 16,
+"strength": 15,
+"wisdom": 16
+}
+starting_resources = {
+"focus": 0,
+"gold": 0,
+"health": 28,
+"stamina": 30
+}
+skills = Array[String](["skill.attack.light", "skill.combat.dodge", "skill.exploration.perception", "skill.exploration.track", "skill.exploration.search", "skill.exploration.stealth", "skill.companion.defend", "skill.companion.recover"])
+starting_skill_values = {
+"skill.attack.light": 75,
+"skill.combat.dodge": 35,
+"skill.exploration.perception": 60,
+"skill.exploration.search": 75,
+"skill.exploration.stealth": 50,
+"skill.exploration.track": 60,
+"skill.weapon.one_handed": 75
+}
+inventory_slots = 15
+behavior_profile_id = &"companion"
+default_order = &"attack_weakest"

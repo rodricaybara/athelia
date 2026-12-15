@@ -19,6 +19,8 @@ character_companion_base_name,Companion,Compañero
 character_companion_base_desc,A traveling companion.,Un compañero de viaje.
 character_companion_mira_name,Mira,Mira
 character_companion_mira_desc,A skilled wanderer who joins your cause.,Una hábil viajera que se une a tu causa.
+character_companion_piku_name,Piku,Piku
+character_companion_piku_desc,A test companion with the same abilities as Mira.,Un compañero de pruebas con las mismas capacidades que Mira.
 ATTR_ABBR_STRENGTH,STR,FUE
 ATTR_ABBR_DEXTERITY,DEX,DES
 ATTR_ABBR_CONSTITUTION,CON,CON

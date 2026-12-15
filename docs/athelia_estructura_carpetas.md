@@ -1,6 +1,6 @@
 # Athelia — Estructura de carpetas
  
-Árbol de carpetas y ficheros con una línea por entrada. El comportamiento de cada sistema está en `athelia_referencia_sistemas.md`; la historia de cada cambio, en `athelia_historial_spikes.md`. Revisado el 2026-12-13 contra el árbol real del repo y actualizado el 2026-12-14 con los Spikes 28 y 29.
+Árbol de carpetas y ficheros con una línea por entrada. El comportamiento de cada sistema está en `athelia_referencia_sistemas.md`; la historia de cada cambio, en `athelia_historial_spikes.md`. Revisado el 2026-12-13 contra el árbol real del repo y actualizado el 2026-12-15 con los Spikes 28 a 30 y M-1A (tablero de combate).
  
 Leyenda: `[Autoload: X]` = singleton global · `[obsoleto]` = candidato a borrar, sin uso en el camino jugable · `[test]` = solo desarrollo.
  
@@ -9,7 +9,7 @@ athelia/
 ├── assets/                          # Assets globales (tiles, sprites)
 │
 ├── core/                            # Núcleo: sistemas puros sin UI
-│   ├── event_bus.gd                 # [Autoload: EventBus]
+│   ├── event_bus.gd                 # [Autoload: EventBus] (+ combat_preparing, M-1A)
 │   ├── game_loop_system.gd          # [Autoload: GameLoop] estados globales + fases de turno; bloquea la entrada mientras el resumen de combate está abierto (25d)
 │   ├── scene_orchestrator.gd        # [Autoload: SceneOrchestrator] overlays y escenas; retiene la salida del combate hasta continue_after_combat() (25d)
 │   │
@@ -22,12 +22,13 @@ athelia/
 │   │   └── modifier_applicator.gd   # [Autoload: Modifiers]
 │   │
 │   ├── combat/
-│   │   ├── combat_system.gd         # [Autoload: Combat] emite hechos (combat_feedback) y get_status_list(id); no crea números ni busca fichas (25b/25c); disparos múltiples y armadura ignorada por datos (29)
+│   │   ├── combat_system.gd         # [Autoload: Combat] emite hechos (combat_feedback) y get_status_list(id); no crea números ni busca fichas (25b/25c); disparos múltiples y armadura ignorada por datos (29); posiciones del tablero por CombatBoardState con get_cell, get_board_size y get_occupant (M-1A)
 │   │   ├── combat_loot_spawner.gd   # [Autoload: CombatLootSpawner] tira el botín en core al ganar (combat_result_ready) y lo entrega con deliver(); sin bolsas de mundo (25e)
 │   │   ├── enemy_world_link.gd      # [Autoload: EnemyWorldLink] sin casos de uso reales
 │   │   ├── combat_encounter_definition.gd  # refuerzos, sorpresa, background_path
 │   │   ├── combat_result.gd         # CombatResult: CombatantStatus, desenlace y resultado del combate; estático y puro (IA-4c)
 │   │   ├── defense_module.gd        # DefenseModule (class_name activo desde IA-0d; el respaldo _bak se borró)
+│   │   ├── combat_board_state.gd    # CombatBoardState (RefCounted, puro): posiciones, ocupación, vecinos, distancia Chebyshev, colocación por zonas y pendientes; propiedad de Combat (M-1A)
 │   │   ├── escape_module.gd
 │   │   ├── skill_roller.gd          # tiradas D100 de 5 grados; RNG estático inyectable y probabilidades por grado (IA-0c)
 │   │   ├── combat_tags.gd           # CombatTags: constantes de etiquetas, estados de PV, amenaza (IA-0c) y bando SIDE_ALLY/SIDE_ENEMY (IA-1a)
@@ -154,10 +155,12 @@ athelia/
 │   │   ├── icons/                   # iconos de tipo de enemigos genéricos (se COPIA el fichero, no se apunta a carpetas de aventura)
 │   │   ├── companions/
 │   │   │   ├── companion_base.tres
+│   │   │   ├── companion_piku.tres  # compañero de pruebas, copia de Mira; no está en ninguna aventura (M-1A)
 │   │   │   └── companion_mira.tres  # kit de 8 skills (sin skill.attack.heavy desde el 28; companion.defend/recover sin starting_skill_values) y 1 mano en starting_skill_values; perfil companion
 │   │   └── portrait/                # retratos PNG
 │   │       └── telmori/             # por aventura (portrait_folder): <id>.png + <id>_<mood>.png
 │   │
+│   ├── combat/board_layout.json     # tablero 18×10: columns, rows, party_cells, enemy_cells, party_zone y enemy_zone (M-1A)
 │   ├── combat/backgrounds/telmori/  # mapas de batalla cenitales, uno por encuentro (background_path)
 │   │
 │   ├── adventures/
@@ -177,7 +180,7 @@ athelia/
 │   ├── ui/
 │   │   ├── inventory_categories.json  # categorías del inventario (versión 1, por prioridad)
 │   │   ├── combat_icons.json          # iconos de acciones y estados de la ventana de combate (25c)
-│   │   ├── combat_board.json          # medidas del tablero 18×10 y de las fichas (25c)
+│   │   ├── combat_board.json          # solo cell_size; dimensiones y casillas pasaron a data/combat/board_layout.json (25c, M-1A)
 │   │   ├── character_creation.json    # Character Creation: derived_order, derived_groups y hidden_derived (26a/26c)
 │   │   └── skill_areas.json           # ventana de habilidades: áreas, orden, materialize, attribute (característica que mejora el valor inicial, 28e), iconos y known_filter del bloque «Armas y magia» (27b/27c)
 │   │
@@ -244,7 +247,7 @@ athelia/
 │
 ├── scenes/
 │   ├── combat/
-│   │   ├── combat_production_scene.gd / .tscn  # producción: sin UI (IA + PlayerCombatController); es SCENE_COMBAT; _get_enemy_kit() lee el kit de la definición; crea y libera el CombatAIContext, registra un CombatAIState por IA (IA-1a) y crea el CombatTelemetryRecorder (IA-1b/1c)
+│   │   ├── combat_production_scene.gd / .tscn  # producción: sin UI (IA + PlayerCombatController); es SCENE_COMBAT; atajo de depuración F3 que une a companion_piku en combate (M-1A); _get_enemy_kit() lee el kit de la definición; crea y libera el CombatAIContext, registra un CombatAIState por IA (IA-1a) y crea el CombatTelemetryRecorder (IA-1b/1c)
 │   │   ├── combat_test.tscn, combat_test.gd  # escena de test independiente (combat_test.tscn_bak es un respaldo)
 │   │   ├── combat_arena_test_scene.gd / .tscn, combat_arena_viasual_test.gd, combat_arena_visual_test.tscn  # escenas de prueba de la arena de la 25 (el nombre «viasual» es una errata del fichero)
 │   │   └── enemy_combat_node.gd / .tscn         # sin uso en producción; solo combat_test
@@ -287,6 +290,8 @@ athelia/
 │   ├── ia4c_test.gd / .tscn         # IA-4c: desenlace, estados, roster, cierre, telemetría, muerte por tick y contratos (57 comprobaciones)
 │   ├── ia5a_test.gd / .tscn         # IA-5a: kill_possible observable, SimPlayer, runner, informe y contrato «el código de producción no conoce el banco» (61 comprobaciones)
 │   ├── ia26a_test.tscn              # Spike 26: ejecuta test_character_creation_viewmodel.gd (resolver sin entidad, ViewModel, resumen, formato de nombre, grupos de derivados, confirmación; 138 tras la 26c)
+│   ├── iam1a_test.gd / .tscn        # M-1A: CombatBoardState puro (límites, ocupación, vecinos, distancia, colocación, pendientes, determinismo; 79 comprobaciones)
+│   ├── iam1a_combat_test.gd / .tscn # M-1A: integración con Combat y GameLoop (combat_preparing, refuerzos, compañero en combate, tablero 2×2, huida y caído, Piku, contratos; 57 comprobaciones)
 │   ├── ia25e_test.gd / .tscn        # 25e: tirada de botín en core, solo abatidos, entrega, estados de la lista del resumen, localización y contratos (27 comprobaciones)
 │   ├── test_skill_catalog_integrity.gd / .tscn  # integridad del catálogo de habilidades y de skill_areas.json (27b; 21 correctas)
 │   ├── test_skill_grid_viewmodel.gd / .tscn     # ViewModel de la ventana de habilidades sin UI: rejilla, detalle, Entrenar a jugador y compañero, destello (27c/27d; 62 correctas)
@@ -307,8 +312,8 @@ athelia/
     │   ├── combat_order_selector.gd     # CombatOrderSelector: botón y lista de órdenes (IA-3b)
     │   ├── combat_summary_data.gd       # CombatSummaryData: datos del resumen de fin de combate, con botín (25d/25e)
     │   ├── combat_summary_view.gd       # CombatSummaryView: capa modal del resumen; «Recoger», «Recoger todo» y «Continuar» (25d/25e)
-    │   ├── combat_token_data.gd, log_entry_data.gd
-    │   ├── combat_board_view.gd, combat_figure.gd, combat_unit_card.gd  # tablero, fichas y tarjetas de la arena (25c; roles por nombre: confirmar en spike_25_informe.md)
+    │   ├── combat_token_data.gd (+ cell, M-1A), log_entry_data.gd
+    │   ├── combat_board_view.gd, combat_figure.gd, combat_unit_card.gd  # tablero (configure(board_size); dibuja la casilla que da el core, M-1A), fichas y tarjetas de la arena (25c; roles por nombre: confirmar en spike_25_informe.md)
     │   ├── combat_action_bar.gd, combat_action_button.gd  # barra y botones de acción (25; confirmar)
     │   ├── combat_log_view.gd           # registro de combate (25c; confirmar)
     │   ├── combat_icons.gd              # CombatIcons: resuelve iconos desde data/ui/combat_icons.json; for_skill() lo usa la ventana de habilidades (25c/27c)
@@ -377,8 +382,8 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas), `spike_28.md` con su prompt y `spike_29.md`. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
-- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (16 de 16 en verde tras la 27d).
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas), `spike_28.md` con su prompt y `spike_29.md`. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). M-1A (modelo espacial del tablero) tiene `movimiento_m1a_spec.md` (spec vigente), `movimiento_m1a_prompt.md` y `movimiento_m1a_informe.md` (cierre). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (18 de 18 en verde tras M-1A).
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

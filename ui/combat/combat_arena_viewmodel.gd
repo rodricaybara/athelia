@@ -75,11 +75,16 @@ var order: CombatOrderViewModel = null
 ## null (fondo sólido); el ViewModel solo resuelve el dato.
 var background_texture: Texture2D = null
 
+## M-1A — Columnas y filas del tablero (las da Combat). La View se configura con este valor:
+## no consulta a Combat.
+var board_size: Vector2i = Vector2i.ZERO
+
 # ============================================
 # CICLO DE VIDA
 # ============================================
 
 func _ready() -> void:
+	board_size = Combat.get_board_size()
 	action_menu = CombatHudViewModel.new()
 	action_menu.name = "ActionMenu"
 	add_child(action_menu)
@@ -146,6 +151,7 @@ func _on_combat_started(_participants: Array) -> void:
 	summary = null
 	_ended = false
 	_improvements.clear()
+	board_size = Combat.get_board_size()
 
 	combat_tokens.append(_build_token(PLAYER_ID, true))
 
@@ -178,11 +184,9 @@ func _on_combat_started(_participants: Array) -> void:
 
 	changed.emit("tokens")
 
-	# Grupo 4 — diferido a propósito. combat_started no se emite desde
-	# game_loop_system.gd y _current_encounter se asigna dentro de
-	# start_combat(): sin garantía de orden entre ambos, leerlo aquí podría
-	# ver null. start_combat() es síncrono, así que al final del frame el
-	# encuentro ya está asignado.
+	# Grupo 4 — diferido a propósito. combat_started sale de GameLoopSystem.start_combat()
+	# (síncrono) con _current_encounter ya asignado, pero leerlo desde un oyente sería
+	# depender del orden de conexión; al final del frame no hay duda posible.
 	_resolve_background.call_deferred()
 
 
@@ -209,6 +213,12 @@ func _build_token(entity_id: String, is_party: bool) -> CombatTokenData:
 	data.full_name = _display_name(entity_id)
 	data.hp_state = Combat.get_hp_state(entity_id)
 
+	# M-1A — la casilla la decide Combat (combat_preparing, antes de combat_started); aquí solo
+	# se copia. Sin casilla en pleno combate es un error de programación, no un estado normal.
+	data.cell = Combat.get_cell(entity_id)
+	if data.cell == CombatBoardState.INVALID_CELL and GameLoop.is_in_combat() and not Combat.is_board_pending(entity_id):
+		push_error("[CombatArenaViewModel] %s no tiene casilla en el tablero" % entity_id)
+
 	# Grupo 4 — antes solo se resolvía para party: las fichas enemigas se
 	# quedaban con el Color.WHITE por defecto de CombatTokenData, y un icono
 	# de tipo claro sobre un círculo blanco no se ve.
@@ -226,6 +236,11 @@ func _on_companion_joined(companion_id: String) -> void:
 		return  # sin combate activo, nada que añadir a la arena
 	if _find_token(companion_id):
 		return  # ya está — evita duplicar si se llama dos veces
+	# M-1A — join_party emite en el acto: un frame de margen, como con los refuerzos, para que
+	# Combat haya colocado al compañero antes de leer su casilla.
+	await get_tree().process_frame
+	if combat_tokens.is_empty() or _find_token(companion_id):
+		return  # el combate acabó o se coló por otra vía durante ese frame
 	combat_tokens.append(_build_token(companion_id, true))
 	changed.emit("tokens")
 
@@ -385,6 +400,22 @@ func request_target(entity_id: String) -> void:
 func _on_round_started(number: int) -> void:
 	round_number = number
 	changed.emit("tokens")
+	_resolve_pending_cells.call_deferred()
+
+
+## M-1A — Una ficha que llegó sin casilla (tablero lleno) la recibe cuando Combat la coloca al
+## empezar una ronda. Diferido: no depende del orden de los oyentes de round_started.
+func _resolve_pending_cells() -> void:
+	var resolved: bool = false
+	for token in combat_tokens:
+		if token.cell != CombatBoardState.INVALID_CELL:
+			continue
+		var cell: Vector2i = Combat.get_cell(token.entity_id)
+		if cell != CombatBoardState.INVALID_CELL:
+			token.cell = cell
+			resolved = true
+	if resolved:
+		changed.emit("tokens")
 
 
 func enemies_remaining() -> int:

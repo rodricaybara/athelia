@@ -254,6 +254,7 @@ func _render_background() -> void:
 
 
 func _render_tokens() -> void:
+	_board.configure(_vm.board_size)
 	_board.sync(_vm.combat_tokens)
 	_render_header()
 	_render_player_card()

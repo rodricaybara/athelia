@@ -4,6 +4,7 @@ extends Control
 ## CombatBoardView — Vista de arena: tablero cenital de casillas fijas (Spike 25c)
 ##
 ## Cumple el contrato de la vista de arena (cualquier sustituta, p. ej. 3D, debe cumplirlo):
+##   configure(board_size)      → columnas y filas del tablero (las da el ViewModel)
 ##   sync(tokens)               → crear y actualizar combatientes
 ##   set_background(texture)    → ilustración del encuentro, o null
 ##   anchor_for(id)             → punto de pantalla sobre el combatiente
@@ -12,7 +13,10 @@ extends Control
 ##   combatant_clicked(id)      → el jugador ha pulsado una ficha
 ##   combatant_hovered(id)      → ratón sobre una ficha ("" al salir)
 ##
-## Las casillas salen de data/ui/combat_board.json. Todavía no hay movimiento.
+## La casilla de cada ficha la decide el core (Combat.get_cell) y llega en CombatTokenData.cell;
+## esta vista solo la dibuja y no asigna ni guarda posiciones propias. Las dimensiones del
+## tablero llegan con configure(); de data/ui/combat_board.json solo se lee el tamaño de casilla.
+## Todavía no hay movimiento.
 
 signal combatant_clicked(entity_id: String)
 signal combatant_hovered(entity_id: String)
@@ -28,13 +32,9 @@ var slots: Dictionary = {}
 var _columns: int = 18
 var _rows: int = 10
 var _cell_size: float = 64.0
-var _party_cells: Array = []
-var _enemy_cells: Array = []
 
-## entity_id → Vector2i
+## entity_id → Vector2i (copia de la casilla que trae la ficha; no se decide aquí)
 var _cells: Dictionary = {}
-var _party_count: int = 0
-var _enemy_count: int = 0
 
 var _background: TextureRect = null
 var _grid: Control = null
@@ -57,10 +57,25 @@ func _ready() -> void:
 	_layout()
 
 
+## Columnas y filas del tablero. Valores no positivos se ignoran.
+func configure(board_size: Vector2i) -> void:
+	if board_size.x <= 0 or board_size.y <= 0:
+		return
+	if board_size.x == _columns and board_size.y == _rows:
+		return
+	_columns = board_size.x
+	_rows = board_size.y
+	if _grid != null:
+		_layout()
+
+
+## Una ficha sin casilla (INVALID_CELL) no se dibuja: se creará cuando llegue con casilla.
 func sync(tokens: Array) -> void:
 	for data in tokens:
 		var figure: CombatFigure = figures.get(data.entity_id)
 		if figure == null:
+			if not _is_valid_cell(data.cell):
+				continue
 			figure = _add_combatant(data)
 		figure.set_data(data)
 
@@ -103,8 +118,6 @@ func clear() -> void:
 	slots.clear()
 	figures.clear()
 	_cells.clear()
-	_party_count = 0
-	_enemy_count = 0
 
 
 # ============================================
@@ -128,21 +141,13 @@ func _add_combatant(data: CombatTokenData) -> CombatFigure:
 	figure.hover_changed.connect(_on_hover_changed.bind(data.entity_id))
 	slots[data.entity_id] = slot
 	figures[data.entity_id] = figure
-	if data.is_party:
-		_cells[data.entity_id] = _cell_at(_party_cells, _party_count, 2)
-		_party_count += 1
-	else:
-		_cells[data.entity_id] = _cell_at(_enemy_cells, _enemy_count, _columns - 3)
-		_enemy_count += 1
+	_cells[data.entity_id] = data.cell
 	_place(data.entity_id)
 	return figure
 
 
-## Casilla número `index` del bando; si se agotan las de datos, rellena una columna de reserva.
-func _cell_at(cells: Array, index: int, spare_column: int) -> Vector2i:
-	if index < cells.size():
-		return Vector2i(int(cells[index][0]), int(cells[index][1]))
-	return Vector2i(spare_column, (index - cells.size()) % _rows)
+func _is_valid_cell(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < _columns and cell.y < _rows
 
 
 func _on_hover_changed(hovered: bool, entity_id: String) -> void:
@@ -195,8 +200,4 @@ func _load_layout() -> void:
 	if not parsed is Dictionary:
 		push_error("[CombatBoardView] No se puede leer %s" % LAYOUT_PATH)
 		return
-	_columns = int(parsed.get("columns", _columns))
-	_rows = int(parsed.get("rows", _rows))
 	_cell_size = float(parsed.get("cell_size", _cell_size))
-	_party_cells = parsed.get("party_cells", [])
-	_enemy_cells = parsed.get("enemy_cells", [])

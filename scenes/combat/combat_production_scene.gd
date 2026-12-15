@@ -80,6 +80,7 @@ func _ready() -> void:
 			_spawn_companion_ai(companion_id)
 
 	EventBus.reinforcement_spawned.connect(_on_reinforcement_spawned)
+	EventBus.companion_joined.connect(_on_companion_joined)
 	EventBus.combat_result_ready.connect(_on_combat_result_ready)
 	EventBus.combat_ended.connect(_on_combat_ended)
 	EventBus.round_started.connect(_on_round_started)
@@ -88,6 +89,26 @@ func _ready() -> void:
 
 	# IA-1b — el último paso: ya está registrado todo el roster inicial.
 	_open_telemetry()
+
+
+## M-1A — Atajo de desarrollo (solo build de depuración, tecla cruda como el F2 de exploración):
+## F3 une a Piku a la party en pleno combate, para ver cómo Combat lo coloca y la arena lo dibuja.
+## Piku entra en el turno de companions como cualquiera que llega a mitad de combate; su IA
+## la crea _on_companion_joined. Retirar o ampliar cuando haya movimiento (M-1B).
+const DEBUG_JOIN_COMPANION_ID: String = "companion_piku"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not OS.is_debug_build() or not event is InputEventKey:
+		return
+	var key: InputEventKey = event
+	if not key.pressed or key.echo or key.keycode != KEY_F3 or not game_loop.is_in_combat():
+		return
+	get_viewport().set_input_as_handled()
+	if Party.is_in_party(DEBUG_JOIN_COMPANION_ID):
+		print("[CombatProductionScene] F3: %s ya está en la party" % DEBUG_JOIN_COMPANION_ID)
+		return
+	Party.join_party(DEBUG_JOIN_COMPANION_ID)
 
 
 ## Seguridad: si la escena sale del árbol sin pasar por combat_ended (otra ruta de fin),
@@ -224,6 +245,16 @@ func _spawn_companion_ai(companion_id: String) -> void:
 	ai.set("companion_id", companion_id)
 	ai.set("ai_context", _ai_context)   # IA-1c
 	add_child(ai)
+
+
+## Un companion que se une con el combate en curso entra en el turno de companions de GameLoop
+## (recorre get_active_members() en vivo). Sin su CompanionAI nadie contestaba a
+## companion_turn_started y el turno se colgaba. Los del roster inicial ya están en
+## companion_ids (los crea _ready), así que no se duplican.
+func _on_companion_joined(companion_id: String) -> void:
+	if _ai_context == null or not game_loop.is_in_combat() or companion_ids.has(companion_id):
+		return
+	_spawn_companion_ai(companion_id)
 
 
 ## IA-3c — Cada combate empieza con la orden por defecto elegida en Party.

@@ -147,6 +147,11 @@ signal round_ended(round_number: int)
 # EVENTOS DE COMBATE
 # ==============================================
 
+## M-1A — Fase previa de combat_started: participants, roster y turn_order ya están
+## calculados y aún no ha empezado nada. Quien prepare estado que otros leerán al recibir
+## combat_started (casillas del tablero) lo hace aquí: la emisión es síncrona, así que todos
+## los oyentes de combat_preparing acaban antes de que se ejecute el primero de combat_started.
+signal combat_preparing(participants: Array)
 signal combat_started(participants: Array)
 ## IA-4c — Resultado completo (ver CombatResult), emitido por GameLoop justo antes de
 ## combat_ended, con los participantes y estados aún sin limpiar por los oyentes.

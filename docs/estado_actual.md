@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces y Spikes 25 a 30 cerrados)
+# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30 y M-1A cerrados)
 
-*Actualizado: 2026-12-15, tras el Spike 30 (creación de personaje por profesiones; informe `docs/spike_30.md`). Spike 30 cerrado; el rebalanceo de la aventura por profesiones queda para otro spike (§30d del informe). IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-15, tras M-1A (modelo espacial del tablero de combate; informe `docs/movimiento_m1a_informe.md`). El rebalanceo de la aventura por profesiones (Spike 30, §30d) y el movimiento táctico (M-1B en adelante) quedan para otros spikes. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -98,6 +98,21 @@ Informe: `docs/spike_30.md`; diseño: `docs/creacion_personaje_diseno_barbaro.md
 
 **Banco 30d** (cadena `chain_forest_lair`, victorias de 300, serie sin técnicas de la 29 / con todas): Guerrero 1M 132 / 73 · Guerrero 2M 127 / 115 · Noble 179 / 88 · Cazador 5 / 12 · Pastor 1 / 3 · Granjero 21 / 15 · Pescador 1 / 3 · Artista 1 / 0 · Fabricante 1 / 0 · Artista con DES 6 3 / 2. Referencia del héroe de pruebas anterior: 223 / 131. Armadura 3 (variante del banco): Artista 1 → 49 y Cazador 5 → 90.
 
+## M-1A — Modelo espacial del tablero de combate
+
+Informe: `docs/movimiento_m1a_informe.md`; spec: `docs/movimiento_m1a_spec.md`. Pruebas: `iam1a_test` (79 OK) e `iam1a_combat_test` (57 OK). Sin cambios de reglas, IA ni resultados.
+
+| Tarea | Contenido | Estado |
+|---|---|---|
+| T1 | `data/combat/board_layout.json` (18×10, zonas) | **cerrada** |
+| T2 | `CombatBoardState` y su prueba pura | **cerrada** (79 OK) |
+| T3 | `combat_preparing`, integración en `Combat`, getters | **cerrada** |
+| T4 | `CombatTokenData.cell`, ViewModel y `CombatBoardView.configure` | **cerrada**, validada en partida (dos resoluciones, sin errores) |
+| T5 | Refuerzos, `companion_joined` y pendientes | **cerrada**; compañero en combate visto en partida (F3), refuerzo solo por prueba |
+| T6 | Casilla liberada al huir, conservada al caer | **cerrada** (por prueba; no visto en partida) |
+| T7 | Regresión | **cerrada**: 18 pruebas en verde en la máquina de Fernando; banco `chain_forest_lair` idéntico a N = 60 (la serie de N = 300 no se ejecutó) y los cinco escenarios sueltos del banco idénticos antes y después (n = 50, semilla 1000, 250 combates por versión) |
+| T8 | Documentación de cierre | **cerrada** |
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -118,7 +133,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 16 (las 14 de IA, `ia25e_test` e `ia26a_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 64, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, ia26a 141. Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 18 (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test` e `iam1a_combat_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 57, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -130,20 +145,27 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 
 ## Pendientes sin spike asignado
 
+**Movimiento táctico (tras M-1A)**
+- Un companion que se une a mitad de combate (atajo F3 con `companion_piku`) se colgaba en su turno: corregido el 2026-12-15 (`CombatProductionScene` escucha `companion_joined` y crea su `CompanionAI`); validado en partida hasta el fin del combate. Sin prueba automática del caso.
+- Una entidad pendiente (tablero lleno) sigue en `turn_order` sin casilla: M-1B debe definir qué hace.
+- Sin ver en partida: huida de un enemigo con la casilla liberada, refuerzo real en pantalla (solo probado emitiendo la señal y, en el simulador, sin arena) y tablero lleno. Cadena del banco a N = 300 sin ejecutar tras M-1A (las series de N = 60 y la comparación de los cinco escenarios a n = 50 salieron idénticas).
+- El atajo F3 (`DEBUG_JOIN_COMPANION_ID` en `combat_production_scene.gd`) y `companion_piku.tres` son de pruebas: retirarlos o ampliarlos al cerrar el movimiento.
+- El comentario de `scenes/combat/combat_test.gd` (legado) conecta `Combat.combat_started`, que `CombatSystem` no declara; no afecta a M-1A.
+
 **Armas y creación bárbara (tras el Spike 28)**
-- Rebalanceo de la aventura para las profesiones, fuera del Spike 30 (solo Guerrero y Noble superan la cadena inicial; palancas: armadura inicial, enemigos, salidas sin combate, Finta; cifras en `docs/spike_30.md` §30d). Sin iconos para los 12 objetos nuevos. Las pantallas de elecciones son una primera versión: irán con ventanas narrativas. Sin probar en partida: Tab/flechas y el ratón en la pantalla completa.
+- Rebalanceo de la aventura para las profesiones, fuera del Spike 30 (solo Guerrero y Noble superan la cadena inicial; palancas: armadura inicial, enemigos, salidas sin combate, Finta; cifras en `docs/spike_30.md` §30d). Sin iconos para los 12 objetos nuevos. Las pantallas de elecciones son una primera versión: irán con ventanas narrativas. Sin probar en partida: Tab/flechas y el ratón en la pantalla completa. Siguiente paso propuesto (a decidir: porcentaje de victorias objetivo de un personaje medio y cuántas profesiones deben ser jugables): rebalancear Finta, suavizar emboscada y guarida avisada (datos de las escenas) y añadir una salida sin combate; no dar armadura 3 a todos. El 223/300 anterior era del héroe de pruebas (80 % en todas las armas) y no es comparable con personajes creados; `reference_hero` lo conserva en el banco.
 - Unificar Esquivar (general) y Esquiva (combate); hoy la descripción de Esquivar avisa de que no actúa en combate. Cambios de armadura sin hacer.
 - Gran hacha y jabalina no se consiguen en el juego ni tienen icono.
 - La comparación de objetos no avisa de que un arma a dos manos quitará el escudo (solo «Manos: Dos»).
-- Rebalancear Finta (con ella el jugador automático baja de 223 a 163 en la cadena) y revisar el 75 % de Estocada precisa. Ningún enemigo tiene armadura: ignorarla no hace nada aún. Sin probar: cargar una partida que tuviera «Ataque a distancia».
+- Rebalancear Finta (con ella el jugador automático baja de 223 a 131 en la cadena) y revisar el 75 % de Estocada precisa. Ningún enemigo tiene armadura: ignorarla no hace nada aún. Sin probar: cargar una partida que tuviera «Ataque a distancia».
 - `skill.attack.light` conserva un valor propio que el jugador no tira ni ve.
-- Sin migración: las partidas anteriores cargan las armas al 10 %.
+- Sin migración: las partidas anteriores cargan las armas al 10 %. Sin medir con los héroes nuevos: `wolves_3`, `lair_alerted` y `chain_forest_lair_nopot`; `combat_arena_test_scene` usa `player_new` y sale sin valores.
 - Con Forzar cerraduras (35) y Curtir (15) en todos los aliados: el libro de curtido mejora en vez de enseñar, la venta de pieles tira Curtir sin libro y los cofres que la piden los intenta cualquiera.
 
 **Motor**
 - IA de combate (IA-0a): `DISARMED` del jugador sin probar (hoy consume el turno); `Combat.get_last_attacker()` solo comprobado vacío al terminar; `Skills.can_use` no comprueba `is_unlocked`; el jugador no tiene registrada `skill.attack.stunning_blow` aunque la tecla 3 apunta a ella (da `SKILL_NOT_FOUND`); el HUD (`combat_hud.gd`) emite `combat_action_requested` sin pasar por el controlador (solo cuenta la recuperación de `GameLoop`).
 - IA de combate (IA-0b): `EventBus.skill_used` no tiene emisor en `SkillSystem` (emite una señal local del mismo nombre) y el HUD ya no depende de ella; queda por confirmar con la búsqueda 1 de la spec si lo emite otro sitio (si no, la señal está huérfana) y los oyentes de `cooldown_started`/`cooldown_finished`. Ya comprobado: el combate pasa por `Skills.request_use` (`combat_system.gd:_on_execute_combat_action`) y los buffs de sorpresa sobreviven a `combat_started`.
-- IA de combate (IA-0c): la evasión y `DefenseModule` solo funcionan para `PLAYER_ID` (el `dodge` de Mira solo da `guaranteed_hit` y no es candidata; spike propio); `threat_thresholds`, la fracción de `costly`, `effect_value` y `self_risk_factor` de `ai_scales.json` son provisionales y `estimate_threat` usa `base_damage` como proxy del arma (IA-5); `test/ia0c_test.gd` deja desactivada la prueba de integración con `GameLoop` (`RUN_GAMELOOP_TEST = false`) y hoy da 64 comprobaciones (antes 67; sin investigar); desde IA-0d comprueba el barrido como el de un atacante no aliado; el barrido de aliado contra `GameLoop` lo cubre `ia0d_test` (bloque F).
+- IA de combate (IA-0c): la evasión y `DefenseModule` solo funcionan para `PLAYER_ID` (el `dodge` de Mira solo da `guaranteed_hit` y no es candidata; spike propio); `threat_thresholds`, la fracción de `costly`, `effect_value` y `self_risk_factor` de `ai_scales.json` son provisionales y `estimate_threat` usa `base_damage` como proxy del arma (IA-5); `test/ia0c_test.gd` deja desactivada la prueba de integración con `GameLoop` (`RUN_GAMELOOP_TEST = false`) y da 67 comprobaciones (la cifra de 64 era un error de la documentación, comprobado en el Spike 30); desde IA-0d comprueba el barrido como el de un atacante no aliado; el barrido de aliado contra `GameLoop` lo cubre `ia0d_test` (bloque F).
 - IA de combate (IA-0d): costes y valores de `heavy_attack` y `companion.recover`, y el valor 60 del ataque pesado de Mira, son provisionales (IA-6; `companion.defend` pasó a `duration` 2 en 5c); la rama `AREA` pura no se ejercita (ninguna skill cargada es `AREA`; `sweep` es `MULTI_ENEMY`); `warrior_base` y `warrior_weak` tienen la misma vida (60) y solo difieren en la estamina.
 - IA de combate (IA-1a): `Combat.get_combatant_ids()` duplica la lógica de bandos de `_get_opponents()` (unificarlas); valores de los perfiles y `threat_hint` provisionales (IA-5), `coward` sin asignar; `estimate_threat()` ignora el bando del observador; la línea de log `estado de IA` repite el id del perfil (cosmético).
 - IA de combate (IA-1b): el primer combate de cada ejecución paga ~0,3 s de git (solo depuración; opcional precalentar `get_git_info()` desde el menú); sin `build_info.json` para exportaciones (git no disponible fuera del editor); `profile_id` y `used_fallback` del jugador van a `null` (sin IA del protagonista); `combat_rng_seed` es `null` (el RNG de combate es el global y `SkillRoller` no expone la semilla).
@@ -190,7 +212,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 
 **Ventana de habilidades (Spikes 27c y 27d)**
 - Informes `docs/habilidades_27c_informe.md` y `docs/habilidades_27d_informe.md`. La pantalla tiene rejilla + detalle completo + Entrenar; Comparar, filtros y la lista se retiraron (aplazados por la spec). Si se borraron las claves huérfanas con `tools/limpiar_claves_27d.ps1`, anotar aquí el resultado.
-- **Profesiones:** diseñado en `docs/creacion_personaje_diseno_barbaro.md`; hechos los Spikes 28 y 29. Queda de la nota original la regla de que una general con `base_success_rate = 0` exista al 0 % (la integridad hoy exige 1–100).
+- **Profesiones:** diseñado en `docs/creacion_personaje_diseno_barbaro.md`; hechos los Spikes 28, 29 y 30. Queda de la nota original la regla de que una general con `base_success_rate = 0` exista al 0 % (la integridad hoy exige 1–100).
 - Entrenar gratis solo existe en el editor desde el Spike 28; en una build exportada no hay botón (sin probar en build real).
 - Prueba de extensibilidad en vivo: `tools/prueba_extensibilidad_27d.ps1` (no se debe pasar la prueba de integridad con sus datos temporales).: no hay botón Entrenar ni Comparar hasta la 27d; el modo `LIST` del `SkillTreeViewModel` queda latente (lo cubre `test_skill_grid_viewmodel`).
 - Siglas repetidas (ES ×3, CA ×2, HI…) hasta que haya arte; el tooltip y la barra de detalle distinguen por nombre. Cuatro generales reutilizan habilidades de exploración (subcategoría `EXPLORATION`), sin tocar.

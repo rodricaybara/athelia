@@ -37,6 +37,7 @@ func _inject_tokens(panel: CombatArenaPanel) -> void:
 	player.stamina_current = 25
 	player.stamina_max = 40
 	player.is_current_turn = true
+	player.cell = Vector2i(4, 4)
 
 	var enemy1 := CombatTokenData.new()
 	enemy1.entity_id = "enemy_1"
@@ -44,12 +45,14 @@ func _inject_tokens(panel: CombatArenaPanel) -> void:
 	enemy1.hp_current = 12
 	enemy1.hp_max = 40
 	enemy1.is_targeted = true
+	enemy1.cell = Vector2i(11, 4)
 
 	var enemy2 := CombatTokenData.new()
 	enemy2.entity_id = "enemy_2"
 	enemy2.is_party = false
 	enemy2.hp_current = 40
 	enemy2.hp_max = 40
+	enemy2.cell = Vector2i(11, 2)
 
 	panel._vm.combat_tokens = [player, enemy1, enemy2]
 	panel._vm.changed.emit("tokens")
