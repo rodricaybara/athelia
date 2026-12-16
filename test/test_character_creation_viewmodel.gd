@@ -434,7 +434,7 @@ func _test_derived_preview() -> void:
 func _test_derived_config() -> void:
 	print("-- data/ui/character_creation.json (orden y ocultos) --")
 	var f := FileAccess.open(TMP_CONFIG, FileAccess.WRITE)
-	f.store_string('{"schema_version":1,"derived_order":["initiative","ghost_derived","health_max"],"hidden_derived":["stamina_max","armor_rating","armor_class"]}')
+	f.store_string('{"schema_version":1,"derived_order":["initiative","ghost_derived","health_max"],"hidden_derived":["stamina_max","armor_rating","armor_class","movement_points"]}')
 	f.close()
 	var vm := CharacterCreationViewModel.new()
 	vm.ui_config_path = TMP_CONFIG

@@ -1,3 +1,5 @@
 {
-	"cell_size": 64
+	"cell_size": 64,
+	"move_step_seconds": 0.12,
+	"move_max_seconds": 0.6
 }

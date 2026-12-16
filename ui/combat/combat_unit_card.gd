@@ -12,6 +12,8 @@ var _health_bar: ProgressBar = null
 var _stamina_row: Control = null
 var _stamina_value: Label = null
 var _stamina_bar: ProgressBar = null
+var _movement_row: Control = null
+var _movement_value: Label = null
 var _statuses: VBoxContainer = null
 var _status_signature: String = "-"
 
@@ -36,6 +38,15 @@ func _ready() -> void:
 	_stamina_bar = stamina["bar"]
 	_set_fill(_stamina_bar, UITokens.COLOR_GAUGE_EN_PARTY)
 
+	# M-1B — «Movimiento 2/3»: solo en la ficha del protagonista durante su turno
+	_movement_row = HBoxContainer.new()
+	column.add_child(_movement_row)
+	var movement_caption: Label = _make_label(_movement_row, UITokens.FONT_SIZE_SM, UITokens.TEXT_SECONDARY)
+	movement_caption.text = tr("COMBAT_BAR_MOVEMENT")
+	movement_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_movement_value = _make_label(_movement_row, UITokens.FONT_SIZE_SM, UITokens.COLOR_TEXT)
+	_movement_row.visible = false
+
 	_statuses = VBoxContainer.new()
 	_statuses.add_theme_constant_override("separation", UITokens.SPACE_XS)
 	column.add_child(_statuses)
@@ -57,6 +68,11 @@ func render(data: CombatTokenData, title: String) -> void:
 		_stamina_bar.max_value = maxi(data.stamina_max, 1)
 		_stamina_bar.value = data.stamina_current
 		_stamina_value.text = "%d/%d" % [data.stamina_current, data.stamina_max]
+	_movement_row.visible = data.movement_max >= 0
+	if data.movement_max >= 0:
+		_movement_value.text = "%d/%d" % [data.movement_left, data.movement_max]
+		_movement_value.add_theme_color_override("font_color",
+			UITokens.COLOR_TEXT if data.movement_left > 0 else UITokens.COLOR_TEXT_MUTED)
 	_render_statuses(data.statuses)
 
 

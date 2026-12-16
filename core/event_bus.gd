@@ -166,6 +166,11 @@ signal combat_action_executed(actor_id: String, skill_id: String, target_id: Str
 ## Spike 25b — Hecho visible de un combatiente, para la vista de arena (si la hay).
 ## kind: &"damage" {amount: float, critical: bool}, &"miss", &"evaded".
 signal combat_feedback(kind: StringName, entity_id: String, data: Dictionary)
+## M-1B — Un combatiente se ha desplazado por el tablero. Combat la emite DESPUES de actualizar
+## casillas y presupuesto (get_cell y get_movement_left ya devuelven los valores nuevos).
+## path = casillas recorridas, sin el origen; cost = len(path); remaining = puntos que quedan.
+## No pasa por combat_feedback: la vista la anima, no la muestra como numero flotante.
+signal combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: Array[Vector2i], cost: int, remaining: int)
 ## IA-1c — Combat la emite al EMPEZAR a ejecutar una petición (jugador o IA), antes de cobrar
 ## nada. Lleva el action_data completo (con request_id). El registrador de telemetría la usa
 ## en lugar de combat_action_requested, que GameLoop ejecuta de forma síncrona antes de que

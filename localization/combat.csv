@@ -110,3 +110,4 @@ COMBAT_SUMMARY_LOOT_NO_FIT,No room,No cabe
 COMBAT_SUMMARY_CONTINUE_PLAIN,Continue,Continuar
 COMBAT_REASON_WEAPON,Needs a weapon: %s,Necesita arma: %s
 COMBAT_SHORT_WEAPON,Weapon,Arma
+COMBAT_BAR_MOVEMENT,Movement [M],Movimiento [M]

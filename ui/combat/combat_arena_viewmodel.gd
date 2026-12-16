@@ -16,6 +16,8 @@ extends Node
 ##   "background"   → fondo del encuentro resuelto (Grupo 4)
 ##   "summary"      → combate terminado: enseñar `summary` (Spike 25d)
 ##   "combat_ended" → limpiar arena
+##   "moved"        → un combatiente se ha desplazado: la View anima last_move (M-1B)
+##   "move_mode"    → cambió el modo movimiento: casillas, cursor o disponibilidad (M-1B)
 
 signal changed(reason: String)
 
@@ -75,6 +77,23 @@ var order: CombatOrderViewModel = null
 ## null (fondo sólido); el ViewModel solo resuelve el dato.
 var background_texture: Texture2D = null
 
+## M-1B — Estado de vista del movimiento del protagonista. El núcleo (Combat) decide y ejecuta; esto
+## solo dice qué enseñar. move_mode = el tablero resalta las casillas alcanzables y acepta clics
+## y cursor; movement_available = hay puntos y es el momento de usarlos (botón activo).
+var move_mode: bool = false
+var reachable_cells: Array[Vector2i] = []
+var movement_left: int = 0
+var movement_available: bool = false
+## Cursor de casilla (teclado o ratón). INVALID_CELL fuera del modo movimiento.
+var cursor_cell: Vector2i = CombatBoardState.INVALID_CELL
+## Último movimiento recibido: {entity_id, from, to, path, cost, duration}. La View lo lee al oír "moved".
+var last_move: Dictionary = {}
+## Puntos de movimiento del turno en curso (los que había al empezar). -1 hasta el primer turno propio.
+var _movement_total: int = -1
+## true desde player_turn_started hasta la primera vez que el turno llega a PLAYER_ACTION_SELECT:
+## fija el total del turno. Una acción fallida que vuelve a SELECT no lo recalcula.
+var _fresh_turn: bool = false
+
 ## M-1A — Columnas y filas del tablero (las da Combat). La View se configura con este valor:
 ## no consulta a Combat.
 var board_size: Vector2i = Vector2i.ZERO
@@ -104,6 +123,10 @@ func _ready() -> void:
 	EventBus.enemy_turn_started.connect(_on_enemy_turn_started)
 	EventBus.companion_turn_started.connect(_on_companion_turn_started)
 	EventBus.target_changed.connect(_on_target_changed)
+
+	# M-1B — movimiento del protagonista
+	EventBus.turn_phase_changed.connect(_on_turn_phase_changed)
+	EventBus.combatant_moved.connect(_on_combatant_moved)
 
 	# Refuerzos a mitad de combate (enemigos) y rescates narrativos
 	# (companions) — la arena no se reconstruye entera, solo añade la
@@ -152,6 +175,7 @@ func _on_combat_started(_participants: Array) -> void:
 	_ended = false
 	_improvements.clear()
 	board_size = Combat.get_board_size()
+	_reset_movement_state()
 
 	combat_tokens.append(_build_token(PLAYER_ID, true))
 
@@ -353,6 +377,7 @@ func _resolve_background() -> void:
 # ============================================
 
 func _on_player_turn_started() -> void:
+	_fresh_turn = true
 	_set_current_turn(PLAYER_ID)
 
 
@@ -391,6 +416,143 @@ func request_target(entity_id: String) -> void:
 	var controller: Node = get_tree().get_first_node_in_group("player_combat_controller")
 	if controller:
 		controller.request_target(entity_id)
+
+
+# ============================================
+# MOVIMIENTO DEL PROTAGONISTA (M-1B)
+# ============================================
+# Combat valida y ejecuta (request_move); aquí solo se decide qué enseña la vista. La señal
+# combatant_moved no pasa por combat_feedback: no es un número flotante.
+
+## Entra o sale del modo movimiento (botón o tecla M). Solo entra si el controlador admite ahora un
+## movimiento: su turno, entrada activa, sin animación en curso y con puntos.
+func toggle_move_mode() -> void:
+	if move_mode:
+		cancel_move_mode()
+	else:
+		_enter_move_mode()
+
+
+func cancel_move_mode() -> void:
+	if not move_mode:
+		return
+	_set_move_mode(false)
+
+
+func _enter_move_mode() -> void:
+	var controller: Node = get_tree().get_first_node_in_group("player_combat_controller")
+	if controller == null or not controller.can_request_move():
+		return
+	var token: CombatTokenData = _find_token(PLAYER_ID)
+	if token == null:
+		return
+	cursor_cell = token.cell
+	_set_move_mode(true)
+
+
+func _set_move_mode(active: bool) -> void:
+	move_mode = active
+	if not active:
+		cursor_cell = CombatBoardState.INVALID_CELL
+	_refresh_reachable()
+	changed.emit("move_mode")
+
+
+## Clic en una casilla del tablero (o confirmar con el teclado). Solo mueve si es alcanzable ahora.
+func request_move_to(cell: Vector2i) -> void:
+	if not move_mode or not reachable_cells.has(cell):
+		return
+	var controller: Node = get_tree().get_first_node_in_group("player_combat_controller")
+	if controller:
+		controller.request_move(cell)
+
+
+## El ratón o el teclado sitúan el cursor en una casilla del tablero. Fuera del tablero se ignora.
+func set_cursor_cell(cell: Vector2i) -> void:
+	if not move_mode or cell == cursor_cell:
+		return
+	if cell.x < 0 or cell.y < 0 or cell.x >= board_size.x or cell.y >= board_size.y:
+		return
+	cursor_cell = cell
+	changed.emit("move_mode")
+
+
+## Mueve el cursor `delta` casillas sin salirse del tablero.
+func move_cursor(delta: Vector2i) -> void:
+	if not move_mode:
+		return
+	set_cursor_cell(Vector2i(
+		clampi(cursor_cell.x + delta.x, 0, maxi(board_size.x - 1, 0)),
+		clampi(cursor_cell.y + delta.y, 0, maxi(board_size.y - 1, 0))))
+
+
+## Confirmar con el teclado: mueve a la casilla del cursor si es alcanzable; si no, no hace nada.
+func confirm_cursor() -> void:
+	request_move_to(cursor_cell)
+
+
+## Fase del turno: fuera de PLAYER_ACTION_SELECT (acción pedida, turno de otros, fin) se sale del modo.
+func _on_turn_phase_changed(phase: int) -> void:
+	var is_select: bool = phase == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT
+	if not is_select and move_mode:
+		move_mode = false
+		cursor_cell = CombatBoardState.INVALID_CELL
+	if is_select and _fresh_turn:
+		_fresh_turn = false
+		_movement_total = Combat.get_movement_left(PLAYER_ID)
+	_refresh_movement()
+
+
+func _on_combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: Array[Vector2i], cost: int, _remaining: int) -> void:
+	var token: CombatTokenData = _find_token(entity_id)
+	if token == null:
+		return
+	token.cell = to
+	last_move = {
+		"entity_id": entity_id, "from": from, "to": to, "path": path, "cost": cost,
+		"duration": CombatMovementTiming.scaled_duration(cost),
+	}
+	changed.emit("moved")   # primero la animación: así sync() no teletransporta la ficha
+	if entity_id == PLAYER_ID:
+		if move_mode:
+			cursor_cell = to
+		_refresh_movement()
+	else:
+		changed.emit("tokens")
+
+
+## Puntos, casillas alcanzables y disponibilidad. Sin puntos no hay nada que hacer en el modo: se sale.
+func _refresh_movement() -> void:
+	var in_select: bool = GameLoop.is_in_combat() and GameLoop.get_current_phase() == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT
+	movement_left = Combat.get_movement_left(PLAYER_ID) if in_select else 0
+	movement_available = in_select and movement_left > 0
+	if move_mode and not movement_available:
+		move_mode = false
+		cursor_cell = CombatBoardState.INVALID_CELL
+	_refresh_reachable()
+	var token: CombatTokenData = _find_token(PLAYER_ID)
+	if token != null and _movement_total >= 0:
+		token.movement_left = movement_left
+		token.movement_max = _movement_total
+	changed.emit("tokens")
+	changed.emit("move_mode")
+
+
+func _refresh_reachable() -> void:
+	reachable_cells = []
+	if move_mode and movement_available:
+		reachable_cells = Combat.get_reachable_cells(PLAYER_ID)
+
+
+func _reset_movement_state() -> void:
+	move_mode = false
+	reachable_cells = []
+	movement_left = 0
+	movement_available = false
+	cursor_cell = CombatBoardState.INVALID_CELL
+	last_move = {}
+	_movement_total = -1
+	_fresh_turn = false
 
 
 # ============================================
@@ -762,6 +924,10 @@ func _on_skill_improved(entity_id: String, skill_id: String, old_value: int, new
 ## El golpe final se anota y las mejoras de habilidad se tiran dentro de esta misma emisión:
 ## el resumen se publica al final del frame.
 func _on_combat_ended(_result: String) -> void:
+	var had_overlay: bool = move_mode
+	_reset_movement_state()
+	if had_overlay:
+		changed.emit("move_mode")   # la vista apaga la capa de casillas
 	if summary == null:
 		_close()
 		return

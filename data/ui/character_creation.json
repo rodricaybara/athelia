@@ -5,5 +5,5 @@
 		{"id": "survival", "derived": ["health_max", "stamina_max"]},
 		{"id": "combat", "derived": ["melee_damage", "ranged_damage", "initiative"]}
 	],
-	"hidden_derived": ["armor_rating", "armor_class", "base_damage"]
+	"hidden_derived": ["armor_rating", "armor_class", "base_damage", "movement_points"]
 }

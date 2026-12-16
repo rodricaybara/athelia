@@ -123,6 +123,18 @@
 	]
   },
 
+  "movement_points": {
+	"type": "linear_combination",
+	"description": "M-1B: puntos de movimiento por turno (1 casilla = 1 punto). Combat redondea al entero mas proximo (mitades hacia arriba) y limita a minimo 0. Formula candidata D2: 1 + DES/6",
+	"base_constant": 1.0,
+	"terms": [
+	  {
+		"attribute": "dexterity",
+		"coefficient": 0.16666666666666666
+	  }
+	]
+  },
+
   "initiative": {
 	"type": "linear_combination",
 	"description": "Initiative bonus for turn order",

@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30 y M-1A cerrados)
+# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1A y M-1B cerrados)
 
-*Actualizado: 2026-12-15, tras M-1A (modelo espacial del tablero de combate; informe `docs/movimiento_m1a_informe.md`). El rebalanceo de la aventura por profesiones (Spike 30, §30d) y el movimiento táctico (M-1B en adelante) quedan para otros spikes. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-15, tras M-1B (movimiento del protagonista en combate; informe `docs/movimiento_m1b_informe.md`). El rebalanceo de la aventura por profesiones (Spike 30, §30d) y el resto del movimiento táctico (alcance de armas M-1C, movimiento de aliados y enemigos) quedan para otros spikes. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -113,6 +113,16 @@ Informe: `docs/movimiento_m1a_informe.md`; spec: `docs/movimiento_m1a_spec.md`. 
 | T7 | Regresión | **cerrada**: 18 pruebas en verde en la máquina de Fernando; banco `chain_forest_lair` idéntico a N = 60 (la serie de N = 300 no se ejecutó) y los cinco escenarios sueltos del banco idénticos antes y después (n = 50, semilla 1000, 250 combates por versión) |
 | T8 | Documentación de cierre | **cerrada** |
 
+## M-1B — Movimiento del protagonista en combate
+
+Informe: `docs/movimiento_m1b_informe.md`; spec: `docs/movimiento_m1b_spec.md`. Pruebas: `iam1b_test` (55 OK), `iam1b_combat_test` (75 OK) e `iam1b_arena_test` (72 OK). Sin cambios de reglas, IA ni resultados del simulador.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| B1 Núcleo | `CombatBoardState.reachable/path_to/move`, presupuesto y `Combat.request_move`, `combatant_moved`, `movement_points` | **cerrada y validada en partida** |
+| B2 Arena | Modo movimiento (M, ratón, teclado), casillas, animación, bloqueo de entrada, indicador «Movimiento [M] n/m» | **cerrada y validada en partida** (1152×648 y pantalla completa) |
+| B3 Cierre | Banco, informe y documentación | **cerrada**: cinco escenarios (n = 50) y `chain_forest_lair` (N = 60, 25 de 60) idénticos a la base; N = 300 sin ejecutar |
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -133,7 +143,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 18 (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test` e `iam1a_combat_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 57, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 21 (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test` e `iam1b_arena_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 57, iam1b 55, iam1b_combat 75, iam1b_arena 72, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -145,11 +155,14 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 
 ## Pendientes sin spike asignado
 
-**Movimiento táctico (tras M-1A)**
+**Movimiento táctico (tras M-1B)**
+- M-1B cerrada: solo se mueve el protagonista. Quedan Mira, Piku y los enemigos, el alcance de armas (M-1C) y las posiciones en la IA (`CombatSnapshot`).
+- En 1152×648 la barra de acciones solapa un poco la ficha del personaje (aceptado por Fernando). No hay botón «Mover»: un jugador solo con ratón no puede abrir el modo (opción: hacer clicable la línea «Movimiento» de la ficha).
+- Cadena del banco a N = 300 sin ejecutar tras M-1B (N = 60 y los cinco escenarios idénticos).
 - Un companion que se une a mitad de combate (atajo F3 con `companion_piku`) se colgaba en su turno: corregido el 2026-12-15 (`CombatProductionScene` escucha `companion_joined` y crea su `CompanionAI`); validado en partida hasta el fin del combate. Sin prueba automática del caso.
-- Una entidad pendiente (tablero lleno) sigue en `turn_order` sin casilla: M-1B debe definir qué hace.
+- Una entidad pendiente (tablero lleno) sigue en `turn_order` sin casilla; para el protagonista `request_move` devuelve `NO_CELL`, y falta definir qué hace el resto cuando empiecen a moverse.
 - Sin ver en partida: huida de un enemigo con la casilla liberada, refuerzo real en pantalla (solo probado emitiendo la señal y, en el simulador, sin arena) y tablero lleno. Cadena del banco a N = 300 sin ejecutar tras M-1A (las series de N = 60 y la comparación de los cinco escenarios a n = 50 salieron idénticas).
-- El atajo F3 (`DEBUG_JOIN_COMPANION_ID` en `combat_production_scene.gd`) y `companion_piku.tres` son de pruebas: retirarlos o ampliarlos al cerrar el movimiento.
+- El atajo F3 (`DEBUG_JOIN_COMPANION_ID` en `combat_production_scene.gd`) y `companion_piku.tres` son de pruebas: retirarlos o ampliarlos cuando se mueva el resto de combatientes.
 - El comentario de `scenes/combat/combat_test.gd` (legado) conecta `Combat.combat_started`, que `CombatSystem` no declara; no afecta a M-1A.
 
 **Armas y creación bárbara (tras el Spike 28)**

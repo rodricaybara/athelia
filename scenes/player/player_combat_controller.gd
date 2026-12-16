@@ -5,6 +5,8 @@ extends Node
 ##
 ## Responsabilidades POST-REFACTOR:
 ## - Capturar input de los slots del loadout (teclas 1-3, Q, E, R, F, G)
+## - M-1B: pedir el movimiento del protagonista (request_move) y bloquear la entrada mientras se
+##   anima (temporizador propio: se libera solo y no depende de que la vista avise)
 ## - Ser la entrada única de las acciones del protagonista (teclas, botones y jugador de pruebas)
 ## - Aplicar la regla de consumibles: uno por turno, solo en su turno y en pie
 ## - Gestionar targeting de enemigos (Tab para cambiar)
@@ -30,6 +32,8 @@ extends Node
 ##   combat_consumable_1 → F
 ##   combat_consumable_2 → G
 ##   cycle_target        → Tab
+##   (M-1B, las lee la arena: combat_move_mode → M, combat_move_left/right/up/down → A/D/W/S y
+##    flechas, combat_move_confirm → Intro/Espacio; cancelar es ui_cancel)
 
 # ============================================
 # CONFIGURACIÓN
@@ -72,6 +76,14 @@ var input_enabled: bool = false
 
 ## ¿Ya se ha usado un consumible en este turno?
 var _item_used_this_turn: bool = false
+
+## M-1B — true mientras dura la animación de un movimiento. Durante ese tiempo request_move,
+## request_skill, request_item, request_slot, request_target y las teclas se ignoran sin avisos.
+## El núcleo ya está en su estado final desde que se pidió el movimiento: esto solo evita que la
+## vista tenga que pintar dos cosas a la vez.
+var _move_locked: bool = false
+## Cada bloqueo lleva un número: un temporizador antiguo no libera uno más reciente.
+var _lock_serial: int = 0
 
 # ============================================
 # REFERENCIAS
@@ -123,6 +135,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if game_loop.get_current_phase() != GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT:
+		return
+
+	if _move_locked:
 		return
 
 	# Cambiar target con Tab
@@ -241,6 +256,7 @@ func _request_special_action(skill_id: String) -> void:
 # ============================================
 
 func _on_turn_phase_changed(new_phase) -> void:
+	_clear_move_lock()   # cambiar de fase libera el bloqueo del movimiento
 	match new_phase:
 		GameLoopSystem.TurnPhase.PLAYER_TURN_START:
 			_set_input_enabled(false)
@@ -265,6 +281,7 @@ func _on_turn_phase_changed(new_phase) -> void:
 
 func _on_combat_started(_participants: Array) -> void:
 	print("[PlayerCombatController] Combat started")
+	_clear_move_lock()
 	_set_item_used(false)
 	_update_available_targets()
 
@@ -277,6 +294,7 @@ func _on_combat_started(_participants: Array) -> void:
 
 func _on_combat_ended(result: String) -> void:
 	print("[PlayerCombatController] Combat ended: %s" % result)
+	_clear_move_lock()
 	_set_input_enabled(false)
 	current_target = ""
 	current_target_index = 0
@@ -306,6 +324,29 @@ func is_input_enabled() -> bool:
 	return input_enabled
 
 
+## M-1B — Bloquea la entrada `seconds` segundos (la duración de la animación). 0 o menos: sin bloqueo.
+func _lock_moves(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	_move_locked = true
+	_lock_serial += 1
+	get_tree().create_timer(seconds).timeout.connect(_on_move_lock_timeout.bind(_lock_serial))
+
+
+func _on_move_lock_timeout(serial: int) -> void:
+	if serial == _lock_serial:
+		_move_locked = false
+
+
+func _clear_move_lock() -> void:
+	_lock_serial += 1   # invalida los temporizadores pendientes
+	_move_locked = false
+
+
+func is_move_locked() -> bool:
+	return _move_locked
+
+
 func _set_item_used(used: bool) -> void:
 	_item_used_this_turn = used
 	EventBus.combat_item_availability_changed.emit(not used)
@@ -317,6 +358,8 @@ func _set_item_used(used: bool) -> void:
 
 ## Entrada única de teclas y botones: usa lo que haya en el slot del loadout.
 func request_slot(slot_id: String) -> void:
+	if _move_locked:
+		return
 	if not input_enabled:
 		print("[PlayerCombatController] Input disabled, cannot use slot %s" % slot_id)
 		return
@@ -336,13 +379,15 @@ func request_slot(slot_id: String) -> void:
 
 ## ¿Puede usar ahora un consumible? Su turno, en pie y ninguno usado todavía en el turno.
 func can_use_item() -> bool:
-	return input_enabled and not _item_used_this_turn \
+	return input_enabled and not _move_locked and not _item_used_this_turn \
 		and game_loop.get_current_phase() == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT \
 		and Resources.get_resource_amount(player_id, "health") > 0.0
 
 
 ## Usa un consumible sin gastar el turno. Devuelve true si se ha consumido.
 func request_item(item_id: String) -> bool:
+	if _move_locked:
+		return false
 	if not can_use_item():
 		print("[PlayerCombatController] No puede usar %s ahora (uno por turno, en tu turno y en pie)" % item_id)
 		return false
@@ -361,19 +406,21 @@ func request_item(item_id: String) -> bool:
 
 
 func request_skill(skill_id: String) -> void:
+	if _move_locked:
+		return
 	if not input_enabled:
 		print("[PlayerCombatController] Input disabled, cannot use skill")
 		return
 	_request_skill_use(skill_id)
 
 func request_cycle_target() -> void:
-	if not input_enabled:
+	if not input_enabled or _move_locked:
 		return
 	_cycle_target()
 
 ## Elige un objetivo concreto (clic en su ficha). Devuelve false si no es válido ahora.
 func request_target(entity_id: String) -> bool:
-	if not input_enabled:
+	if not input_enabled or _move_locked:
 		return false
 	_update_available_targets()   # incluye refuerzos llegados desde el último cambio
 	var index: int = available_targets.find(entity_id)
@@ -384,6 +431,27 @@ func request_target(entity_id: String) -> bool:
 	print("[PlayerCombatController] Target selected: %s" % current_target)
 	EventBus.emit_signal("target_changed", current_target)
 	return true
+
+## M-1B — ¿Puede pedir un movimiento ahora? Entrada activa, sin animación en curso, en
+## PLAYER_ACTION_SELECT y con puntos. (La validación definitiva es de Combat.request_move.)
+func can_request_move() -> bool:
+	return input_enabled and not _move_locked and game_loop != null and game_loop.is_in_combat() \
+		and game_loop.get_current_phase() == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT \
+		and Combat.get_movement_left(player_id) > 0
+
+
+## M-1B — Pide mover al protagonista a `cell` (clic o teclado). Es una acción libre: no cambia de
+## fase ni cierra el turno. Devuelve true si Combat lo ha ejecutado; entonces bloquea la entrada
+## lo que dure la animación (CombatMovementTiming, escalado por presentation_delay; 0 = sin bloqueo).
+func request_move(cell: Vector2i) -> bool:
+	if not input_enabled or _move_locked:
+		return false
+	var result: Dictionary = Combat.request_move(player_id, cell)
+	if not bool(result.get("ok", false)):
+		return false
+	_lock_moves(CombatMovementTiming.scaled_duration(int(result["cost"])))
+	return true
+
 
 func get_available_targets() -> Array[String]:
 	return available_targets.duplicate()

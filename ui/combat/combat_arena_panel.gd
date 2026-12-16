@@ -59,6 +59,9 @@ func _ready() -> void:
 	_board.combatant_clicked.connect(_vm.request_target)
 	_board.combatant_hovered.connect(_on_combatant_hovered)
 	_action_bar.slot_pressed.connect(_on_slot_action_pressed)
+	# M-1B — movimiento del protagonista
+	_board.cell_clicked.connect(_vm.request_move_to)
+	_board.cell_hovered.connect(_vm.set_cursor_cell)
 	_summary.continue_pressed.connect(_vm.request_continue)
 	_summary.collect_pressed.connect(_vm.request_collect)
 	_summary.collect_all_pressed.connect(_vm.request_collect_all)
@@ -207,6 +210,32 @@ func _make_label(parent: Node, font_size: int, color: Color) -> Label:
 	return label
 
 
+## M-1B — Teclado del movimiento. Solo con la ventana visible y sin resumen; M abre/cierra el modo,
+## las direcciones mueven el cursor, Intro/Espacio confirman y ui_cancel sale (solo si el modo está abierto).
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or _summary.visible or not event.is_pressed() or event.is_echo():
+		return
+	if event.is_action("combat_move_mode"):
+		_vm.toggle_move_mode()
+	elif not _vm.move_mode:
+		return
+	elif event.is_action("ui_cancel"):
+		_vm.cancel_move_mode()
+	elif event.is_action("combat_move_confirm"):
+		_vm.confirm_cursor()
+	elif event.is_action("combat_move_left"):
+		_vm.move_cursor(Vector2i.LEFT)
+	elif event.is_action("combat_move_right"):
+		_vm.move_cursor(Vector2i.RIGHT)
+	elif event.is_action("combat_move_up"):
+		_vm.move_cursor(Vector2i.UP)
+	elif event.is_action("combat_move_down"):
+		_vm.move_cursor(Vector2i.DOWN)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
 func _on_root_resized() -> void:
 	var compact: bool = _root.size.x < COMPACT_BELOW
 	_action_bar.set_compact(compact)
@@ -245,6 +274,12 @@ func _on_vm_changed(reason: String) -> void:
 			_action_bar.render(_vm.action_menu.action_slots)
 		"resources":
 			pass  # PV y estamina llegan por "tokens"
+		"moved":
+			# M-1B — antes que "tokens": sync() no debe teletransportar la ficha que se anima
+			var move: Dictionary = _vm.last_move
+			_board.animate_move(move["entity_id"], move["path"], move["duration"])
+		"move_mode":
+			_board.set_move_overlay(_vm.reachable_cells, _vm.cursor_cell, _vm.move_mode)
 		_:
 			push_warning("[CombatArenaPanel] Razón desconocida: %s" % reason)
 

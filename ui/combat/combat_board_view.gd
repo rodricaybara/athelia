@@ -12,14 +12,24 @@ extends Control
 ##   clear()                    → vaciar al acabar el combate
 ##   combatant_clicked(id)      → el jugador ha pulsado una ficha
 ##   combatant_hovered(id)      → ratón sobre una ficha ("" al salir)
+##   set_move_overlay(cells, cursor, active) → M-1B: casillas alcanzables y cursor (o nada)
+##   animate_move(id, path, seconds)         → M-1B: desliza la ficha por el camino
+##   cell_clicked(cell) / cell_hovered(cell) → M-1B: clic o ratón sobre una casilla del tablero
 ##
 ## La casilla de cada ficha la decide el core (Combat.get_cell) y llega en CombatTokenData.cell;
 ## esta vista solo la dibuja y no asigna ni guarda posiciones propias. Las dimensiones del
 ## tablero llegan con configure(); de data/ui/combat_board.json solo se lee el tamaño de casilla.
-## Todavía no hay movimiento.
+##
+## M-1B — Movimiento. sync() recoloca una ficha cuando cambia su casilla. animate_move() la
+## desliza por el camino; mientras dura, sync() solo guarda la casilla nueva y la ficha queda en
+## ella al terminar. Si la animación se interrumpe (cambio de tamaño, clear()) la ficha salta a su
+## casilla final: nunca queda en una posición intermedia. La capa de casillas solo recibe el ratón
+## mientras el modo movimiento está activo; las fichas siguen por encima (clic en ficha = objetivo).
 
 signal combatant_clicked(entity_id: String)
 signal combatant_hovered(entity_id: String)
+signal cell_clicked(cell: Vector2i)
+signal cell_hovered(cell: Vector2i)
 
 const LAYOUT_PATH: String = "res://data/ui/combat_board.json"
 const DamageNumberScene: PackedScene = preload("res://ui/damage_number.tscn")
@@ -36,8 +46,15 @@ var _cell_size: float = 64.0
 ## entity_id → Vector2i (copia de la casilla que trae la ficha; no se decide aquí)
 var _cells: Dictionary = {}
 
+## M-1B — entity_id → Tween de la animación en curso
+var _animations: Dictionary = {}
+var _move_cells: Array[Vector2i] = []
+var _move_cursor: Vector2i = Vector2i(-1, -1)
+var _move_active: bool = false
+
 var _background: TextureRect = null
 var _grid: Control = null
+var _move_layer: Control = null
 var _units: Control = null
 var _effects: Control = null
 
@@ -51,6 +68,9 @@ func _ready() -> void:
 	_add_layer(_background)
 	_grid = _add_layer(Control.new())
 	_grid.draw.connect(_draw_grid)
+	_move_layer = _add_layer(Control.new())
+	_move_layer.draw.connect(_draw_move_layer)
+	_move_layer.gui_input.connect(_on_move_layer_input)
 	_units = _add_layer(Control.new())
 	_effects = _add_layer(Control.new())
 	resized.connect(_layout)
@@ -77,6 +97,10 @@ func sync(tokens: Array) -> void:
 			if not _is_valid_cell(data.cell):
 				continue
 			figure = _add_combatant(data)
+		elif _is_valid_cell(data.cell) and _cells.get(data.entity_id) != data.cell:
+			_cells[data.entity_id] = data.cell
+			if not _animations.has(data.entity_id):
+				_place(data.entity_id)   # M-1B: la ficha sigue a su casilla (H18)
 		figure.set_data(data)
 
 
@@ -90,6 +114,11 @@ func anchor_for(entity_id: String) -> Vector2:
 	if figure == null:
 		return Vector2.ZERO
 	var rect: Rect2 = figure.get_global_rect()
+	if _animations.has(entity_id):
+		# Durante la animación el ancla sale de la casilla destino, no de la ficha en marcha (H20).
+		var cell_px: float = _cell_size * _board_scale()
+		var target: Vector2 = global_position + _board_rect().position + Vector2(_cells[entity_id]) * cell_px
+		rect = Rect2(target, Vector2(cell_px, cell_px))
 	return Vector2(rect.get_center().x, rect.position.y - UITokens.SPACE_SM)
 
 
@@ -112,7 +141,41 @@ func show_event(kind: StringName, entity_id: String, data: Dictionary) -> void:
 			number.queue_free()
 
 
+## M-1B — Casillas alcanzables (resaltadas) y cursor. `active` false quita la capa y deja pasar el ratón.
+func set_move_overlay(cells: Array, cursor: Vector2i, active: bool) -> void:
+	_move_cells.clear()
+	for cell in cells:
+		_move_cells.append(cell)
+	_move_cursor = cursor
+	_move_active = active
+	_move_layer.mouse_filter = Control.MOUSE_FILTER_STOP if active else Control.MOUSE_FILTER_IGNORE
+	_move_layer.queue_redraw()
+
+
+## M-1B — Desliza la ficha por `path` (casillas recorridas, sin el origen) en `seconds`. Sin ficha,
+## sin camino o con duración 0, no anima: sync() la coloca directamente en su casilla.
+func animate_move(entity_id: String, path: Array, seconds: float) -> void:
+	var slot: Control = slots.get(entity_id)
+	if slot == null or path.is_empty() or seconds <= 0.0:
+		return
+	_finish_animation(entity_id)
+	var cell_px: float = _cell_size * _board_scale()
+	var origin: Vector2 = _board_rect().position
+	var step: float = seconds / path.size()
+	var tween: Tween = create_tween()
+	for cell in path:
+		tween.tween_property(slot, "position", origin + Vector2(cell) * cell_px, step)
+	tween.finished.connect(_on_animation_finished.bind(entity_id))
+	_animations[entity_id] = tween
+
+
+func is_animating(entity_id: String) -> bool:
+	return _animations.has(entity_id)
+
+
 func clear() -> void:
+	_finish_all_animations(false)
+	set_move_overlay([], Vector2i(-1, -1), false)
 	for slot in slots.values():
 		slot.queue_free()
 	slots.clear()
@@ -155,9 +218,75 @@ func _on_hover_changed(hovered: bool, entity_id: String) -> void:
 
 
 func _layout() -> void:
+	_finish_all_animations(true)   # una animación a medias no sobrevive a un cambio de tamaño
 	for entity_id in slots:
 		_place(entity_id)
 	_grid.queue_redraw()
+	_move_layer.queue_redraw()
+
+
+func _on_animation_finished(entity_id: String) -> void:
+	_animations.erase(entity_id)
+	if slots.has(entity_id):
+		_place(entity_id)
+
+
+## Corta la animación de una ficha y la deja en su casilla final.
+func _finish_animation(entity_id: String) -> void:
+	var tween: Tween = _animations.get(entity_id)
+	if tween == null:
+		return
+	tween.kill()
+	_animations.erase(entity_id)
+	if slots.has(entity_id):
+		_place(entity_id)
+
+
+func _finish_all_animations(place: bool) -> void:
+	for entity_id in _animations.keys():
+		(_animations[entity_id] as Tween).kill()
+	_animations.clear()
+	if place:
+		for entity_id in slots:
+			_place(entity_id)
+
+
+## Casilla del tablero bajo un punto local de esta vista; INVALID si queda fuera.
+func _cell_under_point(point: Vector2) -> Vector2i:
+	var board: Rect2 = _board_rect()
+	if not board.has_point(point):
+		return Vector2i(-1, -1)
+	var cell_px: float = _cell_size * _board_scale()
+	return Vector2i(int((point.x - board.position.x) / cell_px), int((point.y - board.position.y) / cell_px))
+
+
+func _on_move_layer_input(event: InputEvent) -> void:
+	if not _move_active:
+		return
+	if event is InputEventMouseMotion:
+		var cell: Vector2i = _cell_under_point(event.position)
+		if _is_valid_cell(cell):
+			cell_hovered.emit(cell)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var cell: Vector2i = _cell_under_point(event.position)
+		if _is_valid_cell(cell):
+			cell_clicked.emit(cell)
+			accept_event()
+
+
+func _draw_move_layer() -> void:
+	if not _move_active:
+		return
+	var step: float = _cell_size * _board_scale()
+	var origin: Vector2 = _board_rect().position
+	for cell in _move_cells:
+		var rect := Rect2(origin + Vector2(cell) * step, Vector2(step, step))
+		_move_layer.draw_rect(rect, UITokens.COLOR_MOVE_REACHABLE)
+		_move_layer.draw_rect(rect, UITokens.COLOR_MOVE_REACHABLE_EDGE, false, UITokens.BORDER_WIDTH)
+	if _is_valid_cell(_move_cursor):
+		var color: Color = UITokens.COLOR_MOVE_CURSOR if _move_cells.has(_move_cursor) else UITokens.COLOR_MOVE_CURSOR_BLOCKED
+		var cursor_rect := Rect2(origin + Vector2(_move_cursor) * step, Vector2(step, step))
+		_move_layer.draw_rect(cursor_rect, color, false, UITokens.BORDER_WIDTH_FOCUS)
 
 
 func _board_scale() -> float:

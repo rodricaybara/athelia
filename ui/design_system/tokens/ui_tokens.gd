@@ -326,6 +326,11 @@ const COLOR_BOARD_FILL: Color = Color("#4A4232")
 const COLOR_BOARD_LINE: Color = Color("#111009", 0.35)
 ## Velo sobre la ilustración del encuentro, para que las fichas se lean.
 const COLOR_BOARD_SCRIM: Color = Color("#111009", 0.2)
+## M-1B — casillas a las que puede llegar el protagonista, y cursor de casilla (ratón o teclado).
+const COLOR_MOVE_REACHABLE: Color = Color("#C9A96E", 0.22)
+const COLOR_MOVE_REACHABLE_EDGE: Color = Color("#C9A96E", 0.65)
+const COLOR_MOVE_CURSOR: Color = COLOR_TURN_INDICATOR
+const COLOR_MOVE_CURSOR_BLOCKED: Color = Color("#C07060", 0.8)
 const COLOR_FIGURE_PARTY: Color = Color("#3F4F2E")
 const COLOR_FIGURE_ENEMY: Color = Color("#4A2A24")
 const COLOR_FIGURE_HP_ENEMY: Color = Color("#C0504A")

@@ -6,11 +6,12 @@ extends RefCounted
 ## Responsabilidades:
 ## - Dimensiones, casillas y ocupación (una ficha por casilla)
 ## - Vecinos (8) y distancia (Chebyshev: la diagonal cuenta como recta)
+## - Movimiento (M-1B): casillas alcanzables, camino de coste mínimo y desplazamiento atómico
 ## - Colocación determinista de combatientes por bando y zona de aparición
 ## - Pendientes: entidades que no han encontrado casilla y se reintentan
 ##
 ## NO gestiona:
-## - Rutas, puntos de movimiento, alcance, línea de visión ni terreno (M-1B en adelante)
+## - Puntos de movimiento (los lleva Combat), alcance, línea de visión ni terreno
 ## - Qué combatientes hay ni cuándo entran (lo decide CombatSystem)
 ## - Nada visual: la vista solo copia la casilla que le dan
 ##
@@ -178,6 +179,85 @@ func remove(entity_id: String) -> bool:
 	_id_by_cell.erase(_cell_by_id[entity_id])
 	_cell_by_id.erase(entity_id)
 	return true
+
+
+# ============================================
+# MOVIMIENTO (M-1B)
+# ============================================
+
+## Casillas a las que puede llegar `entity_id` con `budget` puntos: { casilla: {cost, prev} }, en
+## el orden en que se descubren. `prev` es la casilla anterior del camino (la propia casilla de
+## origen para los pasos de coste 1). Excluye la casilla propia y las ocupadas.
+## Búsqueda en anchura sobre las 8 vecinas (1 punto por casilla). Las reglas se aplican en cada
+## paso, no solo al destino: una casilla ocupada (viva o caída, aliada o enemiga) ni se pisa ni
+## se atraviesa, y una diagonal solo se prohíbe si LAS DOS casillas ortogonales adyacentes están
+## ocupadas. El que se mueve no cuenta como ocupante de su propia casilla de origen (la deja
+## libre al moverse). Desempate determinista: orden de neighbors() y primero en llegar.
+## Vacío si budget <= 0 o la entidad no tiene casilla.
+func reachable(entity_id: String, budget: int) -> Dictionary:
+	var result: Dictionary = {}
+	if budget <= 0 or not _cell_by_id.has(entity_id):
+		return result
+	var origin: Vector2i = _cell_by_id[entity_id]
+	var seen: Dictionary = {origin: true}
+	var frontier: Array[Vector2i] = [origin]
+	var cost: int = 0
+	while not frontier.is_empty() and cost < budget:
+		cost += 1
+		var next_frontier: Array[Vector2i] = []
+		for cell in frontier:
+			for next in neighbors(cell):
+				if seen.has(next) or _blocked_for(next, entity_id):
+					continue
+				if not _diagonal_allowed(cell, next, entity_id):
+					continue
+				seen[next] = true
+				result[next] = {"cost": cost, "prev": cell}
+				next_frontier.append(next)
+		frontier = next_frontier
+	return result
+
+
+## Camino de coste mínimo hasta `cell` SIN el origen (el último elemento es `cell`). Vacío si no
+## es alcanzable con `budget`. Su longitud es el coste.
+func path_to(entity_id: String, cell: Vector2i, budget: int) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	var reach: Dictionary = reachable(entity_id, budget)
+	if not reach.has(cell):
+		return path
+	var origin: Vector2i = _cell_by_id[entity_id]
+	var current: Vector2i = cell
+	while current != origin:
+		path.push_front(current)
+		current = reach[current]["prev"]
+	return path
+
+
+## Mueve la ficha a `cell` de forma atómica. false, sin cambios, si no está en el tablero, el
+## destino está fuera u ocupado (incluida su propia casilla). No valida presupuesto ni camino:
+## eso es de Combat.
+func move(entity_id: String, cell: Vector2i) -> bool:
+	if not _cell_by_id.has(entity_id) or not is_free(cell):
+		return false
+	_id_by_cell.erase(_cell_by_id[entity_id])
+	_cell_by_id[entity_id] = cell
+	_id_by_cell[cell] = entity_id
+	return true
+
+
+## ¿La casilla está ocupada por alguien que no es `mover`?
+func _blocked_for(cell: Vector2i, mover: String) -> bool:
+	var occupant: String = _id_by_cell.get(cell, "")
+	return not occupant.is_empty() and occupant != mover
+
+
+## Regla de la esquina: un paso diagonal se rechaza solo si las dos ortogonales están ocupadas.
+## Con origen y destino dentro del tablero, las dos ortogonales también lo están.
+func _diagonal_allowed(from: Vector2i, to: Vector2i, mover: String) -> bool:
+	var step: Vector2i = to - from
+	if step.x == 0 or step.y == 0:
+		return true
+	return not (_blocked_for(Vector2i(from.x + step.x, from.y), mover) and _blocked_for(Vector2i(from.x, from.y + step.y), mover))
 
 
 # ============================================

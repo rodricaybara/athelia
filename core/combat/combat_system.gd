@@ -85,6 +85,19 @@ var _noted: Dictionary = {}
 ## expone en lectura (get_cell, get_board_size, get_occupant); nadie recibe el módulo.
 var _board: CombatBoardState = null
 
+## M-1B — Derivado que da los puntos de movimiento por turno (data/formulas/derived_attributes.json).
+const MOVEMENT_DERIVED_ID: String = "movement_points"
+## M-1B — Margen del redondeo al entero más próximo (mitades hacia arriba). DES 3, 9 y 15 dan
+## exactamente x,5 con la fórmula 1 + DES/6, y el coeficiente 1/6 no es exacto en coma flotante
+## (9 × 1/6 puede salir 1,4999…98). Es el ÚNICO sitio donde se define: no se confía en el coeficiente.
+const MOVEMENT_ROUND_EPSILON: float = 0.0001
+
+## M-1B — Puntos de movimiento que le quedan a cada entidad en este turno: { entity_id: int }.
+## Solo se rellena para el protagonista, en player_turn_started. Se pone a 0 (se vacía) al salir
+## de su turno (turn_phase_changed), en combat_preparing y en combat_ended. Una acción fallida
+## que devuelve a PLAYER_ACTION_SELECT NO lo toca: el presupuesto solo se fija al empezar el turno.
+var _movement_left: Dictionary = {}
+
 # ============================================
 # REFERENCIAS A SISTEMAS
 # ============================================
@@ -116,6 +129,7 @@ func _ready():
 	if EventBus:
 		EventBus.execute_combat_action.connect(_on_execute_combat_action)
 		EventBus.player_turn_started.connect(_on_player_turn_started)
+		EventBus.turn_phase_changed.connect(_on_turn_phase_changed)
 		EventBus.character_died.connect(_on_character_death)
 		EventBus.defend_requested.connect(_on_defend_requested)
 		EventBus.flee_requested.connect(_on_flee_requested)
@@ -173,6 +187,7 @@ func _on_combat_ended(_result: String) -> void:
 	_fled.clear()
 	_noted.clear()
 	_board.reset()
+	_movement_left.clear()
 	if _defense_module:
 		_defense_module.reset()
 	if _escape_module:
@@ -278,6 +293,11 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 ## Callback: Inicio del turno del jugador
 func _on_player_turn_started() -> void:
 	print("[CombatSystem] Player turn started - processing buffs and modules")
+
+	# 0. M-1B — Presupuesto de movimiento del turno (lo no gastado del anterior se pierde).
+	# Va primero: si el combate acaba dentro de este callback, combat_ended lo vacía.
+	_movement_left.clear()
+	_movement_left[PLAYER_ID] = get_movement_points(PLAYER_ID)
 
 	# 1. Ticks de recursos (bleeding, regen, drain)
 	_process_resource_ticks(PLAYER_ID)
@@ -1281,6 +1301,84 @@ func is_board_pending(entity_id: String) -> bool:
 
 
 # ============================================
+# MOVIMIENTO (M-1B)
+# ============================================
+# Combat valida y ejecuta; la vista solo recibe EventBus.combatant_moved y la anima. El estado
+# (casillas y presupuesto) ya es coherente cuando se emite: Combat no espera a ninguna animación.
+
+## Entero de puntos que da un valor resuelto de `movement_points`: redondeo al más próximo
+## (mitades hacia arriba, con MOVEMENT_ROUND_EPSILON) y mínimo 0.
+static func movement_points_from_value(value: float) -> int:
+	return maxi(0, floori(value + 0.5 + MOVEMENT_ROUND_EPSILON))
+
+
+## Puntos de movimiento por turno de la entidad (con modificadores). Existe para todas; en M-1B
+## solo se usa el del protagonista. 0 si no está registrada.
+func get_movement_points(entity_id: String) -> int:
+	if not Characters.has_entity(entity_id):
+		return 0
+	return movement_points_from_value(AttributeResolver.resolve(entity_id, MOVEMENT_DERIVED_ID, {}))
+
+
+## Puntos que le quedan en el turno en curso; 0 fuera de su turno y para quien no tiene presupuesto.
+func get_movement_left(entity_id: String) -> int:
+	return int(_movement_left.get(entity_id, 0))
+
+
+## Casillas a las que llega con los puntos que le quedan, en el orden de descubrimiento de la
+## búsqueda. Solo mira el presupuesto: no comprueba la fase (request_move sí).
+func get_reachable_cells(entity_id: String) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for cell in _board.reachable(entity_id, get_movement_left(entity_id)):
+		cells.append(cell)
+	return cells
+
+
+## Pide mover a `entity_id` hasta `cell`. Devuelve {ok, reason, path, cost, remaining}.
+## Motivos, en este orden: NOT_PLAYER, WRONG_PHASE, NO_CELL, OUT_OF_BOARD, OCCUPIED, UNREACHABLE
+## (no hay camino libre aunque sobrasen puntos; también la casilla propia), NO_BUDGET (hay camino
+## pero cuesta más de lo que queda). Si es válida: mueve, descuenta y DESPUÉS emite combatant_moved.
+func request_move(entity_id: String, cell: Vector2i) -> Dictionary:
+	if entity_id != PLAYER_ID:
+		return _move_result(false, "NOT_PLAYER", entity_id)
+	if not GameLoop.is_in_combat() or GameLoop.get_current_phase() != GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT:
+		return _move_result(false, "WRONG_PHASE", entity_id)
+	if not _board.has(entity_id):
+		return _move_result(false, "NO_CELL", entity_id)
+	if not _board.is_inside(cell):
+		return _move_result(false, "OUT_OF_BOARD", entity_id)
+	var occupant: String = _board.occupant_at(cell)
+	if not occupant.is_empty() and occupant != entity_id:
+		return _move_result(false, "OCCUPIED", entity_id)
+	var board_size: Vector2i = _board.size()
+	var path: Array[Vector2i] = _board.path_to(entity_id, cell, board_size.x * board_size.y)
+	if path.is_empty():
+		return _move_result(false, "UNREACHABLE", entity_id)
+	var cost: int = path.size()
+	if cost > get_movement_left(entity_id):
+		return _move_result(false, "NO_BUDGET", entity_id)
+	var origin: Vector2i = _board.cell_of(entity_id)
+	if not _board.move(entity_id, cell):
+		return _move_result(false, "UNREACHABLE", entity_id)
+	_movement_left[entity_id] = get_movement_left(entity_id) - cost
+	var remaining: int = get_movement_left(entity_id)
+	EventBus.combatant_moved.emit(entity_id, origin, cell, path, cost, remaining)
+	return {"ok": true, "reason": "", "path": path, "cost": cost, "remaining": remaining}
+
+
+func _move_result(ok: bool, reason: String, entity_id: String) -> Dictionary:
+	var path: Array[Vector2i] = []
+	return {"ok": ok, "reason": reason, "path": path, "cost": 0, "remaining": get_movement_left(entity_id)}
+
+
+## Fuera de la acción del protagonista el presupuesto vale 0 (turnos de compañeros y enemigos,
+## fin de ronda, incapacitado). PLAYER_ACTION_SELECT y PLAYER_ACTION_RESOLVE lo conservan.
+func _on_turn_phase_changed(new_phase: int) -> void:
+	if new_phase != GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT and new_phase != GameLoopSystem.TurnPhase.PLAYER_ACTION_RESOLVE:
+		_movement_left.clear()
+
+
+# ============================================
 # CANDIDATAS, AMENAZA Y CONDICIONES VISIBLES (IA-0c) — SOLO LECTURA
 # ============================================
 # Nada de este bloque consume buffs, emite señales ni toca el RNG. Nadie lo llama aún en
@@ -1798,6 +1896,7 @@ func get_last_attacker(target_id: String) -> String:
 ## la casilla de siempre. Reinicia primero: un combate anterior mal cerrado no deja restos.
 func _on_combat_preparing(_participants: Array) -> void:
 	_board.reset()
+	_movement_left.clear()
 	_place_on_board(PLAYER_ID, true)
 	var party: Node = get_node_or_null("/root/Party")
 	if party:

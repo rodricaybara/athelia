@@ -361,7 +361,12 @@ func _test_e_contracts() -> void:
 	var view: String = _code_of(BOARD_VIEW_PATH)
 	_check(not view.contains("party_cells") and not view.contains("enemy_cells") and not view.contains("_cell_at("), "la vista ya no reparte casillas")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(BOARD_JSON_PATH))
-	_check(parsed is Dictionary and (parsed as Dictionary).keys() == ["cell_size"], "combat_board.json solo conserva cell_size")
+	# M-1B añade al JSON el ritmo de la animación de movimiento (move_*); las casillas siguen sin estar aquí.
+	var board_keys_ok: bool = parsed is Dictionary and (parsed as Dictionary).has("cell_size")
+	if parsed is Dictionary:
+		for key in (parsed as Dictionary).keys():
+			board_keys_ok = board_keys_ok and (key == "cell_size" or String(key).begins_with("move_"))
+	_check(board_keys_ok, "combat_board.json solo conserva cell_size (y los move_* de M-1B)")
 
 
 # ================================================================ apoyo
