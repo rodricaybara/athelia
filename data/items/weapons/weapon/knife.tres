@@ -8,6 +8,7 @@ id = "knife"
 name_key = "ITEM_KNIFE_NAME"
 description_key = "ITEM_KNIFE_DESC"
 weapon_skill_id = "skill.weapon.one_handed"
+weapon_range = 1
 weapon_damage = 3.0
 weight = 0.5
 base_value = 33

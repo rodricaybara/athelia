@@ -7,6 +7,7 @@
 script = ExtResource("2_item")
 id = "shortbow"
 weapon_skill_id = "skill.weapon.projectile"
+weapon_range = 8
 weapon_damage = 3.0
 damage_attribute = "ranged_damage"
 two_handed = true

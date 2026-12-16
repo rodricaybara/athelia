@@ -14,6 +14,7 @@ extends Control
 ##   combatant_hovered(id)      → ratón sobre una ficha ("" al salir)
 ##   set_move_overlay(cells, cursor, active) → M-1B: casillas alcanzables y cursor (o nada)
 ##   animate_move(id, path, seconds)         → M-1B: desliza la ficha por el camino
+##   set_range_overlay(cells)   → M-1C: casillas del alcance de referencia (vacío = nada); no recibe ratón
 ##   cell_clicked(cell) / cell_hovered(cell) → M-1B: clic o ratón sobre una casilla del tablero
 ##
 ## La casilla de cada ficha la decide el core (Combat.get_cell) y llega en CombatTokenData.cell;
@@ -51,6 +52,8 @@ var _animations: Dictionary = {}
 var _move_cells: Array[Vector2i] = []
 var _move_cursor: Vector2i = Vector2i(-1, -1)
 var _move_active: bool = false
+var _range_cells: Array[Vector2i] = []
+var _range_layer: Control = null
 
 var _background: TextureRect = null
 var _grid: Control = null
@@ -68,6 +71,8 @@ func _ready() -> void:
 	_add_layer(_background)
 	_grid = _add_layer(Control.new())
 	_grid.draw.connect(_draw_grid)
+	_range_layer = _add_layer(Control.new())
+	_range_layer.draw.connect(_draw_range_layer)
 	_move_layer = _add_layer(Control.new())
 	_move_layer.draw.connect(_draw_move_layer)
 	_move_layer.gui_input.connect(_on_move_layer_input)
@@ -152,6 +157,14 @@ func set_move_overlay(cells: Array, cursor: Vector2i, active: bool) -> void:
 	_move_layer.queue_redraw()
 
 
+## M-1C — Casillas del alcance de referencia. Lista vacía = se quita la capa.
+func set_range_overlay(cells: Array) -> void:
+	_range_cells.clear()
+	for cell in cells:
+		_range_cells.append(cell)
+	_range_layer.queue_redraw()
+
+
 ## M-1B — Desliza la ficha por `path` (casillas recorridas, sin el origen) en `seconds`. Sin ficha,
 ## sin camino o con duración 0, no anima: sync() la coloca directamente en su casilla.
 func animate_move(entity_id: String, path: Array, seconds: float) -> void:
@@ -176,6 +189,7 @@ func is_animating(entity_id: String) -> bool:
 func clear() -> void:
 	_finish_all_animations(false)
 	set_move_overlay([], Vector2i(-1, -1), false)
+	set_range_overlay([])
 	for slot in slots.values():
 		slot.queue_free()
 	slots.clear()
@@ -222,6 +236,7 @@ func _layout() -> void:
 	for entity_id in slots:
 		_place(entity_id)
 	_grid.queue_redraw()
+	_range_layer.queue_redraw()
 	_move_layer.queue_redraw()
 
 
@@ -287,6 +302,15 @@ func _draw_move_layer() -> void:
 		var color: Color = UITokens.COLOR_MOVE_CURSOR if _move_cells.has(_move_cursor) else UITokens.COLOR_MOVE_CURSOR_BLOCKED
 		var cursor_rect := Rect2(origin + Vector2(_move_cursor) * step, Vector2(step, step))
 		_move_layer.draw_rect(cursor_rect, color, false, UITokens.BORDER_WIDTH_FOCUS)
+
+
+func _draw_range_layer() -> void:
+	var step: float = _cell_size * _board_scale()
+	var origin: Vector2 = _board_rect().position
+	for cell in _range_cells:
+		var rect := Rect2(origin + Vector2(cell) * step, Vector2(step, step))
+		_range_layer.draw_rect(rect, UITokens.COLOR_RANGE_AREA)
+		_range_layer.draw_rect(rect, UITokens.COLOR_RANGE_AREA_EDGE, false, UITokens.BORDER_WIDTH)
 
 
 func _board_scale() -> float:

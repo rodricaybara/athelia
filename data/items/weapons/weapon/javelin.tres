@@ -8,6 +8,7 @@ id = "javelin"
 name_key = "ITEM_JAVELIN_NAME"
 description_key = "ITEM_JAVELIN_DESC"
 weapon_skill_id = "skill.general.throw"
+weapon_range = 4
 weapon_damage = 3.0
 damage_attribute = "ranged_damage"
 weight = 1.5

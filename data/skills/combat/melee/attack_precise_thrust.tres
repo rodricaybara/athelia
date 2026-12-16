@@ -14,7 +14,6 @@ costs = {
 }
 base_cooldown = 2.0
 target_type = "SINGLE_ENEMY"
-range_type = "MELEE"
 effects = [{
 "duration": 0.4,
 "ignore_armor": 3.0,

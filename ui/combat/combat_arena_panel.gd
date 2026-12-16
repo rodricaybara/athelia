@@ -59,6 +59,7 @@ func _ready() -> void:
 	_board.combatant_clicked.connect(_vm.request_target)
 	_board.combatant_hovered.connect(_on_combatant_hovered)
 	_action_bar.slot_pressed.connect(_on_slot_action_pressed)
+	_action_bar.slot_hovered.connect(_vm.set_range_hover)  # M-1C
 	# M-1B — movimiento del protagonista
 	_board.cell_clicked.connect(_vm.request_move_to)
 	_board.cell_hovered.connect(_vm.set_cursor_cell)
@@ -217,6 +218,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action("combat_move_mode"):
 		_vm.toggle_move_mode()
+	elif event.is_action("combat_show_range"):
+		_vm.toggle_range()
 	elif not _vm.move_mode:
 		return
 	elif event.is_action("ui_cancel"):
@@ -280,8 +283,24 @@ func _on_vm_changed(reason: String) -> void:
 			_board.animate_move(move["entity_id"], move["path"], move["duration"])
 		"move_mode":
 			_board.set_move_overlay(_vm.reachable_cells, _vm.cursor_cell, _vm.move_mode)
+		"range":
+			_render_range()
 		_:
 			push_warning("[CombatArenaPanel] Razón desconocida: %s" % reason)
+
+
+## M-1C — casillas, marcas en las fichas y texto del alcance de referencia.
+func _render_range() -> void:
+	_board.set_range_overlay(_vm.range_area)
+	_board.sync(_vm.combat_tokens)
+	var text: String = ""
+	if _vm.range_value == 1:
+		text = tr("COMBAT_RANGE_REFERENCE_ONE")
+	elif _vm.range_value > 1:
+		text = tr("COMBAT_RANGE_REFERENCE") % _vm.range_value
+	if not text.is_empty() and not _vm.range_enforced:
+		text = "%s · %s" % [text, tr("COMBAT_RANGE_NOT_ENFORCED")]
+	_action_bar.set_range_text(text)
 
 
 func _render_background() -> void:
@@ -402,6 +421,7 @@ func _render_summary() -> void:
 func _render_combat_ended() -> void:
 	_summary.hide_summary()
 	_board.clear()
+	_action_bar.set_range_text("")
 	_log.clear()
 	_hovered_id = ""
 	_player_card.visible = false

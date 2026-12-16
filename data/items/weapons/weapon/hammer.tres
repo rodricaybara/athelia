@@ -8,6 +8,7 @@ id = "hammer"
 name_key = "ITEM_HAMMER_NAME"
 description_key = "ITEM_HAMMER_DESC"
 weapon_skill_id = "skill.weapon.one_handed"
+weapon_range = 1
 weapon_damage = 3.0
 weight = 2.5
 base_value = 100

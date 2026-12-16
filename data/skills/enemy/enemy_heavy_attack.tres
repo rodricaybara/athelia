@@ -13,6 +13,7 @@ costs = {
 }
 base_cooldown = 3.0
 target_type = "SINGLE_ENEMY"
+range_cells = 1
 effects = [{
 "duration": 0.3,
 "type": "DAMAGE",

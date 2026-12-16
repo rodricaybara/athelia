@@ -330,6 +330,11 @@ const COLOR_BOARD_SCRIM: Color = Color("#111009", 0.2)
 const COLOR_MOVE_REACHABLE: Color = Color("#C9A96E", 0.22)
 const COLOR_MOVE_REACHABLE_EDGE: Color = Color("#C9A96E", 0.65)
 const COLOR_MOVE_CURSOR: Color = COLOR_TURN_INDICATOR
+## M-1C — alcance de referencia: azul acero, para no confundirse con el dorado del movimiento.
+const COLOR_RANGE_AREA: Color = Color("#6E9CC9", 0.16)
+const COLOR_RANGE_AREA_EDGE: Color = Color("#6E9CC9", 0.55)
+const COLOR_RANGE_OUT_VEIL: Color = Color("#111009", 0.38)
+const COLOR_RANGE_OUT_RING: Color = Color("#9DBAD8", 0.9)
 const COLOR_MOVE_CURSOR_BLOCKED: Color = Color("#C07060", 0.8)
 const COLOR_FIGURE_PARTY: Color = Color("#3F4F2E")
 const COLOR_FIGURE_ENEMY: Color = Color("#4A2A24")

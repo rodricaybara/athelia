@@ -47,7 +47,9 @@ extends Resource
 @export var base_cooldown: float = 0.0
 
 @export_enum("SELF", "SINGLE_ENEMY", "MULTI_ENEMY", "AREA") var target_type: String = "SELF"
-@export_enum("MELEE", "SHORT", "MEDIUM", "LONG") var range_type: String = "MELEE"
+## M-1C. Alcance propio en casillas (distancia de Chebyshev). 0 = sin declarar: la
+## habilidad hereda ItemDefinition.weapon_range del arma equipada.
+@export var range_cells: int = 0
 
 @export var effects: Array = []
 @export var tags: Array[String] = []
@@ -198,7 +200,7 @@ func duplicate_definition() -> SkillDefinition:
 	copy.costs = costs.duplicate()
 	copy.base_cooldown = base_cooldown
 	copy.target_type = target_type
-	copy.range_type = range_type
+	copy.range_cells = range_cells
 	copy.effects = effects.duplicate()
 	copy.tags = tags.duplicate()
 	copy.base_success_rate = base_success_rate

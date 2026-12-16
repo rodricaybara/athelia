@@ -9,6 +9,7 @@ name_key = "SKILL_ENEMY_BASIC_ATTACK_NAME"
 description_key = "SKILL_ENEMY_BASIC_ATTACK_DESC"
 mode = "COMBAT"
 target_type = "SINGLE_ENEMY"
+range_cells = 1
 effects = [{
 "duration": 0.3,
 "type": "DAMAGE",

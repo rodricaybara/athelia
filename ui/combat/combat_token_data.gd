@@ -35,6 +35,8 @@ var hp_state: StringName = &""
 var morale: String = ""
 ## [{id, icon: Texture2D, tone, name_key, turns}] — turns 0 = sin duración que mostrar.
 var statuses: Array = []
+## M-1C — Enemigo más lejos que el alcance de referencia que se está enseñando. Solo informativo.
+var out_of_range: bool = false
 ## Spike 25b — Caído (0 PV): la View atenúa la ficha.
 var is_defeated: bool = false
 ## M-1B — Puntos de movimiento que le quedan al protagonista y los del turno. Solo lo rellena el

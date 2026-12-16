@@ -8,6 +8,7 @@ id = "harpoon"
 name_key = "ITEM_HARPOON_NAME"
 description_key = "ITEM_HARPOON_DESC"
 weapon_skill_id = "skill.weapon.one_handed"
+weapon_range = 1
 weapon_damage = 4.0
 weight = 2.0
 base_value = 20

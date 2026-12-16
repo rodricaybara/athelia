@@ -8,6 +8,7 @@ id = "quarterstaff"
 name_key = "ITEM_QUARTERSTAFF_NAME"
 description_key = "ITEM_QUARTERSTAFF_DESC"
 weapon_skill_id = "skill.weapon.one_handed"
+weapon_range = 1
 weapon_damage = 3.0
 weight = 2.0
 base_value = 20

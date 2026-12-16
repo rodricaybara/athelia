@@ -70,6 +70,8 @@ func _draw() -> void:
 	elif _hovered:
 		draw_rect(_scaled(Rect2(3, 3, 58, 58)), UITokens.BORDER_PANEL, false, UITokens.BORDER_WIDTH)
 	_draw_body()
+	if _data.out_of_range:
+		_draw_out_of_range()
 	_draw_hp_bar()
 	if _data.is_current_turn:
 		_draw_turn_triangle()
@@ -108,6 +110,17 @@ func _draw_target_frame() -> void:
 	for i in range(corners.size()):
 		draw_dashed_line(corners[i], corners[(i + 1) % corners.size()],
 			UITokens.COLOR_TURN_INDICATOR, UITokens.BORDER_WIDTH_FOCUS * _scale, 6.0 * _scale)
+
+
+## M-1C — Velo y anillo discontinuo: «queda lejos». A propósito sin rojo ni aspa: se puede atacar.
+func _draw_out_of_range() -> void:
+	var center: Vector2 = CENTER * _scale
+	draw_circle(center, RADIUS * _scale, UITokens.COLOR_RANGE_OUT_VEIL)
+	var segments: int = 12
+	var arc: float = TAU / segments
+	for i in segments:
+		draw_arc(center, (RADIUS + 4.0) * _scale, i * arc, (i + 0.55) * arc, 6,
+			UITokens.COLOR_RANGE_OUT_RING, UITokens.BORDER_WIDTH_FOCUS * _scale, true)
 
 
 ## Apunta hacia abajo; sube si la ficha tiene estados para no taparlos.

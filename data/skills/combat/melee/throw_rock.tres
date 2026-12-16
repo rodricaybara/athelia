@@ -14,7 +14,7 @@ costs = {
 }
 base_cooldown = 3.0
 target_type = "AREA"
-range_type = "SHORT"
+range_cells = 3
 effects = [{
 "base_damage_attribute": "ranged_damage",
 "duration": 0.4,

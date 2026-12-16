@@ -8,6 +8,7 @@ id = "hatchet"
 name_key = "ITEM_HATCHET_NAME"
 description_key = "ITEM_HATCHET_DESC"
 weapon_skill_id = "skill.weapon.one_handed"
+weapon_range = 1
 weapon_damage = 3.0
 weight = 1.0
 base_value = 25

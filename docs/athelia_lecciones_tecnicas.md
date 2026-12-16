@@ -378,6 +378,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una aserción de «no existe X» sobre código puede chocar con un nombre nuevo legítimo:** `iam1a_combat_test` prohibía `_cell_at(` en la vista y mi función de ratón se llamaba así; se renombró en vez de relajar la prueba. Los ajustes de una prueba antigua se anotan en el informe (M-1B).
 - **En el entorno de pruebas headless, tras un ataque del jugador el combate se queda en el turno enemigo** (también en el commit anterior, con o sin arena), así que una prueba no puede esperar «el siguiente turno» de una partida real: se emite `player_turn_started` o se arranca un combate nuevo (M-1B).
 - **Dos botones o un fotograma más ancho se pagan en la resolución pequeña:** una fila nueva en la barra de acciones solapó la ficha del personaje en 1152×648; se retiró el botón y se dejó la tecla (M-1B).
+- **Una regla que aún no se puede exigir se entrega completa y apagada por datos:** la condición del interruptor va primero (`is_range_enforced` antes de mirar tablero o habilidad), las consultas para la UI no dependen de él y las pruebas lo encienden por rol para cubrir el camino que producción no usa (M-1C).
+- **Renombrar un campo que entra en el volcado de configuración cambia `config_hash` sin cambiar ninguna regla:** al comparar el banco se separa la cabecera de los eventos; si solo difiere la cabecera y se sabe por qué campo, los combates son los mismos (M-1C).
 
 ---
 

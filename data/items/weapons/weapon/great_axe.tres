@@ -8,6 +8,7 @@ id = "great_axe"
 name_key = "ITEM_GREAT_AXE_NAME"
 description_key = "ITEM_GREAT_AXE_DESC"
 weapon_skill_id = "skill.weapon.two_handed"
+weapon_range = 1
 weapon_damage = 7.0
 two_handed = true
 weight = 5.0

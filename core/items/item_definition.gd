@@ -91,6 +91,10 @@ extends Resource
 ## Spike 28c. Ocupa las dos manos: no convive con un escudo.
 @export var two_handed: bool = false
 
+## M-1C. Alcance del arma en casillas (distancia de Chebyshev). 0 = sin declarar:
+## todo objeto con weapon_skill_id debe declarar 1 o más (test_range_integrity).
+@export var weapon_range: int = 0
+
 ## Datos de sesión de aprendizaje para ítems de tipo libro/pergamino.
 ## Si no está vacío, al usar el ítem se ejecuta una LearningSession
 ## en lugar de (o además de) aplicar modificadores estándar.

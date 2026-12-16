@@ -156,17 +156,17 @@ A quién afecta la habilidad cuando se usa. Determina si el jugador necesita sel
 
 ---
 
-### `range_type`
-**Tipo:** `String` (enum) — **Default:** `"MELEE"`
+### `range_cells`
+**Tipo:** `int` — **Default:** `0`
 
-Alcance de la habilidad. En combate puede determinar si el personaje necesita estar adyacente al objetivo.
+Alcance propio de la habilidad, en casillas del tablero (distancia Chebyshev: la diagonal cuenta 1). Sustituye a `range_type` desde M-1C.
 
 | Valor | Alcance |
 |---|---|
-| `MELEE` | Cuerpo a cuerpo — contacto directo |
-| `SHORT` | Corto alcance — 1 a 3 metros |
-| `MEDIUM` | Alcance medio — 3 a 10 metros |
-| `LONG` | Largo alcance — más de 10 metros |
+| `0` | No declara alcance: usa `weapon_range` del arma equipada (o `unarmed_range` de `data/combat/range_rules.json` sin arma, si admite puño). Es lo normal en ataques con arma, técnicas y habilidades `SELF` |
+| `≥ 1` | Alcance fijo, con independencia del arma (lanzar piedra 3, bola de fuego 6, ataques de enemigo 1) |
+
+El alcance se calcula y se muestra, pero solo se exige a los roles listados en `enforced_for` de ese mismo JSON (hoy ninguno).
 
 ---
 
@@ -475,7 +475,7 @@ Cuando `requires_unlock = true`, los `prerequisites` se comprueban en el momento
 | `costs` | stamina o mana | stamina típico | `{}` |
 | `base_cooldown` | 1.0–5.0 | 0.0–2.0 | `0.0` |
 | `target_type` | `SINGLE_ENEMY` típico | `SELF` típico | `SELF` |
-| `range_type` | según arma | `MELEE` o `SHORT` | `MELEE` |
+| `range_cells` | `0` con arma; `≥ 1` sin ella | `0` | `0` |
 | `effects` | DAMAGE y/o BUFF | BUFF o vacío | vacío |
 | `tags` | categoría de ataque | categoría de uso | categoría narrativa |
 | `base_success_rate` | 25–60 si mejora | 40–70 si mejora | `0` |
@@ -501,7 +501,7 @@ category:                 PHYSICAL
 costs:                    { stamina: 10.0 }
 base_cooldown:            1.5
 target_type:              SINGLE_ENEMY
-range_type:               MELEE
+range_cells:              0
 effects:                  [ { type: DAMAGE, value: 1.2, duration: 0.4 } ]
 tags:                     ["attack", "melee", "basic", "physical"]
 base_success_rate:        40
@@ -522,7 +522,7 @@ category:                 PHYSICAL
 costs:                    { stamina: 25.0 }
 base_cooldown:            3.0
 target_type:              SINGLE_ENEMY
-range_type:               MELEE
+range_cells:              0
 effects:                  [ { type: DAMAGE, value: 2.0, duration: 0.6 } ]
 tags:                     ["attack", "melee", "heavy", "physical"]
 base_success_rate:        25
@@ -543,7 +543,7 @@ category:                 UTILITY
 costs:                    { stamina: 15.0 }
 base_cooldown:            2.0
 target_type:              SELF
-range_type:               MELEE
+range_cells:              0
 effects:                  [
                             { type: BUFF, buff_type: "evasion", duration: 0.5, value: 100.0 },
                             { type: BUFF, buff_type: "guaranteed_hit", duration: 1 }

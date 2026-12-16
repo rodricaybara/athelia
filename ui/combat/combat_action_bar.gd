@@ -4,6 +4,8 @@ extends VBoxContainer
 ## CombatActionBar — Fila de 9 acciones y línea de ayuda de la acción bajo el ratón (Spike 25c)
 
 signal slot_pressed(slot_id: String)
+## M-1C — ratón sobre un botón ("" al salir).
+signal slot_hovered(slot_id: String)
 
 const SLOT_ORDER: Array[String] = [
 	"attack_1", "attack_2", "attack_3", "attack_4",
@@ -17,6 +19,7 @@ const BUTTON_GAP_COMPACT: int = 4
 
 var _row: HBoxContainer = null
 var _hint: Label = null
+var _range_label: Label = null
 var _buttons: Dictionary = {}
 var _slots: Dictionary = {}
 var _hovered: String = ""
@@ -25,6 +28,16 @@ var _hovered: String = ""
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", UITokens.SPACE_XS)
+
+	# M-1C — solo visible con un alcance en pantalla; la barra crece hacia arriba.
+	_range_label = Label.new()
+	_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_range_label.add_theme_font_size_override("font_size", UITokens.FONT_SIZE_SM)
+	_range_label.add_theme_color_override("font_color", UITokens.COLOR_RANGE_OUT_RING)
+	_range_label.add_theme_constant_override("outline_size", UITokens.TEXT_OUTLINE_SIZE)
+	_range_label.add_theme_color_override("font_outline_color", UITokens.COLOR_TEXT_OUTLINE)
+	_range_label.visible = false
+	add_child(_range_label)
 
 	# Siempre presente, aunque vacía, para que la barra no salte.
 	_hint = Label.new()
@@ -72,9 +85,16 @@ func render(slots: Array) -> void:
 	_render_hint()
 
 
+## M-1C — Línea del alcance de referencia ("" la oculta).
+func set_range_text(text: String) -> void:
+	_range_label.text = text
+	_range_label.visible = not text.is_empty()
+
+
 func _on_hover(slot_id: String) -> void:
 	_hovered = slot_id
 	_render_hint()
+	slot_hovered.emit(slot_id)
 
 
 ## «Nombre · coste» y, si está apagado, por qué.

@@ -7,6 +7,7 @@
 script = ExtResource("3_si37i")
 id = "steel_sword"
 weapon_skill_id = "skill.weapon.one_handed"
+weapon_range = 1
 weapon_damage = 5.0
 name_key = "ITEM_STEEL_SWORD_NAME"
 description_key = "ITEM_STEEL_SWORD_DESC"

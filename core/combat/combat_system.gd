@@ -98,6 +98,17 @@ const MOVEMENT_ROUND_EPSILON: float = 0.0001
 ## que devuelve a PLAYER_ACTION_SELECT NO lo toca: el presupuesto solo se fija al empezar el turno.
 var _movement_left: Dictionary = {}
 
+## M-1C — Lector de data/combat/range_rules.json.
+const RangeRulesScript = preload("res://core/combat/combat_range_rules.gd")
+
+## M-1C — Roles ("player", "companion", "enemy") a los que se EXIGE el alcance. Sale de
+## "enforced_for" en los datos y en producción está vacío: el alcance se calcula y se
+## consulta, pero no rechaza ni filtra nada. Pública para que las pruebas la fijen.
+var range_enforced_roles: Array[String] = []
+
+## M-1C — Alcance del ataque sin arma ("unarmed_range" en los datos).
+var _unarmed_range: int = 1
+
 # ============================================
 # REFERENCIAS A SISTEMAS
 # ============================================
@@ -116,6 +127,11 @@ func _ready():
 	_board = CombatBoardState.new()
 	if not _board.load_layout():
 		push_error("[CombatSystem] No se puede cargar %s" % CombatBoardState.LAYOUT_PATH)
+	var range_rules: Dictionary = RangeRulesScript.load_file()
+	if not range_rules.ok:
+		push_error("[CombatSystem] %s: %s. El alcance no se exige a nadie." % [RangeRulesScript.PATH, range_rules.error])
+	range_enforced_roles = range_rules.enforced_for
+	_unarmed_range = range_rules.unarmed_range
 
 	# Bridge señales de módulos → EventBus
 	_defense_module.defense_activated.connect(func(): EventBus.emit_signal("defense_activated", PLAYER_ID))
@@ -274,6 +290,14 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 		print("[CombatSystem] ⛔ %s: %s necesita un arma de %s" % [actor, skill_id, skill_def.weapon_skill_id])
 		var failed_request_id: int = _current_request_id
 		EventBus.emit_signal("combat_action_failed", actor, weapon_block, failed_request_id)
+		return
+
+	# M-1C — alcance, también antes de cobrar. Solo actúa sobre actores sometidos.
+	var range_block: String = _range_block_reason(actor, skill_def, target)
+	if range_block != "":
+		print("[CombatSystem] ⛔ %s → %s: %s (%s)" % [actor, target, skill_id, range_block])
+		var failed_request_id: int = _current_request_id
+		EventBus.emit_signal("combat_action_failed", actor, range_block, failed_request_id)
 		return
 
 	print("[CombatSystem] Executing action: %s uses %s on %s" % [actor, skill_id, target if not is_self_target else "SELF"])
@@ -984,17 +1008,24 @@ func _mitigate_damage(attacker_id: String, target_id: String, damage: float, log
 ## IA-0d — Pool de objetivos de una skill de área: el bando contrario a `attacker_id`.
 ## Un aliado conserva la lista de GameLoop (comportamiento previo); un enemigo golpea al
 ## jugador y a los compañeros activos (_get_opponents ya filtra objetivos legales).
-func _get_hit_pool(attacker_id: String) -> Array[String]:
+## M-1C — Si el atacante está sometido al alcance, el pool se queda con los que alcanza
+## `skill_id`. Lo comparten el camino real y las estimaciones.
+func _get_hit_pool(attacker_id: String, skill_id: String) -> Array[String]:
+	var pool: Array[String] = []
 	if _is_ally(attacker_id):
-		return GameLoop.get_active_enemies()
-	return _get_opponents(attacker_id)
+		pool = GameLoop.get_active_enemies()
+	else:
+		pool = _get_opponents(attacker_id)
+	if not _range_applies(attacker_id):
+		return pool
+	return _filter_in_range(attacker_id, skill_id, pool)
 
 
 func _get_hit_targets(attacker_id: String, target_id: String, skill_def: SkillDefinition) -> Dictionary:
 	match skill_def.target_type:
 		"AREA":
 			# Golpea a todos los enemigos vivos
-			var all_enemies: Array[String] = _get_hit_pool(attacker_id)
+			var all_enemies: Array[String] = _get_hit_pool(attacker_id, skill_def.id)
 			return {"targets": all_enemies, "pool_size": all_enemies.size()}
 
 		"MULTI_ENEMY":
@@ -1005,7 +1036,7 @@ func _get_hit_targets(attacker_id: String, target_id: String, skill_def: SkillDe
 					max_targets = effect.get("max_targets", max_targets)
 					break
 
-			var pool: Array[String] = _get_hit_pool(attacker_id)
+			var pool: Array[String] = _get_hit_pool(attacker_id, skill_def.id)
 			# Priorizar el target seleccionado: colocarlo primero en la lista
 			var ordered: Array[String] = []
 			if target_id in pool:
@@ -1379,6 +1410,89 @@ func _on_turn_phase_changed(new_phase: int) -> void:
 
 
 # ============================================
+# ALCANCE (M-1C)
+# ============================================
+# get_attack_range, is_in_range y get_targets_in_range responden siempre, se exija o no
+# (los usa la interfaz). Exigirlo es otra cosa: todo rechazo o filtrado pasa antes por
+# is_range_enforced(), que con range_enforced_roles vacío sale sin mirar el tablero.
+
+## Alcance en casillas de `actor_id` usando `skill_id`: el propio de la habilidad y, si no
+## lo declara, el del arma equipada (o unarmed_range sin arma, si la habilidad lo admite).
+## 0 con push_error si no hay ninguna fuente.
+func get_attack_range(actor_id: String, skill_id: String) -> int:
+	var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
+	if skill_def == null:
+		push_error("[CombatSystem] Alcance de una skill desconocida: %s" % skill_id)
+		return 0
+	if skill_def.range_cells > 0:
+		return skill_def.range_cells
+	var uses_weapon: bool = skill_def.weapon_skill_id != "" or skill_def.unarmed_weapon_skill_id != ""
+	if uses_weapon and _can_wield_weapons(actor_id):
+		var weapon: ItemDefinition = _equipped_weapon(actor_id)
+		if weapon != null:
+			if weapon.weapon_range > 0:
+				return weapon.weapon_range
+		elif skill_def.unarmed_weapon_skill_id != "":
+			return _unarmed_range
+	push_error("[CombatSystem] %s no tiene alcance para %s: ni range_cells ni un arma con weapon_range" % [skill_id, actor_id])
+	return 0
+
+
+## Solo geometría: ¿está `target_id` a alcance de `actor_id` con `skill_id`? No mira si el
+## alcance se exige. false si alguno de los dos no tiene casilla.
+func is_in_range(actor_id: String, skill_id: String, target_id: String) -> bool:
+	var from: Vector2i = _board.cell_of(actor_id)
+	var to: Vector2i = _board.cell_of(target_id)
+	if from == CombatBoardState.INVALID_CELL or to == CombatBoardState.INVALID_CELL:
+		return false
+	var reach: int = get_attack_range(actor_id, skill_id)
+	return reach > 0 and CombatBoardState.distance(from, to) <= reach
+
+
+## Oponentes legales de `actor_id` que están a alcance de `skill_id`.
+func get_targets_in_range(actor_id: String, skill_id: String) -> Array[String]:
+	return _filter_in_range(actor_id, skill_id, _get_opponents(actor_id))
+
+
+## ¿Se le exige el alcance a `actor_id`?
+func is_range_enforced(actor_id: String) -> bool:
+	if range_enforced_roles.is_empty():
+		return false
+	var role: String = "enemy"
+	if actor_id == PLAYER_ID:
+		role = "player"
+	elif _is_ally(actor_id):
+		role = "companion"
+	return range_enforced_roles.has(role)
+
+
+## Condición común de los tres puntos de aplicación: rol sometido, combate de GameLoop y
+## un tablero en uso. is_range_enforced va primero para no consultar nada más en producción.
+func _range_applies(actor_id: String) -> bool:
+	return is_range_enforced(actor_id) and GameLoop.is_in_combat() \
+		and not _board.placed_ids().is_empty()
+
+
+func _filter_in_range(actor_id: String, skill_id: String, ids: Array[String]) -> Array[String]:
+	var result: Array[String] = []
+	for entity_id in ids:
+		if is_in_range(actor_id, skill_id, entity_id):
+			result.append(entity_id)
+	return result
+
+
+## "" si la acción puede seguir; NO_ATTACKER_CELL u OUT_OF_RANGE si el alcance la impide.
+func _range_block_reason(actor_id: String, skill_def: SkillDefinition, target_id: String) -> String:
+	if skill_def == null or skill_def.target_type == "SELF" or not _range_applies(actor_id):
+		return ""
+	if not _board.has(actor_id):
+		return "NO_ATTACKER_CELL"
+	if not is_in_range(actor_id, skill_def.id, target_id):
+		return "OUT_OF_RANGE"
+	return ""
+
+
+# ============================================
 # CANDIDATAS, AMENAZA Y CONDICIONES VISIBLES (IA-0c) — SOLO LECTURA
 # ============================================
 # Nada de este bloque consume buffs, emite señales ni toca el RNG. Nadie lo llama aún en
@@ -1720,7 +1834,10 @@ func get_candidates(actor_id: String) -> Array:
 				continue
 			candidates.append(_make_candidate(actor_id, skill_def, tags, "", {}, float(utility.value)))
 		else:
-			for target_id in opponents:
+			var targets: Array[String] = opponents
+			if _range_applies(actor_id):
+				targets = _filter_in_range(actor_id, skill_id, opponents)
+			for target_id in targets:
 				var estimate: Dictionary = estimate_damage(actor_id, target_id, skill_id)
 				candidates.append(_make_candidate(actor_id, skill_def, tags, target_id, estimate, 0.0))
 

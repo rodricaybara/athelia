@@ -18,6 +18,7 @@ extends Node
 ##   "combat_ended" → limpiar arena
 ##   "moved"        → un combatiente se ha desplazado: la View anima last_move (M-1B)
 ##   "move_mode"    → cambió el modo movimiento: casillas, cursor o disponibilidad (M-1B)
+##   "range"        → cambió el alcance de referencia: casillas, texto o marcas en fichas (M-1C)
 
 signal changed(reason: String)
 
@@ -93,6 +94,16 @@ var _movement_total: int = -1
 ## true desde player_turn_started hasta la primera vez que el turno llega a PLAYER_ACTION_SELECT:
 ## fija el total del turno. Una acción fallida que vuelve a SELECT no lo recalcula.
 var _fresh_turn: bool = false
+
+## M-1C — Alcance de referencia. Solo lectura: se calcula con Combat y no cambia ninguna acción
+## ni el objetivo. range_skill_id vacío = no se enseña nada.
+var range_skill_id: String = ""
+var range_value: int = 0
+var range_area: Array[Vector2i] = []
+var range_enforced: bool = false
+## Slot de ataque bajo el ratón ("" = ninguno) y tecla combat_show_range activada.
+var _range_hover_slot: String = ""
+var _range_pinned: bool = false
 
 ## M-1A — Columnas y filas del tablero (las da Combat). La View se configura con este valor:
 ## no consulta a Combat.
@@ -176,6 +187,7 @@ func _on_combat_started(_participants: Array) -> void:
 	_improvements.clear()
 	board_size = Combat.get_board_size()
 	_reset_movement_state()
+	_reset_range_state()
 
 	combat_tokens.append(_build_token(PLAYER_ID, true))
 
@@ -451,6 +463,8 @@ func _enter_move_mode() -> void:
 
 
 func _set_move_mode(active: bool) -> void:
+	if active:
+		clear_range()
 	move_mode = active
 	if not active:
 		cursor_cell = CombatBoardState.INVALID_CELL
@@ -500,6 +514,10 @@ func _on_turn_phase_changed(phase: int) -> void:
 	if is_select and _fresh_turn:
 		_fresh_turn = false
 		_movement_total = Combat.get_movement_left(PLAYER_ID)
+	if is_select:
+		_refresh_range()
+	else:
+		clear_range()
 	_refresh_movement()
 
 
@@ -516,9 +534,11 @@ func _on_combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: 
 	if entity_id == PLAYER_ID:
 		if move_mode:
 			cursor_cell = to
+		clear_range()
 		_refresh_movement()
 	else:
 		changed.emit("tokens")
+		_refresh_range()
 
 
 ## Puntos, casillas alcanzables y disponibilidad. Sin puntos no hay nada que hacer en el modo: se sale.
@@ -553,6 +573,114 @@ func _reset_movement_state() -> void:
 	last_move = {}
 	_movement_total = -1
 	_fresh_turn = false
+
+
+# ============================================
+# ALCANCE DE REFERENCIA (M-1C)
+# ============================================
+# Informativo: enseña hasta dónde llega una acción y qué enemigos quedan más lejos. No apaga
+# botones, no filtra objetivos y no toca la selección.
+
+## El ratón entra en un botón de la barra (o sale: ""). Solo cuentan los slots de ataque.
+func set_range_hover(slot_id: String) -> void:
+	_range_hover_slot = slot_id if slot_id.begins_with("attack_") else ""
+	_refresh_range()
+
+
+## Tecla combat_show_range: enseña u oculta el alcance del primer slot de ataque que lo tenga.
+func toggle_range() -> void:
+	if move_mode:
+		return
+	_range_pinned = not _range_pinned and _can_show_range()
+	_refresh_range()
+
+
+func clear_range() -> void:
+	_range_hover_slot = ""
+	_range_pinned = false
+	_refresh_range()
+
+
+func _can_show_range() -> bool:
+	return not _ended and not move_mode and GameLoop.is_in_combat() \
+		and GameLoop.get_current_phase() == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT
+
+
+## Habilidad de referencia: la del slot bajo el ratón; sin ratón y con la tecla, la del primer
+## slot de ataque con alcance. "" = nada que enseñar.
+func _range_reference_skill() -> String:
+	if not _can_show_range():
+		return ""
+	var state: CharacterState = Characters.get_character_state(PLAYER_ID)
+	if state == null or state.loadout == null:
+		return ""
+	if not _range_hover_slot.is_empty():
+		return _rangeable_skill(state.loadout.get_skill(_range_hover_slot))
+	if _range_pinned:
+		for slot_id in LoadoutState.SKILL_SLOTS:
+			if not slot_id.begins_with("attack_"):
+				continue
+			var skill_id: String = _rangeable_skill(state.loadout.get_skill(slot_id))
+			if not skill_id.is_empty():
+				return skill_id
+	return ""
+
+
+## La habilidad si se le puede preguntar el alcance a Combat; "" si no lo tiene (SELF) o si el
+## arma equipada no le sirve. Se comprueba antes para no provocar el push_error del núcleo.
+func _rangeable_skill(skill_id: String) -> String:
+	if skill_id.is_empty():
+		return ""
+	var def: SkillDefinition = Skills.get_skill_definition(skill_id)
+	if def == null or def.target_type == "SELF":
+		return ""
+	if def.range_cells > 0:
+		return skill_id
+	if def.weapon_skill_id.is_empty() and def.unarmed_weapon_skill_id.is_empty():
+		return ""
+	if Combat.get_weapon_block_reason(PLAYER_ID, skill_id) != "":
+		return ""
+	return skill_id
+
+
+func _refresh_range() -> void:
+	var skill_id: String = _range_reference_skill()
+	var value: int = 0
+	var area: Array[Vector2i] = []
+	var from: Vector2i = Combat.get_cell(PLAYER_ID)
+	if not skill_id.is_empty() and from != CombatBoardState.INVALID_CELL:
+		value = Combat.get_attack_range(PLAYER_ID, skill_id)
+	if value <= 0:
+		skill_id = ""
+	else:
+		for x in range(maxi(from.x - value, 0), mini(from.x + value, board_size.x - 1) + 1):
+			for y in range(maxi(from.y - value, 0), mini(from.y + value, board_size.y - 1) + 1):
+				if Vector2i(x, y) != from:
+					area.append(Vector2i(x, y))
+
+	var did_change: bool = skill_id != range_skill_id or value != range_value or area != range_area
+	for token in combat_tokens:
+		var out: bool = not skill_id.is_empty() and not token.is_party and not token.has_fled \
+			and not token.is_defeated and not Combat.is_in_range(PLAYER_ID, skill_id, token.entity_id)
+		if token.out_of_range != out:
+			token.out_of_range = out
+			did_change = true
+	if not did_change:
+		return
+	range_skill_id = skill_id
+	range_value = value
+	range_area = area
+	range_enforced = Combat.is_range_enforced(PLAYER_ID)
+	changed.emit("range")
+
+
+func _reset_range_state() -> void:
+	range_skill_id = ""
+	range_value = 0
+	range_area = []
+	range_enforced = false
+	_range_hover_slot = ""
+	_range_pinned = false
 
 
 # ============================================
@@ -906,6 +1034,7 @@ func _on_combat_result_ready(result: Dictionary) -> void:
 	if combat_tokens.is_empty():
 		return
 	_ended = true
+	clear_range()
 	summary = _build_summary(result)
 
 
@@ -925,6 +1054,7 @@ func _on_skill_improved(entity_id: String, skill_id: String, old_value: int, new
 ## el resumen se publica al final del frame.
 func _on_combat_ended(_result: String) -> void:
 	var had_overlay: bool = move_mode
+	clear_range()
 	_reset_movement_state()
 	if had_overlay:
 		changed.emit("move_mode")   # la vista apaga la capa de casillas

@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1A y M-1B cerrados)
+# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1A, M-1B y M-1C cerrados)
 
-*Actualizado: 2026-12-15, tras M-1B (movimiento del protagonista en combate; informe `docs/movimiento_m1b_informe.md`). El rebalanceo de la aventura por profesiones (Spike 30, §30d) y el resto del movimiento táctico (alcance de armas M-1C, movimiento de aliados y enemigos) quedan para otros spikes. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-16, tras M-1C (alcance de armas y habilidades, calculado y sin exigir; informe `docs/movimiento_m1c_informe.md`). El rebalanceo de la aventura por profesiones (Spike 30, §30d) y el resto del movimiento táctico (M-2: movimiento de aliados y enemigos y activación del alcance) quedan para otros spikes. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -123,6 +123,23 @@ Informe: `docs/movimiento_m1b_informe.md`; spec: `docs/movimiento_m1b_spec.md`. 
 | B2 Arena | Modo movimiento (M, ratón, teclado), casillas, animación, bloqueo de entrada, indicador «Movimiento [M] n/m» | **cerrada y validada en partida** (1152×648 y pantalla completa) |
 | B3 Cierre | Banco, informe y documentación | **cerrada**: cinco escenarios (n = 50) y `chain_forest_lair` (N = 60, 25 de 60) idénticos a la base; N = 300 sin ejecutar |
 
+## M-1C — Alcance de armas y habilidades
+
+Informe: `docs/movimiento_m1c_informe.md`; spec: `docs/movimiento_m1c_spec.md`. Pruebas: `iam1c_test` (49 OK), `iam1c_combat_test` (85 OK), `iam1c_arena_test` (38 OK) y `test_range_integrity` (10). Sin cambios de reglas, IA ni resultados del simulador.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| B1 Datos y núcleo | `weapon_range`, `range_cells`, `range_rules.json`, consultas y aplicación en `Combat` apagada | **cerrada**: pruebas en verde en la máquina de Fernando y combate normal sin errores |
+| B2 Arena | Área de alcance, enemigos fuera de alcance, tecla V y previsualización en los botones | **cerrada**: 24 pruebas en verde en la máquina de Fernando y vista en partida |
+| B3 Cierre | Banco, informe y documentación | **cerrada** (2026-12-16): cinco escenarios (n = 50) y `chain_forest_lair` (N = 60) con los mismos combates que la base (solo cambia `config_hash`); N = 300 sin ejecutar |
+
+**Interruptor de M-2** (spec de M-1C, §6). El alcance está implementado y apagado. Encenderlo, cuando aliados y enemigos se muevan, pide como mínimo:
+1. Añadir los roles a `enforced_for` en `data/combat/range_rules.json` (`player`, `companion`, `enemy`).
+2. Decidir el trato de `OUT_OF_RANGE` y `NO_ATTACKER_CELL` en la IA y añadirlos a `STALE_REASONS` de `ai_action_requester.gd` (hoy no están).
+3. UI: botón apagado con `COMBAT_REASON_RANGE`, aviso al recibir `OUT_OF_RANGE` y retirar el texto «todavía no limita tus ataques».
+4. Simulador: política de aproximación en el jugador automático y **línea base nueva** (las cifras actuales dejan de ser comparables).
+5. Definir qué hace un turno sin ningún objetivo a alcance (acercarse, esperar o pasar) para que no se bloquee.
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -143,7 +160,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 21 (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test` e `iam1b_arena_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 57, iam1b 55, iam1b_combat 75, iam1b_arena 72, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 24 (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test` e `iam1c_arena_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 57, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 38, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -155,8 +172,9 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 
 ## Pendientes sin spike asignado
 
-**Movimiento táctico (tras M-1B)**
-- M-1B cerrada: solo se mueve el protagonista. Quedan Mira, Piku y los enemigos, el alcance de armas (M-1C) y las posiciones en la IA (`CombatSnapshot`).
+**Movimiento táctico (tras M-1C)**
+- Solo se mueve el protagonista y el alcance no se exige. Quedan para M-2: movimiento de Mira, Piku y los enemigos, posiciones en la IA (`CombatSnapshot`) y encender el alcance (ver «Interruptor de M-2»). Sin línea de visión.
+- `skill.attack.throw_rock` tiene `target_type` `AREA` y alcance 3: revisar su resolución de impactos en partida cuando se encienda el alcance.
 - En 1152×648 la barra de acciones solapa un poco la ficha del personaje (aceptado por Fernando). No hay botón «Mover»: un jugador solo con ratón no puede abrir el modo (opción: hacer clicable la línea «Movimiento» de la ficha).
 - Cadena del banco a N = 300 sin ejecutar tras M-1B (N = 60 y los cinco escenarios idénticos).
 - Un companion que se une a mitad de combate (atajo F3 con `companion_piku`) se colgaba en su turno: corregido el 2026-12-15 (`CombatProductionScene` escucha `companion_joined` y crea su `CompanionAI`); validado en partida hasta el fin del combate. Sin prueba automática del caso.
@@ -179,7 +197,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - IA de combate (IA-0a): `DISARMED` del jugador sin probar (hoy consume el turno); `Combat.get_last_attacker()` solo comprobado vacío al terminar; `Skills.can_use` no comprueba `is_unlocked`; el jugador no tiene registrada `skill.attack.stunning_blow` aunque la tecla 3 apunta a ella (da `SKILL_NOT_FOUND`); el HUD (`combat_hud.gd`) emite `combat_action_requested` sin pasar por el controlador (solo cuenta la recuperación de `GameLoop`).
 - IA de combate (IA-0b): `EventBus.skill_used` no tiene emisor en `SkillSystem` (emite una señal local del mismo nombre) y el HUD ya no depende de ella; queda por confirmar con la búsqueda 1 de la spec si lo emite otro sitio (si no, la señal está huérfana) y los oyentes de `cooldown_started`/`cooldown_finished`. Ya comprobado: el combate pasa por `Skills.request_use` (`combat_system.gd:_on_execute_combat_action`) y los buffs de sorpresa sobreviven a `combat_started`.
 - IA de combate (IA-0c): la evasión y `DefenseModule` solo funcionan para `PLAYER_ID` (el `dodge` de Mira solo da `guaranteed_hit` y no es candidata; spike propio); `threat_thresholds`, la fracción de `costly`, `effect_value` y `self_risk_factor` de `ai_scales.json` son provisionales y `estimate_threat` usa `base_damage` como proxy del arma (IA-5); `test/ia0c_test.gd` deja desactivada la prueba de integración con `GameLoop` (`RUN_GAMELOOP_TEST = false`) y da 67 comprobaciones (la cifra de 64 era un error de la documentación, comprobado en el Spike 30); desde IA-0d comprueba el barrido como el de un atacante no aliado; el barrido de aliado contra `GameLoop` lo cubre `ia0d_test` (bloque F).
-- IA de combate (IA-0d): costes y valores de `heavy_attack` y `companion.recover`, y el valor 60 del ataque pesado de Mira, son provisionales (IA-6; `companion.defend` pasó a `duration` 2 en 5c); la rama `AREA` pura no se ejercita (ninguna skill cargada es `AREA`; `sweep` es `MULTI_ENEMY`); `warrior_base` y `warrior_weak` tienen la misma vida (60) y solo difieren en la estamina.
+- IA de combate (IA-0d): costes y valores de `heavy_attack` y `companion.recover`, y el valor 60 del ataque pesado de Mira, son provisionales (IA-6; `companion.defend` pasó a `duration` 2 en 5c); la rama `AREA` pura no tiene prueba propia en `ia0d_test` (`throw_rock` es `AREA`; `sweep` es `MULTI_ENEMY`); `warrior_base` y `warrior_weak` tienen la misma vida (60) y solo difieren en la estamina.
 - IA de combate (IA-1a): `Combat.get_combatant_ids()` duplica la lógica de bandos de `_get_opponents()` (unificarlas); valores de los perfiles y `threat_hint` provisionales (IA-5), `coward` sin asignar; `estimate_threat()` ignora el bando del observador; la línea de log `estado de IA` repite el id del perfil (cosmético).
 - IA de combate (IA-1b): el primer combate de cada ejecución paga ~0,3 s de git (solo depuración; opcional precalentar `get_git_info()` desde el menú); sin `build_info.json` para exportaciones (git no disponible fuera del editor); `profile_id` y `used_fallback` del jugador van a `null` (sin IA del protagonista); `combat_rng_seed` es `null` (el RNG de combate es el global y `SkillRoller` no expone la semilla).
 - IA de combate (IA-1c): en el log, el OK de un reintento recuperado tiene `event_seq` menor que el STALE que lo causó (la IA reacciona dentro de la misma emisión); se correlaciona por `decision_seq`/`request_id`; arreglo opcional: crear el registrador antes que las IA en `combat_production_scene.gd`; el test no cubre la integración con `GameLoop` (la cubren las partidas reales).
