@@ -246,6 +246,10 @@ Tercera fase del movimiento táctico (2026-12-16): el alcance en casillas se cal
 
 Primera fase de M-2 (2026-12-17): enemigos y compañeros pueden acercarse antes de actuar, apagado por datos (`ai_movement_for: []`). Planificador puro sin RNG, `request_move` por actor y turno, `decide_and_act` asíncrono y retenciones de presentación en `GameLoop` para que la acción espere a la animación. La telemetría pasa a esquema 2 y `config_hash` incorpora las reglas efectivas de alcance y movimiento. Verificación en la nube: 27 pruebas en verde y banco con los mismos eventos que M-1C (250 + 117 combates); validada en partida el 2026-12-17. Informe: `docs/movimiento_m2a_informe.md`; spec: `docs/movimiento_m2_spec.md`.
 
+## M-2B — Interfaz del alcance, condiciones del movimiento de IA y simulador, sin activar
+
+Segunda fase de M-2 (2026-12-17): la interfaz apaga los ataques fuera de alcance y explica los rechazos, la línea «Movimiento» es clicable, aturdidos y moral rota no se mueven, el movimiento pasa a ser un evento `move` (esquema 3) y el jugador automático gana políticas `advance` y `hold`. Un turno saltado no gastaba `staggered`, lo que dejaba quietos para siempre a algunos enemigos: con el movimiento de IA encendido, ahora lo gasta. Banco idéntico a M-2A (367 combates) con todo apagado. Hallazgo para M-2C: los caídos conservan su casilla y pueden bloquear a los dos bandos. Verificación en la nube: 30 pruebas en verde; validada en Windows y en partida el 2026-12-17. Informe: `docs/movimiento_m2b_informe.md`; spec: `docs/movimiento_m2b_spec.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

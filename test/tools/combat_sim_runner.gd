@@ -18,6 +18,13 @@ extends Node
 ##   --hero=<id>           protagonista creado por profesión con CharacterBuilder (Spike 30d, ver
 ##                         test/tools/data/creation_bank.json); sin él, el héroe de referencia
 ##   --series=<a|b>        con --hero: a = solo técnicas anteriores a la 29; b = todas las elegidas
+##   --movement-policy=<p> (M-2B) política de movimiento del protagonista: none, advance o hold
+##                         (por defecto la de sim_player_policy.json: none). Queda en
+##                         version.movement_policy de cada log
+##   --enforce-range=<r>   (M-2B) roles a los que se exige el alcance SOLO durante esta serie:
+##                         lista con comas de player, enemy, companion. Queda en config.rules
+##   --ai-movement=<r>     (M-2B) roles de IA que se mueven SOLO durante esta serie: enemy, companion.
+##                         Ninguno de los dos argumentos escribe en data/
 ##   --no-report           no generar report.md / report.json al terminar (por defecto sí)
 ##   --variant=<id>        variante de data/combat_scenarios.json ("variants"): p. ej. armor_0,
 ##                         armor_6, armor_12 fijan el armor_rating del grupo aliado. Sin variante,
@@ -50,6 +57,9 @@ var _write_report: bool = true
 var _armor_override: Variant = null   # null = equipo del juego
 var _bank_plan: Dictionary = {}   # héroe creado por profesión (--hero); vacío = héroe de referencia
 var _skip_reset: bool = false   # cadenas: no reiniciar la sesión entre combates
+var _movement_policy: String = ""   # M-2B: vacío = la de sim_player_policy.json
+var _range_roles: Variant = null    # M-2B: null = los de data/
+var _ai_movement_roles: Variant = null
 
 
 func _ready() -> void:
@@ -68,6 +78,9 @@ func _ready() -> void:
 	var wanted: String = String(args.get("scenario", "all"))
 	_variant_id = String(args.get("variant", ""))
 	_write_report = not args.has("no-report")
+	if not _parse_movement_args(args):
+		get_tree().quit(2)
+		return
 	if args.has("hero"):
 		_bank_plan = BankHeroScript.plan(String(args["hero"]), String(args.get("series", "b")))
 		if _bank_plan.is_empty():
@@ -106,6 +119,33 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
+## M-2B — --movement-policy, --enforce-range y --ai-movement. false si algún valor no vale.
+func _parse_movement_args(args: Dictionary) -> bool:
+	if args.has("movement-policy"):
+		_movement_policy = String(args["movement-policy"])
+		if not SimPlayer.MOVEMENT_POLICIES.has(_movement_policy):
+			push_error("[CombatSimRunner] --movement-policy desconocida: %s" % _movement_policy)
+			return false
+	var allowed: Dictionary = {
+		"enforce-range": ["player", "enemy", "companion"],
+		"ai-movement": ["enemy", "companion"],
+	}
+	for key: String in allowed:
+		if not args.has(key):
+			continue
+		var roles: Array[String] = []
+		roles.assign(String(args[key]).split(",", false))
+		for role in roles:
+			if not (allowed[key] as Array).has(role):
+				push_error("[CombatSimRunner] --%s: rol desconocido: %s" % [key, role])
+				return false
+		if key == "enforce-range":
+			_range_roles = roles
+		else:
+			_ai_movement_roles = roles
+	return true
+
+
 # ================================================================ serie
 
 func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order: String) -> Dictionary:
@@ -118,6 +158,12 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 	var saved_log_dir: String = CombatTelemetry.log_dir
 	var saved_scale: float = GameLoop.presentation_time_scale
 	var saved_verbose: bool = CombatAI.verbose
+	var saved_range_roles: Array[String] = Combat.range_enforced_roles.duplicate()
+	var saved_ai_movement_roles: Array[String] = Combat.ai_movement_roles.duplicate()
+	if _range_roles != null:
+		Combat.range_enforced_roles = (_range_roles as Array[String]).duplicate()
+	if _ai_movement_roles != null:
+		Combat.ai_movement_roles = (_ai_movement_roles as Array[String]).duplicate()
 	var on_state := Callable(SceneOrchestrator, "_on_game_state_changed")
 	var on_ended := Callable(SceneOrchestrator, "_on_combat_ended")
 	var state_was_connected: bool = EventBus.game_state_changed.is_connected(on_state)
@@ -188,6 +234,8 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 	await _reset_session()
 	SkillRoller.reset_rng()
 	CombatRunOverrides.clear()
+	Combat.range_enforced_roles = saved_range_roles
+	Combat.ai_movement_roles = saved_ai_movement_roles
 	CombatTelemetry.enabled = saved_enabled
 	CombatTelemetry.log_dir = saved_log_dir
 	CombatAI.verbose = saved_verbose
@@ -219,7 +267,10 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 	add_child(_sim_player)
 	var policy: Dictionary = (scenario.get("player_policy", {}) as Dictionary).duplicate()
 	policy.merge(_bank_plan.get("policy", {}), true)
+	if not _movement_policy.is_empty():
+		policy["movement_policy"] = _movement_policy
 	_sim_player.setup(policy)
+	CombatRunOverrides.movement_policy = _sim_player.movement_policy()
 	_sim_player.stuck.connect(_on_player_stuck)
 
 	var before: Array[String] = _log_files()
@@ -256,6 +307,9 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 		"potions_in_turn": _sim_player.potions_drunk,
 		"fallbacks": _sim_player.fallbacks_used,
 	}
+	if _sim_player.movement_policy() != SimPlayer.MOVE_NONE:
+		player_stats["moves"] = _sim_player.moves_made
+		player_stats["waits"] = _sim_player.waits
 	_sim_player.detach()
 	_sim_player.queue_free()
 	_sim_player = null

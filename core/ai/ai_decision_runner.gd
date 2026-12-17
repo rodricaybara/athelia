@@ -14,6 +14,9 @@ extends RefCounted
 ## (CombatMovementPlanner → Combat.request_move → espera de presentación). No gasta
 ## decision_seq, no emite ai_decision_made y no consume RNG; la decisión se calcula después,
 ## con un snapshot nuevo. Sin permiso no se consulta nada.
+##
+## M-2B — Con permiso, hay dos estados que impiden moverse (lista cerrada): aturdido
+## (`staggered`) y moral BROKEN. No cambian lo que el turno hace después.
 
 var actor_id: String = ""
 
@@ -85,6 +88,9 @@ func context() -> CombatAIContext:
 ## el turno ya no es de este actor, o el actor cayó o huyó (entonces el turno se cierra aquí).
 func _movement_step() -> bool:
 	if not _can_act() or not Combat.is_ai_turn_of(actor_id):
+		return true
+	# M-2B — antes de consultar alcances y planificador. true: se decide como siempre.
+	if Combat.has_buff(actor_id, "staggered") or _morale_state() == CombatAIState.MORALE_BROKEN:
 		return true
 	var ranges: Array[int] = []
 	var offensive: Array = ranges_provider.call(actor_id) if ranges_provider.is_valid() \

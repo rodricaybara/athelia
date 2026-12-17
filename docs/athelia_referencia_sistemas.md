@@ -473,21 +473,22 @@ Informe: `docs/movimiento_m1c_informe.md`; spec: `docs/movimiento_m1c_spec.md`. 
 - **Resolución (`Combat.get_attack_range(actor, skill)`):** `range_cells` si es mayor que 0; si no, `weapon_range` del arma equipada en una habilidad que usa arma; sin arma, `unarmed_range` si la habilidad admite puño; sin ninguna fuente, 0 con `push_error` (la UI comprueba antes `SELF` y el bloqueo por arma).
 - **Consultas:** `is_in_range(actor, skill, objetivo)` es geometría (Chebyshev; `false` sin casilla) y `get_targets_in_range(actor, skill)` filtra los oponentes legales. Responden siempre, se exija o no.
 - **Aplicación:** solo si `is_range_enforced(actor)`, hay combate de `GameLoop` y el tablero tiene fichas (`_range_applies`). Tres puntos: rechazo en `_on_execute_combat_action` tras `WRONG_WEAPON` (`NO_ATTACKER_CELL` u `OUT_OF_RANGE`; `SELF` no se mira), filtrado de objetivos en `get_candidates` y filtrado del conjunto de impactos en `_get_hit_pool(attacker_id, skill_id)`.
-- **IA y simulador:** sin cambios. `OUT_OF_RANGE` y `NO_ATTACKER_CELL` no están en `STALE_REASONS`; `CombatSnapshot` no conoce posiciones. Activar el alcance es el «interruptor de M-2» (`estado_actual.md`).
+- **IA:** `OUT_OF_RANGE` está en `STALE_REASONS` desde M-2B (`NO_ATTACKER_CELL` no); `CombatSnapshot` no conoce posiciones. Activar el alcance es el «interruptor de M-2» (`estado_actual.md`).
 - **Pruebas:** `test/test_range_integrity.tscn` (10, datos), `iam1c_test` (49, resolución y consultas), `iam1c_combat_test` (85, aplicación con cada rol) e `iam1c_arena_test` (38, interfaz).
 
-## Movimiento de IA (M-2A, apagado)
+## Movimiento de IA (M-2A y M-2B, apagado)
 
-Informe: `docs/movimiento_m2a_informe.md`; spec: `docs/movimiento_m2_spec.md`. Enemigos y compañeros pueden moverse antes de actuar; **hoy no lo hace ninguno**.
+Informes: `docs/movimiento_m2a_informe.md` y `docs/movimiento_m2b_informe.md`; specs: `docs/movimiento_m2_spec.md` y `docs/movimiento_m2b_spec.md`. Enemigos y compañeros pueden moverse antes de actuar; **hoy no lo hace ninguno**.
 
 - **Interruptor:** `data/combat/movement_rules.json` (`ai_movement_for`: roles `companion`, `enemy`, hoy `[]`; `presentation_hold_max_seconds` 3,0). Lo lee `core/combat/combat_movement_rules.gd`. En runtime, `Combat.ai_movement_roles` e `is_ai_movement_enabled(id)`. Es independiente de `enforced_for`; no exigir alcance a un rol que no se mueve.
 - **`Combat`:** sabe qué compañero o enemigo está en turno (`is_ai_turn_of(id)`) y le asigna presupuesto al empezar su turno solo si su rol está habilitado; se borra con su `combat_action_completed` o `companion_action_completed` y al acabar el combate. Lectura para la IA: `get_opponent_ids(id)`, `get_board_snapshot()` (copia del tablero) y `get_offensive_ranges(id)` (`[{skill_id, range}]` de lo ofensivo utilizable ahora; comparte `_is_usable_now` con `get_candidates`).
 - **`CombatMovementPlanner`** (puro, sin autoloads ni RNG): `plan(board, actor, budget, oponentes, alcances, target_override)`. No se mueve si ya hay alguien dentro del mayor alcance; si no, va hacia el oponente más cercano (desempate por id) a la casilla de menor coste que entra en alcance, o a la que más acorta. Sin camino al más cercano, no busca otro.
-- **Runner:** con el rol habilitado, `AIDecisionRunner.decide_and_act()` hace planificar → `request_move` → `await GameLoop.wait_presentation()` **antes** de `next_decision_seq()`; después decide con un snapshot nuevo. Sin permiso no consulta nada ni cede el control.
+- **Runner:** con el rol habilitado, `AIDecisionRunner.decide_and_act()` hace planificar → `request_move` → `await GameLoop.wait_presentation()` **antes** de `next_decision_seq()`; después decide con un snapshot nuevo. Sin permiso no consulta nada ni cede el control. Tampoco se mueve con el buff `staggered` ni con moral `BROKEN`. Con el movimiento de IA encendido, un turno `skipped` gasta `staggered` (`Combat._on_ai_turn_closed`); apagado, no.
 - **Retenciones de presentación:** `GameLoop.hold_presentation(key)`, `release_presentation(key)` (idempotentes) y `wait_presentation()` (inmediata sin retenciones; tope `presentation_delay(presentation_hold_max_seconds)`, al agotarse avisa y sigue). Se vacían al empezar y acabar un combate. **Contrato:** `request_move` emite `combatant_moved` de forma síncrona al final y el ViewModel de la arena toma ahí la retención `move:<id>`; esa conexión no puede ser diferida.
-- **Telemetría:** `SCHEMA_VERSION` 2. `config.rules` lleva alcance, movimiento (interruptor y fórmula del presupuesto) y `weapon_ranges`, sin valores de presentación. Los movimientos de IA van en el campo `moves` del primer `action_result` posterior del actor.
-- **Pruebas:** `iam2a_test` (60, pura), `iam2a_combat_test` (107, IA real), `iam2a_arena_test` (33, con vista) y `test_movement_rules` (5, datos).
-- **Fuera:** UI y simulador (M-2B), activación y equilibrio (M-2C). `OUT_OF_RANGE` sigue fuera de `STALE_REASONS`.
+- **Telemetría:** `SCHEMA_VERSION` 3. `config.rules` lleva alcance, movimiento (interruptor y fórmula del presupuesto) y `weapon_ranges`, sin valores de presentación. Cada movimiento (IA y protagonista) es un evento `move`. `version.movement_policy` va fuera de `config_hash`.
+- **Simulador:** `movement_policy` en `sim_player_policy.json` (`none` por defecto, `advance`, `hold`); `combat_sim_runner` admite `--movement-policy=`, `--enforce-range=player,enemy,companion` y `--ai-movement=enemy,companion`, que valen solo para esa ejecución.
+- **Pruebas:** `iam2a_test` (60, pura), `iam2a_combat_test` (107, IA real), `iam2a_arena_test` (33, con vista), `iam2b_test` (43, simulador), `iam2b_combat_test` (55), `iam2b_arena_test` (63, interfaz) y `test_movement_rules` (5, datos).
+- **Fuera:** activación y equilibrio (M-2C). Bloqueo abierto para M-2C: los caídos conservan su casilla y el planificador no rodea (`docs/movimiento_m2b_informe.md` §5).
 
 ## Nota de convenciones
 

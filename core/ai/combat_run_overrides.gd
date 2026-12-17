@@ -16,6 +16,9 @@ static var ai_seed: Variant = null
 static var combat_seed: Variant = null
 ## Etiqueta de la serie (`version.run_label`). "" = sin etiqueta.
 static var run_label: String = ""
+## M-2B — Política de movimiento del protagonista simulado (`version.movement_policy`). Es un
+## parámetro de la ejecución, no una regla del juego: no entra en `config_hash`.
+static var movement_policy: String = "none"
 ## Rotación de logs: 0 = la normal (CombatTelemetry.MAX_FILES); negativo = sin rotación.
 static var max_files: int = 0
 
@@ -25,6 +28,7 @@ static func clear() -> void:
 	ai_seed = null
 	combat_seed = null
 	run_label = ""
+	movement_policy = "none"
 	max_files = 0
 
 

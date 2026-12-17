@@ -422,8 +422,14 @@ func _end_ai_turn() -> void:
 
 
 ## M-2A — El turno de IA acaba con el cierre de su acción (también `skipped`).
+## M-2B — `staggered` se consume al ejecutar una acción, y un turno `skipped` no ejecuta nada.
+## Con el movimiento de IA encendido el aturdido no se mueve, así que sin esto un actor fuera
+## de alcance y sin reserva no saldría nunca del aturdimiento: el turno perdido también lo gasta.
 func _on_ai_turn_closed(result: Dictionary) -> void:
 	if not _acting_ai.is_empty() and String(result.get("actor", "")) == _acting_ai:
+		if bool(result.get("skipped", false)) and is_ai_movement_enabled(_acting_ai) \
+				and has_buff(_acting_ai, "staggered"):
+			consume_buff(_acting_ai, "staggered")
 		_end_ai_turn()
 
 

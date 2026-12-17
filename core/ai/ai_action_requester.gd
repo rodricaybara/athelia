@@ -5,7 +5,8 @@ extends RefCounted
 ## (IA-1c, spec §6). Lo usan EnemyAI y CompanionAI por composición.
 ##
 ## Reglas:
-##   - STALE (ON_COOLDOWN, INSUFFICIENT_RESOURCES, INVALID_TARGET, NO_TARGET, DISARMED):
+##   - STALE (ON_COOLDOWN, INSUFFICIENT_RESOURCES, INVALID_TARGET, NO_TARGET, DISARMED,
+##     OUT_OF_RANGE):
 ##     la dueña re-decide con `redecider` y se reintenta con un request_id NUEVO y el MISMO
 ##     decision_seq. Máximo MAX_RETRIES reintentos (3 intentos en total).
 ##   - ERROR (SKILL_NOT_FOUND, NO_DEFINITION, INTERNAL, o un motivo desconocido) o reintentos
@@ -20,7 +21,7 @@ extends RefCounted
 
 const MAX_RETRIES: int = 2
 const ERROR_REASONS: Array[String] = ["SKILL_NOT_FOUND", "NO_DEFINITION", "INTERNAL"]
-const STALE_REASONS: Array[String] = ["ON_COOLDOWN", "INSUFFICIENT_RESOURCES", "INVALID_TARGET", "NO_TARGET", "DISARMED"]
+const STALE_REASONS: Array[String] = ["ON_COOLDOWN", "INSUFFICIENT_RESOURCES", "INVALID_TARGET", "NO_TARGET", "DISARMED", "OUT_OF_RANGE"]
 
 ## Quién emite: `func(signal_name: String, payload: Dictionary)`. Sin definir, EventBus.
 ## (Punto de inyección de las pruebas.)

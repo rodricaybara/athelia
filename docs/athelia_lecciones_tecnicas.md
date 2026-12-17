@@ -384,6 +384,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Si el emisor debe esperar a la vista, la retención se toma dentro de la emisión síncrona, antes de que el emisor recupere el control:** el ViewModel la toma antes de `changed.emit`, la vista avisa en todos los finales (también sin animar y cancelada; no al sustituir la animación de la misma ficha) y quien espera tiene un tope. Pasar esa conexión a diferida rompe la espera sin ningún error (M-2A).
 - **Una prueba headless que necesita el turno de un enemigo o de un compañero crea su nodo de IA:** sin `EnemyAI`/`CompanionAI` en el árbol nadie cierra ese turno y el combate se queda parado (M-2A).
 
+- **Un estado que «se gasta al intentar actuar» no se gasta en un turno saltado:** `staggered` con la reserva en recarga dejaba al actor quieto indefinidamente. Al añadir una condición que impide hacer algo, seguir todos los finales del turno (actuar, cancelar, saltar) y comprobar cuál la limpia (M-2B).
+- **Una regla apagada puede pasar todas sus pruebas y bloquear la partida al encenderla:** los caídos que ocupan casilla más un planificador que no rodea dejaban combates enteros sin ataques. Antes de dar por lista la activación se juegan series completas con los interruptores encendidos, también en los escenarios grandes (M-2B).
+
 ---
 
 ## Convenciones de ficheros

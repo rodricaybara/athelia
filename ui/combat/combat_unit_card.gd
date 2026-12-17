@@ -6,6 +6,11 @@ extends PanelContainer
 ## La usan la tarjeta del protagonista y la de la ficha señalada. De los enemigos solo se ve
 ## el estado aparente, nunca las cifras.
 
+## M-2B — Clic en la línea «Movimiento». La tarjeta no decide nada: avisa.
+signal movement_pressed
+
+var _movement_enabled: bool = false
+var _movement_caption: Label = null
 var _title: Label = null
 var _health_value: Label = null
 var _health_bar: ProgressBar = null
@@ -40,16 +45,27 @@ func _ready() -> void:
 
 	# M-1B — «Movimiento 2/3»: solo en la ficha del protagonista durante su turno
 	_movement_row = HBoxContainer.new()
+	_movement_row.mouse_filter = Control.MOUSE_FILTER_STOP
+	_movement_row.gui_input.connect(_on_movement_input)
 	column.add_child(_movement_row)
-	var movement_caption: Label = _make_label(_movement_row, UITokens.FONT_SIZE_SM, UITokens.TEXT_SECONDARY)
-	movement_caption.text = tr("COMBAT_BAR_MOVEMENT")
-	movement_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_movement_caption = _make_label(_movement_row, UITokens.FONT_SIZE_SM, UITokens.TEXT_SECONDARY)
+	_movement_caption.text = tr("COMBAT_BAR_MOVEMENT")
+	_movement_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_movement_value = _make_label(_movement_row, UITokens.FONT_SIZE_SM, UITokens.COLOR_TEXT)
 	_movement_row.visible = false
 
 	_statuses = VBoxContainer.new()
 	_statuses.add_theme_constant_override("separation", UITokens.SPACE_XS)
 	column.add_child(_statuses)
+
+
+func _on_movement_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_movement_row.accept_event()
+	if _movement_enabled:
+		movement_pressed.emit()
 
 
 func render(data: CombatTokenData, title: String) -> void:
@@ -73,6 +89,12 @@ func render(data: CombatTokenData, title: String) -> void:
 		_movement_value.text = "%d/%d" % [data.movement_left, data.movement_max]
 		_movement_value.add_theme_color_override("font_color",
 			UITokens.COLOR_TEXT if data.movement_left > 0 else UITokens.COLOR_TEXT_MUTED)
+		_movement_enabled = data.movement_reason_key.is_empty()
+		_movement_caption.add_theme_color_override("font_color",
+			UITokens.TEXT_SECONDARY if _movement_enabled else UITokens.COLOR_TEXT_MUTED)
+		_movement_row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _movement_enabled \
+			else Control.CURSOR_ARROW
+		_movement_row.tooltip_text = "" if _movement_enabled else tr(data.movement_reason_key)
 	_render_statuses(data.statuses)
 
 

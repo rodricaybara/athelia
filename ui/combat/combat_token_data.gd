@@ -44,3 +44,5 @@ var is_defeated: bool = false
 ## aún no ha empezado su primer turno).
 var movement_left: int = 0
 var movement_max: int = -1
+## M-2B — Por qué está apagada la línea «Movimiento» ("" = se puede pulsar). Clave de texto.
+var movement_reason_key: String = ""

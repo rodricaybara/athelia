@@ -59,6 +59,8 @@ func _ready() -> void:
 	_board.combatant_clicked.connect(_vm.request_target)
 	_board.combatant_hovered.connect(_on_combatant_hovered)
 	_action_bar.slot_pressed.connect(_on_slot_action_pressed)
+	# M-2B — la misma función que la tecla M
+	_player_card.movement_pressed.connect(_vm.toggle_move_mode)
 	_action_bar.slot_hovered.connect(_vm.set_range_hover)  # M-1C
 	# M-1B — movimiento del protagonista
 	_board.cell_clicked.connect(_vm.request_move_to)

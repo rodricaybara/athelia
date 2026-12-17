@@ -16,8 +16,9 @@ extends RefCounted
 ##   enemy_morale_changed      → `morale_change` (IA-4a, solo transiciones)
 ##   enemy_fled                → `flee` con causa `morale` (un enemigo solo huye por moral)
 ##   escape_succeeded          → `flee` con causa `player`
-##   combatant_moved           → (M-2A) campo `moves` del primer `action_result` posterior del
-##                               actor; el movimiento del protagonista no se registra
+##   combatant_moved           → (M-2B) evento `move`, de IA y del protagonista. Es independiente
+##                               de cómo acabe el turno (Defender y Huir del jugador no
+##                               producen `action_result`)
 ##
 ## `combat_action_requested` NO sirve: GameLoop ejecuta la acción de forma síncrona dentro de esa
 ## señal, antes de que llegue este oyente. `combat_action_executed` tampoco hace falta: lleva
@@ -29,8 +30,6 @@ var _telemetry: CombatTelemetry = null
 var _connected: bool = false
 ## request_id -> {actor, skill_id, target, decision_seq, attempt, reserve, source, before, failed}
 var _requests: Dictionary = {}
-## M-2A — actor_id -> movimientos aún sin escribir: [{actor_id, from, to, cost}]
-var _moves: Dictionary = {}
 
 
 func setup(telemetry: CombatTelemetry) -> void:
@@ -165,11 +164,9 @@ func _on_completed(result: Dictionary) -> void:
 
 
 func _on_combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, _path: Array[Vector2i], cost: int, _remaining: int) -> void:
-	if _telemetry == null or entity_id == Combat.PLAYER_ID:
+	if _telemetry == null:
 		return
-	if not _moves.has(entity_id):
-		_moves[entity_id] = []
-	(_moves[entity_id] as Array).append({
+	_telemetry.log_event("move", {
 		"actor_id": entity_id, "from": [from.x, from.y], "to": [to.x, to.y], "cost": cost,
 	})
 
@@ -213,7 +210,7 @@ func _base_payload(request_id: int, request: Dictionary, actor: String) -> Dicti
 	var action_id: Variant = null   # Variant, no ternario tipado (INCOMPATIBLE_TERNARY)
 	if not skill_id.is_empty():
 		action_id = skill_id
-	var payload: Dictionary = {
+	return {
 		"request_id": request_id,
 		"decision_seq": request.get("decision_seq", null),
 		"attempt": request.get("attempt", null),
@@ -226,10 +223,6 @@ func _base_payload(request_id: int, request: Dictionary, actor: String) -> Dicti
 		"cost": cost,
 		"before": request.get("before", null),
 	}
-	if _moves.has(actor):   # M-2A: la clave solo existe si el actor se ha movido
-		payload["moves"] = _moves[actor]
-		_moves.erase(actor)
-	return payload
 
 
 ## PV del objetivo y estamina del actor (solo API pública de Resources; null si no existen).

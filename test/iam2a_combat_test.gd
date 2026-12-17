@@ -717,7 +717,7 @@ func _test_j_full_combat() -> void:
 
 func _test_k_telemetry() -> void:
 	print("-- K: telemetría y config_hash")
-	_check(CombatTelemetry.SCHEMA_VERSION == 2, "SCHEMA_VERSION = 2")
+	_check(CombatTelemetry.SCHEMA_VERSION == 3, "SCHEMA_VERSION = 3 (desde M-2B)")
 	_roles([], [])
 	var off: Dictionary = CombatTelemetryHeader.build_config()
 	_check(off.has("rules") and (off["rules"] as Dictionary).keys().size() == 3, "config incluye rules: range, movement, weapon_ranges")
@@ -772,16 +772,20 @@ func _test_k_telemetry() -> void:
 	CombatRunOverrides.max_files = 0
 	runner.shutdown()
 
-	var with_moves: Array = []
+	var moves: Array = []
+	var with_moves: int = 0
 	for line in FileAccess.get_file_as_string(path).split("\n", false):
 		var record: Variant = JSON.parse_string(line)
-		if record is Dictionary and (record as Dictionary).has("moves"):
-			with_moves.append(record)
-	_check(with_moves.size() == 1, "solo un evento lleva `moves`")
-	if with_moves.size() == 1:
-		var moves: Array = with_moves[0]["moves"]
-		_check(with_moves[0]["event"] == "action_result", "es el action_result del actor")
-		_check(moves.size() == 1 and moves[0]["actor_id"] == WOLF, "un movimiento, del lobo (el del protagonista no se registra)")
-		_check(Vector2i(int(moves[0]["from"][0]), int(moves[0]["from"][1])) == origin and Vector2i(int(moves[0]["to"][0]), int(moves[0]["to"][1])) == destination, "origen y destino")
-		_check(int(moves[0]["cost"]) == Combat.get_movement_points(WOLF), "coste")
+		if not record is Dictionary:
+			continue
+		if (record as Dictionary).has("moves"):
+			with_moves += 1
+		if String((record as Dictionary).get("event", "")) == "move":
+			moves.append(record)
+	_check(with_moves == 0, "ningún evento lleva ya el campo `moves`")
+	_check(moves.size() == 2, "dos eventos `move`: protagonista y lobo")
+	if moves.size() == 2:
+		_check(moves[0]["actor_id"] == PLAYER and moves[1]["actor_id"] == WOLF, "en el orden en que ocurrieron")
+		_check(Vector2i(int(moves[1]["from"][0]), int(moves[1]["from"][1])) == origin and Vector2i(int(moves[1]["to"][0]), int(moves[1]["to"][1])) == destination, "origen y destino")
+		_check(int(moves[1]["cost"]) == Combat.get_movement_points(WOLF), "coste")
 	DirAccess.remove_absolute(path)

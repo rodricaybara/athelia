@@ -20,7 +20,9 @@ extends RefCounted
 ## también CombatTelemetryHeader y la prueba `ia1b_test`.
 
 ## 2 desde M-2A: `config.rules` en la cabecera y campo `moves` en `action_result`.
-const SCHEMA_VERSION: int = 2
+## 3 desde M-2B: evento `move` propio (IA y protagonista) en lugar de `moves`, y
+## `version.movement_policy` (política del jugador simulado) en la cabecera.
+const SCHEMA_VERSION: int = 3
 const AI_VERSION: String = "0.6.0"
 const MAX_FILES: int = 50
 const DEFAULT_LOG_DIR: String = "user://logs/combat"

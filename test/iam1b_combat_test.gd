@@ -321,8 +321,10 @@ func _test_j_contracts() -> void:
 	_check(combat.contains("EventBus.combat_preparing.connect") and combat.contains("_movement_left.clear()"), "el presupuesto se vacía en preparing y ended")
 	_check(not combat.contains("combat_feedback\", &\"moved") and not _code_of("res://core/event_bus.gd").contains("&\"moved\""), "no se añade ningún tipo a combat_feedback")
 	_check(_code_of("res://core/event_bus.gd").contains("signal combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: Array[Vector2i], cost: int, remaining: int)"), "la señal existe en EventBus con su firma")
-	for path in ["res://core/ai/combat_snapshot.gd", "res://test/tools/sim_player.gd"]:
-		_check(not _code_of(path).contains("request_move") and not _code_of(path).contains("movement_"), "%s no usa el movimiento" % path.get_file())
+	# Desde M-2B el jugador simulado sí puede moverse (movement_policy, por defecto "none"):
+	# lo cubre iam2b_test. El snapshot de la IA sigue sin saber nada del movimiento.
+	var snapshot_path: String = "res://core/ai/combat_snapshot.gd"
+	_check(not _code_of(snapshot_path).contains("request_move") and not _code_of(snapshot_path).contains("movement_"), "%s no usa el movimiento" % snapshot_path.get_file())
 
 
 # ================================================================ ayudas

@@ -236,6 +236,7 @@ static func build_version(config_hash_text: String, scenario_hash_text: String, 
 		"godot_version": str(Engine.get_version_info().get("string", "")),
 		"scenario_hash": scenario_hash_text,
 		"run_label": run_label,
+		"movement_policy": CombatRunOverrides.movement_policy,
 	}
 
 

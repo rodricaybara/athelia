@@ -306,6 +306,9 @@ athelia/
 │   ├── iam2a_test.gd / .tscn        # M-2A: planificador, lector de reglas y retenciones de presentación (60 comprobaciones)
 │   ├── iam2a_combat_test.gd / .tscn # M-2A: movimiento con Combat e IA reales, interruptores y telemetría (107 comprobaciones)
 │   ├── iam2a_arena_test.gd / .tscn  # M-2A: sincronía entre animación y acción (33 comprobaciones)
+│   ├── iam2b_test.gd / .tscn        # M-2B: políticas de movimiento del jugador automático y argumentos del runner (43 comprobaciones)
+│   ├── iam2b_combat_test.gd / .tscn # M-2B: evento move, aturdido, moral rota y OUT_OF_RANGE con combate e IA reales (55 comprobaciones)
+│   ├── iam2b_arena_test.gd / .tscn  # M-2B: línea «Movimiento» clicable, ataques apagados por alcance y mensajes (63 comprobaciones)
 │   ├── test_movement_rules.gd / .tscn  # M-2A: integridad de movement_rules.json (5 correctas)
 │   ├── test_range_integrity.gd / .tscn  # M-1C: integridad de weapon_range, range_cells y range_rules.json (10 correctas)
 │   ├── ia25e_test.gd / .tscn        # 25e: tirada de botín en core, solo abatidos, entrega, estados de la lista del resumen, localización y contratos (27 comprobaciones)
@@ -400,7 +403,7 @@ athelia/
 ## Notas
  
 - **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas), `spike_28.md` con su prompt y `spike_29.md`. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). M-1A (modelo espacial del tablero) tiene `movimiento_m1a_spec.md` (spec vigente), `movimiento_m1a_prompt.md` y `movimiento_m1a_informe.md` (cierre). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
-- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (27 con M-2A).
+- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (30 con M-2B).
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

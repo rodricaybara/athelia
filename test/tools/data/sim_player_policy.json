@@ -4,6 +4,7 @@
   "potion_item": "health_potion",
   "potion_below_hp": 25,
   "target": "most_hurt",
+  "movement_policy": "none",
   "fallback": ["skill.combat.defend"],
   "max_retries_per_turn": 3,
   "flee": false

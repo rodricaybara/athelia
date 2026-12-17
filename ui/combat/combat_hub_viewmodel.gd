@@ -68,6 +68,7 @@ class ActionSlotData:
 	var reason_args: Array = []
 	var needs_weapon_key: String = "" ## Spike 28d: nombre del arma que falta ("" = sirve)
 	var short_key: String = ""        ## motivo abreviado que se pinta en el botón
+	var out_of_range: bool = false    ## M-2B: apagado porque se exige el alcance y no llega
 
 	## Lo que decide si el botón se puede pulsar: disponible y en el turno del jugador.
 	func is_usable_now() -> bool:
@@ -91,6 +92,7 @@ var stamina_max: int = 0
 # ============================================
 
 const PLAYER_ID: String = "player"
+const CONTROLLER_GROUP: String = "player_combat_controller"
 
 ## Tag de las acciones que no son habilidades aprendidas (Defender, Huir).
 const BASIC_ACTION_TAG: String = "basic_action"
@@ -115,9 +117,26 @@ func _ready() -> void:
 	EventBus.player_turn_started.connect(_on_player_turn_started)
 	EventBus.enemy_turn_started.connect(_on_other_turn_started)
 	EventBus.companion_turn_started.connect(_on_other_turn_started)
+	for entry: Array in _range_listeners():
+		(entry[0] as Signal).connect(entry[1])
+
+
+## M-2B — Lo que puede cambiar si un ataque llega: objetivo, casillas y quién sigue en pie.
+func _range_listeners() -> Array[Array]:
+	return [
+		[EventBus.target_changed, _on_range_target_changed],
+		[EventBus.combatant_moved, _on_range_combatant_moved],
+		[EventBus.turn_phase_changed, _on_range_phase_changed],
+		[EventBus.character_died, _on_range_entity_changed],
+		[EventBus.enemy_fled, _on_range_entity_changed],
+		[EventBus.reinforcement_spawned, _on_range_reinforcement],
+	]
 
 
 func _exit_tree() -> void:
+	for entry: Array in _range_listeners():
+		if (entry[0] as Signal).is_connected(entry[1]):
+			(entry[0] as Signal).disconnect(entry[1])
 	if EventBus.combat_started.is_connected(_on_combat_started):
 		EventBus.combat_started.disconnect(_on_combat_started)
 	if EventBus.resource_changed.is_connected(_on_resource_changed):
@@ -199,6 +218,68 @@ func _on_resource_changed(entity_id: String, resource_id: String, _current: floa
 
 
 # ============================================
+# ALCANCE EXIGIDO (M-2B)
+# ============================================
+# Solo si el alcance se le exige al protagonista. Sin exigirlo, ninguno de estos avisos
+# refresca nada y los botones se comportan como antes.
+
+func _on_range_target_changed(_target_id: String) -> void:
+	_refresh_if_range_enforced()
+
+
+func _on_range_combatant_moved(_id: String, _from: Vector2i, _to: Vector2i, _path: Array[Vector2i], _cost: int, _left: int) -> void:
+	_refresh_if_range_enforced()
+
+
+func _on_range_phase_changed(phase: int) -> void:
+	if phase == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT:
+		_refresh_if_range_enforced()
+
+
+func _on_range_entity_changed(_entity_id: String) -> void:
+	if Combat.is_range_enforced(PLAYER_ID):
+		_refresh_if_range_enforced.call_deferred()
+
+
+func _on_range_reinforcement(_enemy_id: String, _definition_id: String) -> void:
+	if not Combat.is_range_enforced(PLAYER_ID):
+		return
+	await get_tree().process_frame   # el refuerzo aún no está registrado ni colocado
+	_refresh_if_range_enforced()
+
+
+func _refresh_if_range_enforced() -> void:
+	if not Combat.is_range_enforced(PLAYER_ID) or not GameLoop.is_in_combat():
+		return
+	_refresh_slots()
+	changed.emit("slots")
+
+
+## ¿Hay que apagar `skill_id` por alcance? Solo acciones ofensivas, y solo con el alcance
+## exigido: cuando nadie está a tiro o cuando el objetivo seleccionado queda fuera.
+func _is_out_of_range(skill_id: String, offensive: Array[String]) -> bool:
+	if not offensive.has(skill_id):
+		return false
+	var reachable: Array[String] = Combat.get_targets_in_range(PLAYER_ID, skill_id)
+	if reachable.is_empty():
+		return true
+	var controller: Node = get_tree().get_first_node_in_group(CONTROLLER_GROUP) if is_inside_tree() else null
+	var target_id: String = String(controller.get_current_target()) if controller != null else ""
+	return not target_id.is_empty() and Combat.get_opponent_ids(PLAYER_ID).has(target_id) \
+		and not reachable.has(target_id)
+
+
+## Skills ofensivas utilizables ahora, o ninguna si el alcance no se exige.
+func _range_checked_skills() -> Array[String]:
+	var ids: Array[String] = []
+	if not Combat.is_range_enforced(PLAYER_ID) or not GameLoop.is_in_combat():
+		return ids
+	for entry in Combat.get_offensive_ranges(PLAYER_ID):
+		ids.append(String(entry["skill_id"]))
+	return ids
+
+
+# ============================================
 # REFRESCO INTERNO
 # ============================================
 
@@ -210,6 +291,7 @@ func _refresh_slots() -> void:
 		return
 
 	var loadout: LoadoutState = state.loadout
+	var range_checked: Array[String] = _range_checked_skills()
 
 	# Slots de skill
 	for slot_id in LoadoutState.SKILL_SLOTS:
@@ -264,6 +346,9 @@ func _refresh_slots() -> void:
 			var weapon_def: SkillDefinition = Skills.get_skill_definition(def.weapon_skill_id)
 			data.needs_weapon_key = weapon_def.name_key if weapon_def else ""
 		data.is_available = data.needs_weapon_key == "" and Skills.can_use(PLAYER_ID, skill_id)
+		if data.is_available and _is_out_of_range(skill_id, range_checked):
+			data.out_of_range = true
+			data.is_available = false
 
 		_explain(data)
 		action_slots.append(data)
@@ -324,6 +409,9 @@ func _explain(data: ActionSlotData) -> void:
 		data.reason_key = "COMBAT_REASON_NOT_YOUR_TURN"
 	elif data.is_available:
 		return
+	elif data.out_of_range:
+		data.reason_key = "COMBAT_REASON_RANGE"
+		data.short_key = "COMBAT_SHORT_RANGE"
 	elif data.slot_type == "consumable":
 		data.reason_key = "COMBAT_REASON_ITEM_USED"
 		data.short_key = "COMBAT_SHORT_USED"

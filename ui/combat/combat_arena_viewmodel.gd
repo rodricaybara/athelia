@@ -46,6 +46,12 @@ const RECOVER_LOG_KEYS: Dictionary = {
 	"health":  "LOG_RECOVER_HEALTH",
 }
 
+## M-2B — línea del registro cuando una acción del protagonista falla por el tablero.
+const FAILURE_LOG_KEYS: Dictionary = {
+	"OUT_OF_RANGE":     "COMBAT_MSG_OUT_OF_RANGE",
+	"NO_ATTACKER_CELL": "COMBAT_MSG_NO_ATTACKER_CELL",
+}
+
 ## Pausa antes de enseñar el resumen (se escala con presentation_delay).
 const SUMMARY_REVEAL_DELAY: float = 0.8
 
@@ -155,6 +161,7 @@ func _ready() -> void:
 
 	# STAGGERED / DISARMED / DODGE / skills SELF de IA — casos sin roll, solo por aquí.
 	EventBus.combat_action_completed.connect(_on_combat_action_completed)
+	EventBus.combat_action_failed.connect(_on_combat_action_failed)
 
 	EventBus.combat_feedback.connect(_on_combat_feedback)
 
@@ -406,6 +413,10 @@ func _on_companion_turn_started(companion_id: String) -> void:
 func _set_current_turn(entity_id: String) -> void:
 	for token in combat_tokens:
 		token.is_current_turn = not token.has_fled and token.entity_id == entity_id
+	var player_token: CombatTokenData = _find_token(PLAYER_ID)
+	if player_token != null:   # M-2B: el motivo depende de quién tiene el turno
+		player_token.movement_reason_key = _movement_reason(GameLoop.is_in_combat() \
+			and GameLoop.get_current_phase() == GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT, player_token)
 	changed.emit("tokens")
 	_queue_status_refresh()  # las duraciones bajan al empezar un turno
 
@@ -588,8 +599,18 @@ func _refresh_movement() -> void:
 	if token != null and _movement_total >= 0:
 		token.movement_left = movement_left
 		token.movement_max = _movement_total
+		token.movement_reason_key = _movement_reason(in_select, token)
 	changed.emit("tokens")
 	changed.emit("move_mode")
+
+
+## M-2B — Por qué está apagada la línea «Movimiento» ("" = se puede pulsar).
+func _movement_reason(in_select: bool, token: CombatTokenData) -> String:
+	if movement_available:
+		return ""
+	if in_select:
+		return "COMBAT_REASON_NO_MOVEMENT"
+	return "COMBAT_REASON_UNAVAILABLE" if token.is_current_turn else "COMBAT_REASON_NOT_YOUR_TURN"
 
 
 func _refresh_reachable() -> void:
@@ -943,6 +964,12 @@ func _log_shot(entity_id: String, target_id: String, shot: Dictionary) -> void:
 			_append_log("LOG_ATTACK_EVADED", [actor_name, hit_name], -1)
 		else:
 			_append_log(text_key, [actor_name, hit_name, roundi(float(hit["damage"]))], grade)
+
+## M-2B — Un fallo por alcance o por falta de casilla no puede ser un silencio. Los fallos de
+## la IA los resuelve ella y no se escriben.
+func _on_combat_action_failed(actor_id: String, reason: String, _request_id: int) -> void:
+	if actor_id == PLAYER_ID and FAILURE_LOG_KEYS.has(reason):
+		_append_log(FAILURE_LOG_KEYS[reason], [], -1)
 
 # ============================================
 # LOG — STAGGERED / DISARMED / DODGE / SELF (sin roll)

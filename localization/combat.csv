@@ -79,6 +79,11 @@ COMBAT_REASON_STAMINA,Not enough stamina (%d),Falta estamina (%d)
 COMBAT_REASON_NO_UNITS,No units left,No te quedan unidades
 COMBAT_REASON_ITEM_USED,You already used an item this turn,Ya has usado un objeto este turno
 COMBAT_REASON_UNAVAILABLE,Not available,No disponible
+COMBAT_REASON_RANGE,Out of range,Fuera de alcance
+COMBAT_SHORT_RANGE,Range,Alcance
+COMBAT_REASON_NO_MOVEMENT,No movement left this turn,No te queda movimiento este turno
+COMBAT_MSG_OUT_OF_RANGE,That target is out of range.,Ese objetivo está fuera de alcance.
+COMBAT_MSG_NO_ATTACKER_CELL,You have no position on the board to attack from.,No tienes posición en el tablero desde la que atacar.
 COMBAT_SHORT_STAMINA,Stamina,Estamina
 COMBAT_SHORT_USED,Used,Usada
 COMBAT_SHORT_NO_UNITS,No units,Sin uds.

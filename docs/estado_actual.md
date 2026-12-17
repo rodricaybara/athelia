@@ -1,6 +1,6 @@
 # Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1A, M-1B, M-1C y M-2A cerrados)
 
-*Actualizado: 2026-12-17, tras validar M-2A (movimiento de IA, apagado; informe `docs/movimiento_m2a_informe.md`). Lo siguiente es M-2B. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-17, tras validar M-2B (informe `docs/movimiento_m2b_informe.md`). Lo siguiente es M-2C, empezando por decidir el bloqueo por caídos. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -152,6 +152,19 @@ Informe: `docs/movimiento_m2a_informe.md`; spec: `docs/movimiento_m2_spec.md`. P
 
 Por decidir antes de encender el movimiento (M-2C): si un enemigo con la moral rota debe acercarse antes de huir y si un actor aturdido debe moverse (informe, §5).
 
+## M-2B — Interfaz del alcance, condiciones del movimiento de IA y simulador, sin activar
+
+Informe: `docs/movimiento_m2b_informe.md` (incluye la lista de comprobación manual); spec: `docs/movimiento_m2b_spec.md`. Pruebas: `iam2b_test` (43 OK), `iam2b_combat_test` (55 OK) e `iam2b_arena_test` (63 OK).
+
+| Parte | Estado |
+|---|---|
+| Implementación y pruebas | hechas; 30 de 30 en verde en la nube |
+| Banco con interruptores vacíos y política `none` | mismos eventos que M-2A: cinco escenarios (n = 50) y `chain_forest_lair` (N = 60); N = 300 sin ejecutar |
+| Series cortas con `advance` y `hold` (`wolves_3` y `weak_warriors_3`, n = 20) | sin combates cortados ni errores de script |
+| Validación de Fernando (runner, interfaz e interruptores en local) | hecha el 2026-12-17, sin errores |
+
+**Antes de activar en M-2C:** decidir qué hacer con los caídos que ocupan casilla. Con el planificador actual bloquean a los dos bandos (14 de 60 combates cortados con `advance`). Opciones en el informe, §5.1; recomendada: que el caído libere su casilla.
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -172,7 +185,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 27 con M-2A (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test` e `iam2a_arena_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 57, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 38, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 30 con M-2B (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test` e `iam2b_arena_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 57, iam1b 55, iam1b_combat 74, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 38, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -185,9 +198,10 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 ## Pendientes sin spike asignado
 
 **Movimiento táctico (tras M-1C)**
-- Solo se mueve el protagonista (el movimiento de IA existe desde M-2A, apagado) y el alcance no se exige. Quedan M-2B (interfaz y simulador) y M-2C (encender movimiento y alcance; ver «Interruptor de M-2»). Sin línea de visión.
+- Solo se mueve el protagonista (el movimiento de IA existe desde M-2A, apagado) y el alcance no se exige. Queda M-2C (encender movimiento y alcance, resolver antes el bloqueo por caídos). Sin línea de visión.
+- Protagonista aturdido que usa Defender: por lectura del código conservaría `staggered` (sin prueba, sin tocar).
 - `skill.attack.throw_rock` tiene `target_type` `AREA` y alcance 3: revisar su resolución de impactos en partida cuando se encienda el alcance.
-- En 1152×648 la barra de acciones solapa un poco la ficha del personaje (aceptado por Fernando). No hay botón «Mover»: un jugador solo con ratón no puede abrir el modo (opción: hacer clicable la línea «Movimiento» de la ficha).
+- En 1152×648 la barra de acciones solapa un poco la ficha del personaje (aceptado por Fernando). No hay botón «Mover»: con ratón se abre el modo desde la línea «Movimiento» de la ficha (M-2B).
 - Cadena del banco a N = 300 sin ejecutar tras M-1B (N = 60 y los cinco escenarios idénticos).
 - Un companion que se une a mitad de combate (atajo F3 con `companion_piku`) se colgaba en su turno: corregido el 2026-12-15 (`CombatProductionScene` escucha `companion_joined` y crea su `CompanionAI`); validado en partida hasta el fin del combate. Sin prueba automática del caso.
 - Una entidad pendiente (tablero lleno) sigue en `turn_order` sin casilla; para el protagonista `request_move` devuelve `NO_CELL`, y falta definir qué hace el resto cuando empiecen a moverse.
