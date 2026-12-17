@@ -46,4 +46,4 @@ func _on_companion_turn_started(acting_companion_id: String) -> void:
 	# El combate pudo acabar durante la espera: tras combat_ended la IA no emite nada.
 	if not is_inside_tree() or not GameLoop.is_in_combat():
 		return
-	_runner.decide_and_act()
+	await _runner.decide_and_act()

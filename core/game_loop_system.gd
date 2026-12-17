@@ -90,6 +90,17 @@ const PLAYER_ID: String = "player"
 ## Pausa de presentación entre el cierre de una ronda y el inicio de la siguiente.
 const ROUND_END_PAUSE: float = 0.3
 
+## M-2A — Retenciones de presentación. Quien enseña algo que la IA debe esperar (hoy, la
+## animación de un movimiento en la arena) toma una clave y la suelta al terminar. El núcleo no
+## sabe cuánto dura nada: solo espera a que no quede ninguna, con un tope de seguridad.
+signal presentation_holds_released
+
+const MovementRulesScript = preload("res://core/combat/combat_movement_rules.gd")
+
+## Tope de wait_presentation() sin escalar (data/combat/movement_rules.json). Pública para pruebas.
+var presentation_hold_max_seconds: float = MovementRulesScript.DEFAULT_HOLD_MAX_SECONDS
+var _presentation_holds: Dictionary = {}
+
 var _is_processing: bool = false
 
 ## Spike 25d — la interfaz está enseñando el resultado de un combate. Tras una huida el estado
@@ -148,6 +159,11 @@ var _player_rescued: bool = false
 # ============================================
 
 func _ready():
+	# M-2A — un fichero inválido lo denuncia CombatSystem; aquí se queda el valor por defecto.
+	var movement_rules: Dictionary = MovementRulesScript.load_file()
+	if movement_rules.ok:
+		presentation_hold_max_seconds = movement_rules.data.presentation_hold_max_seconds
+
 	if EventBus:
 		EventBus.player_action_completed.connect(_on_player_action_completed)
 		EventBus.combat_action_completed.connect(_on_combat_action_completed)
@@ -279,6 +295,7 @@ func start_combat(enemy_ids: Array[String], encounter: CombatEncounterDefinition
 			print("[GameLoopSystem]   + companion: %s" % companion_id)
  
 	participants.append_array(enemy_ids)
+	_clear_presentation_holds()   # M-2A — ninguna retención pasa de un combate a otro
  
 	_player_escaped = false
 	_player_rescued = false
@@ -327,6 +344,7 @@ func end_combat(result: String) -> void:
 		return
 
 	print("[GameLoopSystem] Combat ended: %s" % result)
+	_clear_presentation_holds()   # M-2A
 
 	# IA-4c — antes de vaciar nada y antes de que los oyentes de combat_ended borren huidos y
 	# buffs (Combat) o revivan companions (Party).
@@ -383,6 +401,48 @@ func register_player_escape() -> bool:
 ## combate pasan por aquí: create_timer(GameLoop.presentation_delay(x)).
 func presentation_delay(seconds: float) -> float:
 	return maxf(0.0, seconds) * maxf(0.0, presentation_time_scale)
+
+
+## M-2A — Añade una retención de presentación. Idempotente.
+func hold_presentation(key: String) -> void:
+	_presentation_holds[key] = true
+
+
+## M-2A — Suelta una retención. Segura si no existe o se llama dos veces.
+func release_presentation(key: String) -> void:
+	if _presentation_holds.erase(key) and _presentation_holds.is_empty():
+		presentation_holds_released.emit()
+
+
+## M-2A — ¿Está tomada esta retención?
+func is_presentation_held(key: String) -> bool:
+	return _presentation_holds.has(key)
+
+
+## M-2A — Vuelve de inmediato si no hay retenciones. Si las hay, espera a que se suelten todas
+## o a que pase presentation_delay(presentation_hold_max_seconds); al agotarse el tope avisa,
+## las suelta y el combate continúa. Con presentation_time_scale 0 el tope es 0.
+## Comprueba el conjunto una vez por frame: quien suelta la última clave (un callback de la
+## vista) no reanuda dentro de su propia llamada al que espera.
+func wait_presentation() -> void:
+	if _presentation_holds.is_empty():
+		return
+	var cap: float = presentation_delay(presentation_hold_max_seconds)
+	if cap > 0.0:
+		var timer: SceneTreeTimer = get_tree().create_timer(cap)
+		while not _presentation_holds.is_empty() and timer.time_left > 0.0:
+			await get_tree().process_frame
+	if _presentation_holds.is_empty():
+		return
+	push_warning("[GameLoopSystem] Retenciones de presentación sin soltar tras %.2f s: %s. El combate continúa." % [cap, str(_presentation_holds.keys())])
+	_clear_presentation_holds()
+
+
+func _clear_presentation_holds() -> void:
+	if _presentation_holds.is_empty():
+		return
+	_presentation_holds.clear()
+	presentation_holds_released.emit()
 
 
 func is_in_combat() -> bool:

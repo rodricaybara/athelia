@@ -6,8 +6,9 @@ extends RefCounted
 ## estado final. Solo LEE, y solo por API pública de los demás sistemas
 ## (Characters, Resources, Equipment, Skills, Combat, GameLoop, AIScales, BehaviorProfileRegistry).
 ##
-## `config_hash`   → datos de IA (escalas y perfiles) y skills de combate (costes, efectos,
-##                   cooldowns, etiquetas…). Cambia si cambia cualquiera de ellos.
+## `config_hash`   → datos de IA (escalas y perfiles), skills de combate (costes, efectos,
+##                   cooldowns, etiquetas…) y, desde M-2A, las reglas mecánicas efectivas de alcance
+##                   y movimiento (`rules`). Cambia si cambia cualquiera de ellos.
 ## `scenario_hash` → composición y estadísticas BASE de los bandos (atributos, valores de
 ##                   skill, máximos de recursos, equipo). No incluye salud actual.
 
@@ -60,7 +61,50 @@ static func build_config() -> Dictionary:
 			continue
 		skills[String(skill_id)] = object_to_dict(definition, SKILL_SKIPPED_PROPERTIES)
 
-	return {"ai_scales": scales, "profiles": profiles, "skills": skills}
+	return {"ai_scales": scales, "profiles": profiles, "skills": skills, "rules": build_rules()}
+
+
+## M-2A — Reglas mecánicas efectivas de alcance y movimiento, normalizadas y ordenadas. Sin
+## valores de presentación. `weapon_ranges` está aquí porque `scenario_hash` cubre qué objeto
+## lleva cada combatiente (su id), pero no el `weapon_range` de ese objeto.
+static func build_rules() -> Dictionary:
+	var enforced: Array[String] = Combat.range_enforced_roles.duplicate()
+	enforced.sort()
+	var moving: Array[String] = Combat.ai_movement_roles.duplicate()
+	moving.sort()
+
+	var derived_id: String = Combat.MOVEMENT_DERIVED_ID
+	# Todos los atributos de la fórmula presentes: el resolver avisa por cada uno que falte.
+	var zeros: Dictionary = {}
+	for attribute_id in AttributeResolver.get_formula_attributes(derived_id):
+		zeros[attribute_id] = 0.0
+	var base: float = AttributeResolver.resolve_from_attributes(zeros, derived_id)
+	var coefficients: Dictionary = {}
+	for attribute_id in zeros:
+		var probe: Dictionary = zeros.duplicate()
+		probe[attribute_id] = 1.0
+		coefficients[attribute_id] = AttributeResolver.resolve_from_attributes(probe, derived_id) - base
+
+	var weapon_ranges: Dictionary = {}
+	var item_ids: Array = Items.list_items()
+	item_ids.sort()
+	for item_id in item_ids:
+		var item: ItemDefinition = Items.get_item(String(item_id))
+		if item != null and not item.weapon_skill_id.is_empty():
+			weapon_ranges[String(item_id)] = item.weapon_range
+
+	return {
+		"range": {"enforced_for": enforced, "unarmed_range": Combat.get_unarmed_range()},
+		"movement": {
+			"ai_movement_for": moving,
+			"budget": {
+				"base": base,
+				"coefficients": coefficients,
+				"round_epsilon": Combat.MOVEMENT_ROUND_EPSILON,
+			},
+		},
+		"weapon_ranges": weapon_ranges,
+	}
 
 
 # ================================================================ escenario

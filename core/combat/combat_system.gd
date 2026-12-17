@@ -109,6 +109,17 @@ var range_enforced_roles: Array[String] = []
 ## M-1C — Alcance del ataque sin arma ("unarmed_range" en los datos).
 var _unarmed_range: int = 1
 
+## M-2A — Lector de data/combat/movement_rules.json.
+const MovementRulesScript = preload("res://core/combat/combat_movement_rules.gd")
+
+## M-2A — Roles ("companion", "enemy") que pueden moverse por IA. Sale de "ai_movement_for" en
+## los datos y en producción está vacío. Pública para que las pruebas la fijen.
+var ai_movement_roles: Array[String] = []
+
+## M-2A — Compañero o enemigo cuyo turno está en curso ("" = ninguno). Lo escribe solo Combat,
+## a partir de las señales de turno y de cierre de acción.
+var _acting_ai: String = ""
+
 # ============================================
 # REFERENCIAS A SISTEMAS
 # ============================================
@@ -132,6 +143,12 @@ func _ready():
 		push_error("[CombatSystem] %s: %s. El alcance no se exige a nadie." % [RangeRulesScript.PATH, range_rules.error])
 	range_enforced_roles = range_rules.enforced_for
 	_unarmed_range = range_rules.unarmed_range
+	var movement_rules: Dictionary = MovementRulesScript.load_file()
+	if not movement_rules.ok:
+		push_error("[CombatSystem] %s: %s. Ningún actor de IA se mueve." % [MovementRulesScript.PATH, movement_rules.error])
+		ai_movement_roles = MovementRulesScript.defaults().ai_movement_for
+	else:
+		ai_movement_roles = movement_rules.data.ai_movement_for
 
 	# Bridge señales de módulos → EventBus
 	_defense_module.defense_activated.connect(func(): EventBus.emit_signal("defense_activated", PLAYER_ID))
@@ -151,6 +168,8 @@ func _ready():
 		EventBus.flee_requested.connect(_on_flee_requested)
 		EventBus.enemy_turn_started.connect(_on_enemy_turn_started)
 		EventBus.companion_turn_started.connect(_on_companion_turn_started)
+		EventBus.combat_action_completed.connect(_on_ai_turn_closed)
+		EventBus.companion_action_completed.connect(_on_companion_turn_closed)
 		EventBus.combat_ended.connect(_on_combat_ended)
 		EventBus.combat_preparing.connect(_on_combat_preparing)
 		EventBus.reinforcement_spawned.connect(_on_reinforcement_spawned)
@@ -204,6 +223,7 @@ func _on_combat_ended(_result: String) -> void:
 	_noted.clear()
 	_board.reset()
 	_movement_left.clear()
+	_acting_ai = ""
 	if _defense_module:
 		_defense_module.reset()
 	if _escape_module:
@@ -321,6 +341,7 @@ func _on_player_turn_started() -> void:
 	# 0. M-1B — Presupuesto de movimiento del turno (lo no gastado del anterior se pierde).
 	# Va primero: si el combate acaba dentro de este callback, combat_ended lo vacía.
 	_movement_left.clear()
+	_acting_ai = ""
 	_movement_left[PLAYER_ID] = get_movement_points(PLAYER_ID)
 
 	# 1. Ticks de recursos (bleeding, regen, drain)
@@ -373,13 +394,42 @@ func _on_flee_requested(entity_id: String) -> void:
 
 ## Callback: inicio de turno de un enemigo
 func _on_enemy_turn_started(enemy_id: String) -> void:
+	_begin_ai_turn(enemy_id)            # M-2A: antes de los ticks, que pueden acabar el combate
 	_process_resource_ticks(enemy_id)   # 1. aplicar efectos con turns_left actual
 	_expire_turn_buffs(enemy_id)        # 2. decrementar y eliminar si llegan a 0
 
 ## Callback: inicio de turno de un companion
 func _on_companion_turn_started(companion_id: String) -> void:
+	_begin_ai_turn(companion_id)           # M-2A: antes de los ticks, que pueden acabar el combate
 	_process_resource_ticks(companion_id)  # 1. efectos primero
 	_expire_turn_buffs(companion_id)       # 2. decrementar después
+
+
+## M-2A — Empieza el turno de un compañero o enemigo. Solo recibe presupuesto si su rol está en
+## ai_movement_roles.
+func _begin_ai_turn(actor_id: String) -> void:
+	_end_ai_turn()
+	_acting_ai = actor_id
+	if is_ai_movement_enabled(actor_id):
+		_movement_left[actor_id] = get_movement_points(actor_id)
+
+
+func _end_ai_turn() -> void:
+	if _acting_ai.is_empty():
+		return
+	_movement_left.erase(_acting_ai)
+	_acting_ai = ""
+
+
+## M-2A — El turno de IA acaba con el cierre de su acción (también `skipped`).
+func _on_ai_turn_closed(result: Dictionary) -> void:
+	if not _acting_ai.is_empty() and String(result.get("actor", "")) == _acting_ai:
+		_end_ai_turn()
+
+
+func _on_companion_turn_closed(companion_id: String, _result: Dictionary) -> void:
+	if companion_id == _acting_ai:
+		_end_ai_turn()
 
 # ============================================
 # CALLBACKS DE SKILLSYSTEM
@@ -1366,13 +1416,19 @@ func get_reachable_cells(entity_id: String) -> Array[Vector2i]:
 
 
 ## Pide mover a `entity_id` hasta `cell`. Devuelve {ok, reason, path, cost, remaining}.
-## Motivos, en este orden: NOT_PLAYER, WRONG_PHASE, NO_CELL, OUT_OF_BOARD, OCCUPIED, UNREACHABLE
-## (no hay camino libre aunque sobrasen puntos; también la casilla propia), NO_BUDGET (hay camino
-## pero cuesta más de lo que queda). Si es válida: mueve, descuenta y DESPUÉS emite combatant_moved.
+## Motivos, en este orden: NOT_ENABLED y NOT_YOUR_TURN (solo quien no es el protagonista: su rol
+## no está en ai_movement_roles / no es su turno), WRONG_PHASE, NO_CELL, OUT_OF_BOARD, OCCUPIED,
+## UNREACHABLE (no hay camino libre aunque sobrasen puntos; también la casilla propia), NO_BUDGET
+## (hay camino pero cuesta más de lo que queda). Si es válida: mueve, descuenta y DESPUÉS emite
+## combatant_moved. Esa emisión síncrona al final es contrato (M-2A): la arena toma dentro de ella
+## la retención de presentación que el AIDecisionRunner espera justo después.
 func request_move(entity_id: String, cell: Vector2i) -> Dictionary:
 	if entity_id != PLAYER_ID:
-		return _move_result(false, "NOT_PLAYER", entity_id)
-	if not GameLoop.is_in_combat() or GameLoop.get_current_phase() != GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT:
+		if not is_ai_movement_enabled(entity_id):
+			return _move_result(false, "NOT_ENABLED", entity_id)
+		if entity_id != _acting_ai:
+			return _move_result(false, "NOT_YOUR_TURN", entity_id)
+	if not GameLoop.is_in_combat() or GameLoop.get_current_phase() != _move_phase_of(entity_id):
 		return _move_result(false, "WRONG_PHASE", entity_id)
 	if not _board.has(entity_id):
 		return _move_result(false, "NO_CELL", entity_id)
@@ -1397,6 +1453,45 @@ func request_move(entity_id: String, cell: Vector2i) -> Dictionary:
 	return {"ok": true, "reason": "", "path": path, "cost": cost, "remaining": remaining}
 
 
+## M-2A — Fase en la que puede moverse cada actor.
+func _move_phase_of(entity_id: String) -> GameLoopSystem.TurnPhase:
+	if entity_id == PLAYER_ID:
+		return GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT
+	if _is_ally(entity_id):
+		return GameLoopSystem.TurnPhase.COMPANION_ACTION_RESOLVE
+	return GameLoopSystem.TurnPhase.ENEMY_ACTION_RESOLVE
+
+
+## M-2A — ¿Puede moverse `entity_id` por IA? (su rol está en ai_movement_roles).
+func is_ai_movement_enabled(entity_id: String) -> bool:
+	if ai_movement_roles.is_empty() or entity_id == PLAYER_ID:
+		return false
+	return ai_movement_roles.has("companion" if _is_ally(entity_id) else "enemy")
+
+
+## M-2A — ¿Es `entity_id` el compañero o enemigo cuyo turno está en curso?
+func is_ai_turn_of(entity_id: String) -> bool:
+	return not _acting_ai.is_empty() and entity_id == _acting_ai
+
+
+## M-2A — Oponentes legales de `actor_id` (vivos, no huidos, en el combate), ordenados por id.
+func get_opponent_ids(actor_id: String) -> Array[String]:
+	var result: Array[String] = _get_opponents(actor_id)
+	result.sort()
+	return result
+
+
+## M-2A — COPIA del tablero (dimensiones y ocupación) para el planificador de movimiento.
+## Cambiarla no afecta al combate: el módulo propio de Combat no sale de aquí.
+func get_board_snapshot() -> CombatBoardState:
+	var copy := CombatBoardState.new()
+	var board_size: Vector2i = _board.size()
+	copy.configure({"columns": board_size.x, "rows": board_size.y})
+	for entity_id in _board.placed_ids():
+		copy.place(entity_id, _board.cell_of(entity_id))
+	return copy
+
+
 func _move_result(ok: bool, reason: String, entity_id: String) -> Dictionary:
 	var path: Array[Vector2i] = []
 	return {"ok": ok, "reason": reason, "path": path, "cost": 0, "remaining": get_movement_left(entity_id)}
@@ -1406,7 +1501,8 @@ func _move_result(ok: bool, reason: String, entity_id: String) -> Dictionary:
 ## fin de ronda, incapacitado). PLAYER_ACTION_SELECT y PLAYER_ACTION_RESOLVE lo conservan.
 func _on_turn_phase_changed(new_phase: int) -> void:
 	if new_phase != GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT and new_phase != GameLoopSystem.TurnPhase.PLAYER_ACTION_RESOLVE:
-		_movement_left.clear()
+		# M-2A — solo el del protagonista: el de un actor de IA dura hasta que acaba su turno.
+		_movement_left.erase(PLAYER_ID)
 
 
 # ============================================
@@ -1424,6 +1520,14 @@ func get_attack_range(actor_id: String, skill_id: String) -> int:
 	if skill_def == null:
 		push_error("[CombatSystem] Alcance de una skill desconocida: %s" % skill_id)
 		return 0
+	var reach: int = _resolve_attack_range(actor_id, skill_def)
+	if reach <= 0:
+		push_error("[CombatSystem] %s no tiene alcance para %s: ni range_cells ni un arma con weapon_range" % [skill_id, actor_id])
+	return reach
+
+
+## M-2A — Alcance de `actor_id` con la skill, o 0 si no hay ninguna fuente. Sin avisos.
+func _resolve_attack_range(actor_id: String, skill_def: SkillDefinition) -> int:
 	if skill_def.range_cells > 0:
 		return skill_def.range_cells
 	var uses_weapon: bool = skill_def.weapon_skill_id != "" or skill_def.unarmed_weapon_skill_id != ""
@@ -1434,8 +1538,37 @@ func get_attack_range(actor_id: String, skill_id: String) -> int:
 				return weapon.weapon_range
 		elif skill_def.unarmed_weapon_skill_id != "":
 			return _unarmed_range
-	push_error("[CombatSystem] %s no tiene alcance para %s: ni range_cells ni un arma con weapon_range" % [skill_id, actor_id])
 	return 0
+
+
+## M-2A — Alcance del ataque sin arma ("unarmed_range" en los datos).
+func get_unarmed_range() -> int:
+	return _unarmed_range
+
+
+## M-2A — Acciones ofensivas que `actor_id` puede ejecutar AHORA, con su alcance:
+## [{ "skill_id": String, "range": int }], ordenadas por skill_id. SOLO LECTURA; cada llamada
+## devuelve diccionarios nuevos. Ofensiva = etiqueta de ataque y objetivo distinto de SELF;
+## utilizable = el mismo criterio que get_candidates (_is_usable_now). Sin anticipar
+## recuperaciones. Vacío si el actor está caído, ha huido, está fuera del combate o no tiene ninguna.
+func get_offensive_ranges(actor_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not Skills.has_entity(actor_id) or not _is_valid_target(actor_id):
+		return result
+	for entry in Skills.get_entity_skill_snapshot(actor_id):
+		if entry.mode != "COMBAT" or not entry.is_unlocked:
+			continue
+		var skill_id: String = entry.skill_id
+		var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
+		if not _is_usable_now(actor_id, skill_id, skill_def):
+			continue
+		if skill_def.target_type == "SELF" or not _derive_tags(actor_id, skill_def).has(CombatTags.TAG_ATTACK):
+			continue
+		var reach: int = _resolve_attack_range(actor_id, skill_def)
+		if reach > 0:
+			result.append({"skill_id": skill_id, "range": reach})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.skill_id < b.skill_id)
+	return result
 
 
 ## Solo geometría: ¿está `target_id` a alcance de `actor_id` con `skill_id`? No mira si el
@@ -1564,6 +1697,15 @@ func _blocked_by_disarm(actor_id: String, skill_def: SkillDefinition) -> bool:
 		if tag in weapon_tags:
 			return true
 	return false
+
+
+## M-2A — ¿Puede `actor_id` ejecutar esta skill ahora? Desarme, bloqueo por arma, recursos y
+## cooldown. Criterio común de get_candidates y get_offensive_ranges.
+func _is_usable_now(actor_id: String, skill_id: String, skill_def: SkillDefinition) -> bool:
+	if skill_def == null or _blocked_by_disarm(actor_id, skill_def) \
+			or get_weapon_block_reason(actor_id, skill_id) != "":
+		return false
+	return _can_afford_silent(actor_id, skill_def) and Skills.can_use(actor_id, skill_id)
 
 
 ## ¿Puede pagar el actor el coste de la skill? Sin errores si le falta algún recurso
@@ -1819,10 +1961,7 @@ func get_candidates(actor_id: String) -> Array:
 			continue
 		var skill_id: String = entry.skill_id
 		var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
-		if skill_def == null or _blocked_by_disarm(actor_id, skill_def) \
-				or get_weapon_block_reason(actor_id, skill_id) != "":
-			continue
-		if not _can_afford_silent(actor_id, skill_def) or not Skills.can_use(actor_id, skill_id):
+		if not _is_usable_now(actor_id, skill_id, skill_def):
 			continue
 
 		var tags: Array[StringName] = _derive_tags(actor_id, skill_def)
@@ -2014,6 +2153,7 @@ func get_last_attacker(target_id: String) -> String:
 func _on_combat_preparing(_participants: Array) -> void:
 	_board.reset()
 	_movement_left.clear()
+	_acting_ai = ""
 	_place_on_board(PLAYER_ID, true)
 	var party: Node = get_node_or_null("/root/Party")
 	if party:

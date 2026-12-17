@@ -19,7 +19,8 @@ extends RefCounted
 ## Las utilidades estáticas (sanitize, canonical_json, sha256_hex, git, rotación) las usan
 ## también CombatTelemetryHeader y la prueba `ia1b_test`.
 
-const SCHEMA_VERSION: int = 1
+## 2 desde M-2A: `config.rules` en la cabecera y campo `moves` en `action_result`.
+const SCHEMA_VERSION: int = 2
 const AI_VERSION: String = "0.6.0"
 const MAX_FILES: int = 50
 const DEFAULT_LOG_DIR: String = "user://logs/combat"

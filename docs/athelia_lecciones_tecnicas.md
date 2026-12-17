@@ -381,6 +381,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una regla que aún no se puede exigir se entrega completa y apagada por datos:** la condición del interruptor va primero (`is_range_enforced` antes de mirar tablero o habilidad), las consultas para la UI no dependen de él y las pruebas lo encienden por rol para cubrir el camino que producción no usa (M-1C).
 - **Renombrar un campo que entra en el volcado de configuración cambia `config_hash` sin cambiar ninguna regla:** al comparar el banco se separa la cabecera de los eventos; si solo difiere la cabecera y se sabe por qué campo, los combates son los mismos (M-1C).
 
+- **Si el emisor debe esperar a la vista, la retención se toma dentro de la emisión síncrona, antes de que el emisor recupere el control:** el ViewModel la toma antes de `changed.emit`, la vista avisa en todos los finales (también sin animar y cancelada; no al sustituir la animación de la misma ficha) y quien espera tiene un tope. Pasar esa conexión a diferida rompe la espera sin ningún error (M-2A).
+- **Una prueba headless que necesita el turno de un enemigo o de un compañero crea su nodo de IA:** sin `EnemyAI`/`CompanionAI` en el árbol nadie cierra ese turno y el combate se queda parado (M-2A).
+
 ---
 
 ## Convenciones de ficheros

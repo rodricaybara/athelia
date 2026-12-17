@@ -29,6 +29,8 @@ athelia/
 │   │   ├── combat_result.gd         # CombatResult: CombatantStatus, desenlace y resultado del combate; estático y puro (IA-4c)
 │   │   ├── defense_module.gd        # DefenseModule (class_name activo desde IA-0d; el respaldo _bak se borró)
 │   │   ├── combat_board_state.gd    # CombatBoardState (RefCounted, puro): posiciones, ocupación, vecinos, distancia Chebyshev, colocación por zonas y pendientes; propiedad de Combat (M-1A); desde M-1B también reachable(), path_to() y move(): búsqueda en anchura de 8 vecinos, coste 1 por casilla, diagonal bloqueada solo si ambas ortogonales están ocupadas
+│   │   ├── combat_movement_rules.gd # lector puro de data/combat/movement_rules.json (roles de IA que se mueven, tope de espera de la animación); sin class_name (M-2A)
+│   │   ├── combat_movement_planner.gd  # CombatMovementPlanner: a qué casilla se acerca un actor de IA; puro, sin RNG (M-2A)
 │   │   ├── combat_range_rules.gd    # lector puro de data/combat/range_rules.json (roles con alcance exigido, unarmed_range); sin class_name, se carga con preload (M-1C)
 │   │   ├── escape_module.gd
 │   │   ├── skill_roller.gd          # tiradas D100 de 5 grados; RNG estático inyectable y probabilidades por grado (IA-0c)
@@ -163,6 +165,7 @@ athelia/
 │   │
 │   ├── combat/board_layout.json     # tablero 18×10: columns, rows, party_cells, enemy_cells, party_zone y enemy_zone (M-1A)
 │   ├── combat/range_rules.json      # enforced_for (hoy vacío) y unarmed_range (M-1C)
+│   ├── combat/movement_rules.json   # ai_movement_for (hoy vacío) y presentation_hold_max_seconds (M-2A)
 │   ├── combat/backgrounds/telmori/  # mapas de batalla cenitales, uno por encuentro (background_path)
 │   │
 │   ├── adventures/
@@ -300,6 +303,10 @@ athelia/
 │   ├── iam1c_test.gd / .tscn        # M-1C: resolución del alcance y consultas de Combat (49 comprobaciones)
 │   ├── iam1c_combat_test.gd / .tscn # M-1C: rechazo, candidatas e impactos con el alcance exigido por rol y apagado (85 comprobaciones)
 │   ├── iam1c_arena_test.gd / .tscn  # M-1C: área de alcance, fichas fuera de alcance, tecla V y botones (38 comprobaciones)
+│   ├── iam2a_test.gd / .tscn        # M-2A: planificador, lector de reglas y retenciones de presentación (60 comprobaciones)
+│   ├── iam2a_combat_test.gd / .tscn # M-2A: movimiento con Combat e IA reales, interruptores y telemetría (107 comprobaciones)
+│   ├── iam2a_arena_test.gd / .tscn  # M-2A: sincronía entre animación y acción (33 comprobaciones)
+│   ├── test_movement_rules.gd / .tscn  # M-2A: integridad de movement_rules.json (5 correctas)
 │   ├── test_range_integrity.gd / .tscn  # M-1C: integridad de weapon_range, range_cells y range_rules.json (10 correctas)
 │   ├── ia25e_test.gd / .tscn        # 25e: tirada de botín en core, solo abatidos, entrega, estados de la lista del resumen, localización y contratos (27 comprobaciones)
 │   ├── test_skill_catalog_integrity.gd / .tscn  # integridad del catálogo de habilidades y de skill_areas.json (27b; 21 correctas)
@@ -393,7 +400,7 @@ athelia/
 ## Notas
  
 - **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas), `spike_28.md` con su prompt y `spike_29.md`. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). M-1A (modelo espacial del tablero) tiene `movimiento_m1a_spec.md` (spec vigente), `movimiento_m1a_prompt.md` y `movimiento_m1a_informe.md` (cierre). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
-- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (24 de 24 en verde tras M-1C).
+- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (27 con M-2A).
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.

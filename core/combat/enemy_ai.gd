@@ -48,7 +48,7 @@ func _on_enemy_turn_started(acting_enemy_id: String) -> void:
 	if not is_inside_tree() or not GameLoop.is_in_combat():
 		return
 	update_morale()
-	_runner.decide_and_act()
+	await _runner.decide_and_act()
 
 
 ## IA-4a — Evalúa la moral con los datos actuales. Sin moral en el perfil (lobos) o con el

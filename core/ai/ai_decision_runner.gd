@@ -9,8 +9,19 @@ extends RefCounted
 ## señal de turno, espera la presentación y llama a decide_and_act().
 ##
 ## Sin contexto (escenas de prueba sin la escena de producción) usa uno propio.
+##
+## M-2A — Si Combat permite moverse al actor, antes de decidir hay un paso de movimiento
+## (CombatMovementPlanner → Combat.request_move → espera de presentación). No gasta
+## decision_seq, no emite ai_decision_made y no consume RNG; la decisión se calcula después,
+## con un snapshot nuevo. Sin permiso no se consulta nada.
 
 var actor_id: String = ""
+
+## Puntos de inyección de las pruebas. Sin definir: Combat.get_offensive_ranges,
+## CombatMovementPlanner.plan y GameLoop.wait_presentation.
+var ranges_provider: Callable = Callable()
+var planner: Callable = Callable()
+var presentation_waiter: Callable = Callable()
 
 var _log_tag: String = "AI"
 var _context_ref: CombatAIContext = null
@@ -33,8 +44,11 @@ func shutdown() -> void:
 		_requester.shutdown()
 
 
-## Una decisión nueva y su petición.
+## Una decisión nueva y su petición. Corrutina: solo cede el control si el actor se mueve.
 func decide_and_act() -> void:
+	if Combat.is_ai_movement_enabled(actor_id):
+		if not await _movement_step():
+			return
 	var seq: int = context().next_decision_seq()
 	_preferred_id = ""
 	var choice: Dictionary = _decide(seq, 1)
@@ -66,6 +80,50 @@ func context() -> CombatAIContext:
 
 
 # ================================================================ internos
+
+## M-2A — Paso de movimiento. false = no hay que decidir: el combate acabó durante la espera,
+## el turno ya no es de este actor, o el actor cayó o huyó (entonces el turno se cierra aquí).
+func _movement_step() -> bool:
+	if not _can_act() or not Combat.is_ai_turn_of(actor_id):
+		return true
+	var ranges: Array[int] = []
+	var offensive: Array = ranges_provider.call(actor_id) if ranges_provider.is_valid() \
+			else Combat.get_offensive_ranges(actor_id)
+	for entry: Dictionary in offensive:
+		ranges.append(int(entry["range"]))
+
+	var board: CombatBoardState = Combat.get_board_snapshot()
+	var budget: int = Combat.get_movement_left(actor_id)
+	var opponents: Array[String] = Combat.get_opponent_ids(actor_id)
+	var plan: Dictionary = planner.call(board, actor_id, budget, opponents, ranges) if planner.is_valid() \
+			else CombatMovementPlanner.plan(board, actor_id, budget, opponents, ranges)
+	if not bool(plan["moves"]):
+		return true
+
+	var moved: Dictionary = Combat.request_move(actor_id, plan["destination"])
+	if not bool(moved["ok"]):
+		push_warning("[%s] %s: movimiento rechazado (%s); actúa sin moverse" % [_log_tag, actor_id, moved["reason"]])
+		return true
+
+	if presentation_waiter.is_valid():
+		await presentation_waiter.call()
+	else:
+		await GameLoop.wait_presentation()
+
+	if not GameLoop.is_in_combat() or not Combat.is_ai_turn_of(actor_id):
+		return false
+	if not _can_act():
+		# GameLoop espera un cierre de este turno: sin él, el combate se quedaría parado.
+		_requester.skip("actor_out_after_move")
+		return false
+	return true
+
+
+## ¿En pie y sin haber huido?
+func _can_act() -> bool:
+	return not Combat.is_fled(actor_id) and Resources.has_entity(actor_id) \
+			and Resources.get_resource_amount(actor_id, "health") > 0.0
+
 
 ## Reintento tras un fallo STALE: nueva decisión con el estado actual de Combat (el
 ## snapshot ya no incluye lo que dejó de ser legal), mismo decision_seq.

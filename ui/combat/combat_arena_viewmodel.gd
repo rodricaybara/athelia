@@ -89,6 +89,8 @@ var movement_available: bool = false
 var cursor_cell: Vector2i = CombatBoardState.INVALID_CELL
 ## Último movimiento recibido: {entity_id, from, to, path, cost, duration}. La View lo lee al oír "moved".
 var last_move: Dictionary = {}
+## M-2A — Retenciones de presentación tomadas por animaciones en curso: { clave: true }.
+var _move_holds: Dictionary = {}
 ## Puntos de movimiento del turno en curso (los que había al empezar). -1 hasta el primer turno propio.
 var _movement_total: int = -1
 ## true desde player_turn_started hasta la primera vez que el turno llega a PLAYER_ACTION_SELECT:
@@ -530,6 +532,10 @@ func _on_combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: 
 		"entity_id": entity_id, "from": from, "to": to, "path": path, "cost": cost,
 		"duration": CombatMovementTiming.scaled_duration(cost),
 	}
+	# M-2A — la retención se toma ANTES de avisar a la vista: si la vista no llega a animar,
+	# su move_presented llega dentro de este mismo emit y la suelta.
+	if float(last_move["duration"]) > 0.0:
+		_hold_move(entity_id)
 	changed.emit("moved")   # primero la animación: así sync() no teletransporta la ficha
 	if entity_id == PLAYER_ID:
 		if move_mode:
@@ -539,6 +545,34 @@ func _on_combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: 
 	else:
 		changed.emit("tokens")
 		_refresh_range()
+
+
+## M-2A — La vista ha terminado (o cortado) la animación de `entity_id`: se suelta su retención.
+func notify_move_presented(entity_id: String) -> void:
+	var key: String = _move_hold_key(entity_id)
+	if _move_holds.erase(key):
+		GameLoop.release_presentation(key)
+
+
+## M-2A — Suelta todas las retenciones propias (panel oculto o destruido).
+func release_move_holds() -> void:
+	for key: String in _move_holds.keys():
+		GameLoop.release_presentation(key)
+	_move_holds.clear()
+
+
+func _hold_move(entity_id: String) -> void:
+	var key: String = _move_hold_key(entity_id)
+	_move_holds[key] = true
+	GameLoop.hold_presentation(key)
+
+
+func _move_hold_key(entity_id: String) -> String:
+	return "move:%s" % entity_id
+
+
+func _exit_tree() -> void:
+	release_move_holds()
 
 
 ## Puntos, casillas alcanzables y disponibilidad. Sin puntos no hay nada que hacer en el modo: se sale.

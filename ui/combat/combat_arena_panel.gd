@@ -63,6 +63,9 @@ func _ready() -> void:
 	# M-1B — movimiento del protagonista
 	_board.cell_clicked.connect(_vm.request_move_to)
 	_board.cell_hovered.connect(_vm.set_cursor_cell)
+	# M-2A — retenciones de presentación: las suelta el fin de la animación o ocultar el panel
+	_board.move_presented.connect(_vm.notify_move_presented)
+	visibility_changed.connect(_on_panel_visibility_changed)
 	_summary.continue_pressed.connect(_vm.request_continue)
 	_summary.collect_pressed.connect(_vm.request_collect)
 	_summary.collect_all_pressed.connect(_vm.request_collect_all)
@@ -76,6 +79,12 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+
+
+## M-2A — con el panel oculto no hay nada que esperar.
+func _on_panel_visibility_changed() -> void:
+	if not visible:
+		_vm.release_move_holds()
 
 
 ## SceneOrchestrator: esta ventana sabe enseñar el resumen y esperar a «Continuar».

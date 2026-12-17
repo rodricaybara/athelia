@@ -242,6 +242,10 @@ Segunda fase del movimiento táctico (2026-12-15): solo se mueve el protagonista
 
 Tercera fase del movimiento táctico (2026-12-16): el alcance en casillas se calcula y se enseña, pero todavía no se exige a nadie. Las armas declaran `weapon_range`, las habilidades con alcance propio `range_cells` (sustituye a `range_type`, que nadie leía) y `data/combat/range_rules.json` dice a qué roles se les aplica (`enforced_for`, hoy vacío). `Combat` expone `get_attack_range`, `is_in_range` y `get_targets_in_range`, y deja preparados el rechazo de la acción, el filtrado de candidatas y el de impactos múltiples detrás de esa lista. La arena pinta el alcance del ataque de referencia (tecla V o al pasar por un botón) y marca los enemigos fuera de alcance. Activarlo es parte de M-2, porque sin movimiento de enemigos un combate cuerpo a cuerpo se bloquearía. Verificación: 24 pruebas (`iam1c` 49, `iam1c_combat` 85, `iam1c_arena` 38) y banco de los cinco escenarios (n = 50) y `chain_forest_lair` (N = 60) con los mismos combates que la base. Informe: `docs/movimiento_m1c_informe.md`; spec: `docs/movimiento_m1c_spec.md`.
 
+## M-2A — Núcleo del movimiento de IA, sin activar
+
+Primera fase de M-2 (2026-12-17): enemigos y compañeros pueden acercarse antes de actuar, apagado por datos (`ai_movement_for: []`). Planificador puro sin RNG, `request_move` por actor y turno, `decide_and_act` asíncrono y retenciones de presentación en `GameLoop` para que la acción espere a la animación. La telemetría pasa a esquema 2 y `config_hash` incorpora las reglas efectivas de alcance y movimiento. Verificación en la nube: 27 pruebas en verde y banco con los mismos eventos que M-1C (250 + 117 combates); validada en partida el 2026-12-17. Informe: `docs/movimiento_m2a_informe.md`; spec: `docs/movimiento_m2_spec.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

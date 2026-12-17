@@ -14,6 +14,8 @@ extends Control
 ##   combatant_hovered(id)      → ratón sobre una ficha ("" al salir)
 ##   set_move_overlay(cells, cursor, active) → M-1B: casillas alcanzables y cursor (o nada)
 ##   animate_move(id, path, seconds)         → M-1B: desliza la ficha por el camino
+##   move_presented(id)         → M-2A: la animación de esa ficha ha terminado, se ha cortado o no
+##                                ha llegado a empezar. NO sale cuando otro animate_move la sustituye
 ##   set_range_overlay(cells)   → M-1C: casillas del alcance de referencia (vacío = nada); no recibe ratón
 ##   cell_clicked(cell) / cell_hovered(cell) → M-1B: clic o ratón sobre una casilla del tablero
 ##
@@ -31,6 +33,7 @@ signal combatant_clicked(entity_id: String)
 signal combatant_hovered(entity_id: String)
 signal cell_clicked(cell: Vector2i)
 signal cell_hovered(cell: Vector2i)
+signal move_presented(entity_id: String)
 
 const LAYOUT_PATH: String = "res://data/ui/combat_board.json"
 const DamageNumberScene: PackedScene = preload("res://ui/damage_number.tscn")
@@ -170,8 +173,11 @@ func set_range_overlay(cells: Array) -> void:
 func animate_move(entity_id: String, path: Array, seconds: float) -> void:
 	var slot: Control = slots.get(entity_id)
 	if slot == null or path.is_empty() or seconds <= 0.0:
+		_cut_animation(entity_id)
+		move_presented.emit(entity_id)
 		return
-	_finish_animation(entity_id)
+	# M-2A — sustituir no avisa: la animación nueva hereda la retención y la suelta al acabar.
+	_cut_animation(entity_id)
 	var cell_px: float = _cell_size * _board_scale()
 	var origin: Vector2 = _board_rect().position
 	var step: float = seconds / path.size()
@@ -244,26 +250,37 @@ func _on_animation_finished(entity_id: String) -> void:
 	_animations.erase(entity_id)
 	if slots.has(entity_id):
 		_place(entity_id)
+	move_presented.emit(entity_id)
 
 
-## Corta la animación de una ficha y la deja en su casilla final.
+## Corta la animación de una ficha, la deja en su casilla final y avisa.
 func _finish_animation(entity_id: String) -> void:
+	if _cut_animation(entity_id):
+		move_presented.emit(entity_id)
+
+
+## Corta sin avisar. false si la ficha no se estaba animando.
+func _cut_animation(entity_id: String) -> bool:
 	var tween: Tween = _animations.get(entity_id)
 	if tween == null:
-		return
+		return false
 	tween.kill()
 	_animations.erase(entity_id)
 	if slots.has(entity_id):
 		_place(entity_id)
+	return true
 
 
 func _finish_all_animations(place: bool) -> void:
-	for entity_id in _animations.keys():
+	var cut: Array = _animations.keys()
+	for entity_id in cut:
 		(_animations[entity_id] as Tween).kill()
 	_animations.clear()
 	if place:
 		for entity_id in slots:
 			_place(entity_id)
+	for entity_id: String in cut:
+		move_presented.emit(entity_id)
 
 
 ## Casilla del tablero bajo un punto local de esta vista; INVALID si queda fuera.
