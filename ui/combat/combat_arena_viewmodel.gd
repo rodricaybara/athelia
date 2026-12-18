@@ -137,6 +137,10 @@ func _ready() -> void:
 	EventBus.skill_improved.connect(_on_skill_improved)
 	Resources.resource_changed.connect(_on_resource_changed)  # NO EventBus.resource_changed — ResourceSystem no lo reenvía (ver nota en _on_resource_changed)
 	EventBus.character_died.connect(_on_character_died)
+	# M-2R — un caído deja su casilla libre y se levanta en otra: la visibilidad de los cadáveres
+	# se deriva aquí (V5) y llega a la vista por changed("tokens").
+	EventBus.combatant_fell.connect(_on_combatant_fell)
+	EventBus.combatant_stood_up.connect(_on_combatant_stood_up)
 
 	EventBus.player_turn_started.connect(_on_player_turn_started)
 	EventBus.enemy_turn_started.connect(_on_enemy_turn_started)
@@ -261,7 +265,9 @@ func _build_token(entity_id: String, is_party: bool) -> CombatTokenData:
 	# M-1A — la casilla la decide Combat (combat_preparing, antes de combat_started); aquí solo
 	# se copia. Sin casilla en pleno combate es un error de programación, no un estado normal.
 	data.cell = Combat.get_cell(entity_id)
-	if data.cell == CombatBoardState.INVALID_CELL and GameLoop.is_in_combat() and not Combat.is_board_pending(entity_id):
+	if data.cell == CombatBoardState.INVALID_CELL and Combat.is_fallen(entity_id):
+		data.cell = Combat.get_fall_cell(entity_id)   # M-2R: un caído se dibuja donde cayó
+	elif data.cell == CombatBoardState.INVALID_CELL and GameLoop.is_in_combat() and not Combat.is_board_pending(entity_id):
 		push_error("[CombatArenaViewModel] %s no tiene casilla en el tablero" % entity_id)
 
 	# Grupo 4 — antes solo se resolvía para party: las fichas enemigas se
@@ -287,6 +293,7 @@ func _on_companion_joined(companion_id: String) -> void:
 	if combat_tokens.is_empty() or _find_token(companion_id):
 		return  # el combate acabó o se coló por otra vía durante ese frame
 	combat_tokens.append(_build_token(companion_id, true))
+	_refresh_corpses()
 	changed.emit("tokens")
 
 
@@ -307,6 +314,7 @@ func _on_reinforcement_spawned(enemy_id: String, _definition_id: String) -> void
 	var token: CombatTokenData = _build_token(enemy_id, false)
 	_assign_label(token)
 	combat_tokens.append(token)
+	_refresh_corpses()
 	changed.emit("tokens")
 
 
@@ -539,6 +547,7 @@ func _on_combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: 
 	if token == null:
 		return
 	token.cell = to
+	var corpses_changed: bool = _refresh_corpses()   # M-2R: el que llega tapa el cadáver de su casilla y el que sale destapa el de la suya
 	last_move = {
 		"entity_id": entity_id, "from": from, "to": to, "path": path, "cost": cost,
 		"duration": CombatMovementTiming.scaled_duration(cost),
@@ -556,6 +565,8 @@ func _on_combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: 
 	else:
 		changed.emit("tokens")
 		_refresh_range()
+	if corpses_changed and entity_id == PLAYER_ID:
+		changed.emit("tokens")   # M-2R: la rama del protagonista no lo emitía
 
 
 ## M-2A — La vista ha terminado (o cortado) la animación de `entity_id`: se suelta su retención.
@@ -759,6 +770,8 @@ func _resolve_pending_cells() -> void:
 		if cell != CombatBoardState.INVALID_CELL:
 			token.cell = cell
 			resolved = true
+	if _refresh_corpses():
+		resolved = true
 	if resolved:
 		changed.emit("tokens")
 
@@ -842,6 +855,7 @@ func _on_enemy_fled(enemy_id: String) -> void:
 	token.is_targeted = false
 	token.is_current_turn = false
 	_append_log("LOG_ENEMY_FLED", [_display_name(enemy_id)], -1)
+	_refresh_corpses()   # el huido deja su casilla: puede destapar un cadáver
 	changed.emit("tokens")
 
 
@@ -918,6 +932,55 @@ func _on_character_died(character_id: String) -> void:
 		token.is_targeted = false
 		token.statuses = []
 		changed.emit("tokens")
+
+
+## M-2R — Cae un aliado o un enemigo: la ficha se queda en su casilla de caída, atenuada.
+func _on_combatant_fell(entity_id: String, cell: Vector2i) -> void:
+	var token: CombatTokenData = _find_token(entity_id)
+	if token == null:
+		return
+	token.is_defeated = true
+	token.is_targeted = false
+	token.hp_current = 0
+	if cell != CombatBoardState.INVALID_CELL:
+		token.cell = cell
+	_refresh_corpses()
+	changed.emit("tokens")
+
+
+## M-2R (V4) — Se levanta en la casilla que le ha asignado Combat (C3), no en la de su caída.
+func _on_combatant_stood_up(entity_id: String, cell: Vector2i, hp: float) -> void:
+	var token: CombatTokenData = _find_token(entity_id)
+	if token == null:
+		return
+	token.is_defeated = false
+	token.is_hidden_corpse = false
+	token.hp_current = int(hp)
+	token.cell = cell
+	_refresh_corpses()   # destapa al caído anterior de la casilla que deja, si lo había
+	if entity_id == PLAYER_ID:
+		_refresh_range()
+	changed.emit("tokens")
+
+
+## M-2R (V1-V3, V5) — Qué cadáveres se dibujan. Un cadáver se oculta si hay un vivo en su casilla
+## o si en ella hay otro caído posterior que sigue caído (solo se ve el último). Devuelve true si
+## alguna ficha cambió; quien llama emite changed("tokens").
+func _refresh_corpses() -> bool:
+	var did_change: bool = false
+	for token in combat_tokens:
+		var hidden: bool = false
+		if token.is_defeated and not token.has_fled and token.cell != CombatBoardState.INVALID_CELL \
+				and Combat.is_fallen(token.entity_id):
+			if not Combat.get_occupant(token.cell).is_empty():
+				hidden = true
+			else:
+				var stack: Array[String] = Combat.get_fallen_in_cell(token.cell)
+				hidden = not stack.is_empty() and stack[stack.size() - 1] != token.entity_id
+		if token.is_hidden_corpse != hidden:
+			token.is_hidden_corpse = hidden
+			did_change = true
+	return did_change
 
 
 func _find_token(entity_id: String) -> CombatTokenData:

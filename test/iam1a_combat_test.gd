@@ -301,12 +301,13 @@ func _test_h_flee() -> void:
 	_check(not Combat._apply_flee(runner), "huir dos veces no hace nada")
 	_check(not Combat._apply_flee(A1) and Combat.get_cell(A1) != INVALID, "un aliado no huye: conserva su casilla")
 
-	# Un caído conserva su casilla hasta el final del combate.
+	# M-2R: un caído libera su casilla y Combat recuerda la de caída hasta el final del combate.
 	Resources.set_resource(fallen, "health", 0.0)
 	EventBus.character_died.emit(fallen)
 	await get_tree().process_frame
 	_check(GameLoop.is_in_combat(), "el combate sigue (queda un enemigo en pie)")
-	_check(Combat.get_cell(fallen) == fallen_cell and Combat.get_occupant(fallen_cell) == fallen, "el caído conserva su casilla")
+	_check(Combat.get_cell(fallen) == INVALID and Combat.get_occupant(fallen_cell) == "", "el caído libera su casilla (M-2R)")
+	_check(Combat.get_fall_cell(fallen) == fallen_cell and Combat.get_fallen_in_cell(fallen_cell) == [fallen], "y Combat recuerda su casilla de caída")
 	_check(_token_of(vm, fallen).cell == fallen_cell and (board.figures[fallen] as Control).visible, "y su ficha sigue dibujada, atenuada")
 
 	# La casilla del huido vuelve a estar disponible para quien llegue.

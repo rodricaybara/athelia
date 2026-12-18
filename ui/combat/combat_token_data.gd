@@ -39,6 +39,10 @@ var statuses: Array = []
 var out_of_range: bool = false
 ## Spike 25b — Caído (0 PV): la View atenúa la ficha.
 var is_defeated: bool = false
+## M-2R (V1-V3) — Cadáver que no se dibuja: hay un vivo en su casilla o un caído posterior en ella.
+## Lo deriva el ViewModel (Combat.get_fallen_in_cell); la View solo obedece. Un caído conserva en
+## `cell` su casilla de caída, y al levantarse recibe la que le asigna Combat.
+var is_hidden_corpse: bool = false
 ## M-1B — Puntos de movimiento que le quedan al protagonista y los del turno. Solo lo rellena el
 ## ViewModel en la ficha del protagonista; movement_max < 0 = no se muestra (resto de fichas, o
 ## aún no ha empezado su primer turno).

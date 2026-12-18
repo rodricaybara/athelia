@@ -171,6 +171,12 @@ signal combat_feedback(kind: StringName, entity_id: String, data: Dictionary)
 ## path = casillas recorridas, sin el origen; cost = len(path); remaining = puntos que quedan.
 ## No pasa por combat_feedback: la vista la anima, no la muestra como numero flotante.
 signal combatant_moved(entity_id: String, from: Vector2i, to: Vector2i, path: Array[Vector2i], cost: int, remaining: int)
+## M-2R — Un aliado cae y libera su casilla (cell = su casilla de caída; INVALID_CELL si no tenía).
+## La emite Combat dentro de resolve_fall, con el tablero ya coherente. Los cadáveres se dibujan
+## a partir de esto y de Combat.get_fallen_in_cell().
+signal combatant_fell(entity_id: String, cell: Vector2i)
+## M-2R — Un caído se levanta (C4) en `cell` con `hp` PV. Va después de dejarlo todo coherente.
+signal combatant_stood_up(entity_id: String, cell: Vector2i, hp: float)
 ## IA-1c — Combat la emite al EMPEZAR a ejecutar una petición (jugador o IA), antes de cobrar
 ## nada. Lleva el action_data completo (con request_id). El registrador de telemetría la usa
 ## en lugar de combat_action_requested, que GameLoop ejecuta de forma síncrona antes de que

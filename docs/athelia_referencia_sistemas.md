@@ -2,7 +2,7 @@
 
 > Las specs e informes de IA-0 a IA-4 y la spec de IA-5 que se citan abajo con ruta `docs/` ya no están en el proyecto de Claude (solo en el repo). Para saber qué hace cada subfase, ver `athelia_historial_spikes.md`.
 
-Motor: Godot 4.7.2 (Forward Plus). RPG por turnos con escenas narrativas e interactivas, combate, diálogo, economía y guardado.
+Motor: Godot 4.8 (Forward Plus). RPG por turnos con escenas narrativas e interactivas, combate, diálogo, economía y guardado.
 
 Este fichero describe **qué existe hoy y cómo se comporta**. El porqué de cada decisión está en `athelia_historial_spikes.md`; las lecciones reutilizables en `athelia_lecciones_tecnicas.md`; el árbol de ficheros en `athelia_estructura_carpetas.md`; el patrón MVVM y el Design System en `athelia_ui_architecture.md` (no se duplican aquí).
 
@@ -112,6 +112,7 @@ Con el protagonista caído, `PLAYER_TURN_START` pasa a `PLAYER_INCAPACITATED` (n
 - `_start_player_turn()` sale si el combate terminó dentro de `player_turn_started` (la huida se resuelve ahí). Con el protagonista caído, también por el tick de ese mismo turno, `_skip_downed_player_turn()` pasa a companions o enemigos: no actúa ni huye.
 - **Muerte durante un turno (IA-4c):** `_on_character_died()` retira al muerto y corrige `current_turn_index` o `_companion_turn_index` si era quien actuaba (muerte por tick), para no saltar al siguiente.
 - **Huida individual (IA-0c):** `GameLoop` escucha `enemy_fled`, anota al huido en `_pending_fled` y lo retira de `participants` y `turn_order` al cerrar la acción en curso (`_retire_fled()`, tras `Enemy action completed`), corrigiendo `current_turn_index` para no saltar al siguiente enemigo, y reevalúa la victoria (un `FLED` cuenta como inactivo; no suelta botín). `_pending_fled` se vacía al empezar y acabar el combate. La huida del jugador la resuelve `EscapeModule` (umbral `20 + 10 × enemigos` de estamina) y `Combat` la comunica con `GameLoop.register_player_escape()`, que devuelve `false` fuera de combate o con el protagonista caído. Desde IA-4a los enemigos huyen solo por moral rota.
+- **Continuaciones de turno (M-2R):** toda espera que avanza el flujo (`enemy_turn_delay`, `companion_turn_delay` en sus dos rutas, `ROUND_END_PAUSE` y el `process_frame` de `_start_player_turn`) captura `_turn_step_id` y lo comprueba al despertar, antes de tocar el estado; si cambió, `_is_stale_continuation()` la descarta (suma a `stale_continuations_discarded` y hace un `print` informativo). `_begin_turn_step()` sube el contador en `start_combat` y `end_combat` (tras validar), `_start_new_round`, `_start_player_turn`, `_process_next_companion`, `_process_next_enemy` y `_end_round`. **Contrato:** la identidad de una continuación es el paso lógico, nunca `current_turn_index`, `_companion_turn_index`, `round_number` ni la fase (huida, caída y levantamiento los ajustan legítimamente mientras la espera pende). Una espera nueva en `GameLoop` debe capturar y comprobar el contador. Lectores: `get_turn_step_id()` y `stale_continuations_discarded`. Fuera: las esperas de `EnemyAI` y `CompanionAI` (solo comprueban `is_in_combat()`). Prueba: `iam2r_continuations` (32).
 - `GameLoop.enter_post_load_state()` decide tras cargar entre `enter_narrative_scene(scene_id)` y `enter_exploration()`.
 ### Encuentros de combate (`CombatEncounterDefinition`, opcional)
 - **Moral:** no hay moral de grupo ni campo de moral en el encuentro (se retiraron en IA-4a); la moral es individual (ver «Moral y huida»).
@@ -488,7 +489,19 @@ Informes: `docs/movimiento_m2a_informe.md` y `docs/movimiento_m2b_informe.md`; s
 - **Telemetría:** `SCHEMA_VERSION` 3. `config.rules` lleva alcance, movimiento (interruptor y fórmula del presupuesto) y `weapon_ranges`, sin valores de presentación. Cada movimiento (IA y protagonista) es un evento `move`. `version.movement_policy` va fuera de `config_hash`.
 - **Simulador:** `movement_policy` en `sim_player_policy.json` (`none` por defecto, `advance`, `hold`); `combat_sim_runner` admite `--movement-policy=`, `--enforce-range=player,enemy,companion` y `--ai-movement=enemy,companion`, que valen solo para esa ejecución.
 - **Pruebas:** `iam2a_test` (60, pura), `iam2a_combat_test` (107, IA real), `iam2a_arena_test` (33, con vista), `iam2b_test` (43, simulador), `iam2b_combat_test` (55), `iam2b_arena_test` (63, interfaz) y `test_movement_rules` (5, datos).
-- **Fuera:** activación y equilibrio (M-2C). Bloqueo abierto para M-2C: los caídos conservan su casilla y el planificador no rodea (`docs/movimiento_m2b_informe.md` §5).
+- **Fuera:** activación y equilibrio (M-2C). El bloqueo por caídos quedó resuelto en M-2R: el caído libera su casilla (sección siguiente).
+
+
+## Caídos y aturdimiento (M-2R)
+
+Informe: `docs/movimiento_m2r_informe.md`.
+
+- **Aturdimiento:** una sola función, `Combat._check_stagger(actor)` → `StaggerCheck {FREE, CANCEL, ALREADY_SPENT}`. Marcador `_stagger_spent` (se pone al consumir; se borra al empezar el turno del actor y en `combat_preparing` / `combat_ended`). Cubre atacar, Defender y Huir (`_special_action_staggered()`) y el turno saltado de la IA, con o sin movimiento de IA. Un segundo intento en el mismo turno avisa («ya perdió esta oportunidad por aturdimiento») y no gasta otra oportunidad. La IA aturdida no se mueve.
+- **Caídos:** `_fallen {id → {cell, seq, recoverable}}`; el caído no ocupa casilla del tablero. API de `Combat`: `resolve_fall(id)` (idempotente; `GameLoop._on_character_died` lo llama antes de `_check_combat_conditions()`), `request_stand_up(id, hp, cost)` (reserva la casilla antes del coste), `commit_stand_up(id, hp)` → `stood_up` / `queued` / `discarded`, `rescue_after_victory(id, fraction)` y lectores `is_fallen`, `blocks_item_use`, `get_fall_cell`, `get_fallen_in_cell(cell)` (del más antiguo al más reciente), `get_recovery_queue`. Casilla al levantarse (C3): la de caída si está libre; si no, la más cercana (Chebyshev, luego y, luego x).
+- **Cola de recuperación:** FIFO sin reentrada; se procesa antes de `retry_pending()` en `_on_round_started` y tras `_apply_flee` y cada `request_move` correcto.
+- **Veto de recursos:** `ResourceSystem.raise_guard` (Callable); en combate, subir la vida desde 0 solo vale con `_hp_authorized`. `ItemCharacterBridge` rechaza consumibles sobre un caído en combate (`item_use_failed` «Fallen combatant»).
+- **GameLoop:** `notify_combatant_stood_up` (protagonista: rearma `_player_downed_announced` y limpia `flag.player_downed`; compañero: recoloca `_companion_turn_index`). Señales nuevas `EventBus.combatant_fell(id, cell)` y `combatant_stood_up(id, cell, hp)`. Quien empieza incapacitado nace caído y sin casilla.
+- **Pruebas:** `iam2r_stagger` (23), `iam2r_fall` (107) e `iam2r_arena` (39).
 
 ## Nota de convenciones
 

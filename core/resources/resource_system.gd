@@ -24,6 +24,12 @@ var _resource_definitions: Dictionary = {}
 ## todos los recursos de todas las entidades. La activa GameLoop durante el combate.
 var _regen_suspended: bool = false
 
+## M-2R — Veto opcional sobre subir un recurso desde 0 (p. ej. PV de un caído en combate).
+## Callable(entity_id: String, resource_id: String) -> bool; sin asignar, no hay veto. Este
+## sistema no sabe de combates ni de caídos: quien lo registra decide. Solo lo consultan
+## add_resource, set_resource y restore_resource (la carga de partida escribe directamente).
+var raise_guard: Callable = Callable()
+
 
 ## Inicialización
 func _ready():
@@ -164,7 +170,10 @@ func add_resource(entity_id: String, resource_id: String, amount: float) -> floa
 	if not state:
 		return 0.0
 	
+	var before: float = state.current
 	var added = state.add(amount)
+	if _raise_vetoed(entity_id, resource_id, state, before):
+		return 0.0
 	_emit_resource_changed(entity_id, resource_id, state)
 	return added
 
@@ -175,8 +184,21 @@ func set_resource(entity_id: String, resource_id: String, value: float) -> void:
 	if not state:
 		return
 	
+	var before: float = state.current
 	state.set_current(value)
+	if _raise_vetoed(entity_id, resource_id, state, before):
+		return
 	_emit_resource_changed(entity_id, resource_id, state)
+
+
+## M-2R — Si el recurso pasó de 0 a >0 y el veto no lo permite, deshace el cambio y devuelve true.
+func _raise_vetoed(entity_id: String, resource_id: String, state: ResourceState, before: float) -> bool:
+	if before > 0.0 or state.current <= 0.0 or not raise_guard.is_valid():
+		return false
+	if bool(raise_guard.call(entity_id, resource_id)):
+		return false
+	state.current = before
+	return true
 
 
 ## Restaura un recurso al máximo
@@ -185,7 +207,10 @@ func restore_resource(entity_id: String, resource_id: String) -> void:
 	if not state:
 		return
 	
+	var before: float = state.current
 	state.restore_full()
+	if _raise_vetoed(entity_id, resource_id, state, before):
+		return
 	_emit_resource_changed(entity_id, resource_id, state)
 
 

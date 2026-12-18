@@ -34,9 +34,17 @@ func _ready() -> void:
 
 func set_data(data: CombatTokenData) -> void:
 	_data = data
-	visible = not data.has_fled
+	visible = not data.has_fled and not data.is_hidden_corpse   # M-2R V1: oculta no recibe ratón
 	modulate = UITokens.COLOR_TOKEN_DEFEATED if data.is_defeated else Color.WHITE
+	if mouse_filter == Control.MOUSE_FILTER_IGNORE and not data.is_defeated:
+		mouse_filter = Control.MOUSE_FILTER_STOP   # se levantó: vuelve a recibir ratón
 	queue_redraw()
+
+
+## M-2R — Un caído se pisa: con el modo movimiento activo su ficha deja pasar el ratón, para que el
+## clic llegue a la casilla (si no, abre su panel y el movimiento no puede acabar encima).
+func set_click_through(value: bool) -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if (value and _data != null and _data.is_defeated) else Control.MOUSE_FILTER_STOP
 
 
 func set_board_scale(value: float) -> void:

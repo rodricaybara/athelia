@@ -119,6 +119,10 @@ var ai_movement_roles: Array[String] = []
 ## M-2A — Compañero o enemigo cuyo turno está en curso ("" = ninguno). Lo escribe solo Combat,
 ## a partir de las señales de turno y de cierre de acción.
 var _acting_ai: String = ""
+## M-2R — Actores que ya han perdido por aturdimiento la oportunidad en curso (una por turno).
+## No es una segunda fuente de verdad: estar aturdido lo dicen los buffs; esto solo evita que
+## dos peticiones de la misma oportunidad gasten dos aturdimientos. Se borra al empezar el turno.
+var _stagger_spent: Dictionary = {}
 
 # ============================================
 # REFERENCIAS A SISTEMAS
@@ -186,6 +190,8 @@ func _ready():
 	else:
 		push_error("[CombatSystem] SkillSystem (Skills) autoload not found!")
 	
+	# M-2R — nadie sube los PV de un caído en combate por otro camino que C4 (veto en Resources).
+	Resources.raise_guard = Callable(self, "_raise_allowed")
 	print("[CombatSystem] Initialized (Refactored)")
 
 
@@ -224,10 +230,32 @@ func _on_combat_ended(_result: String) -> void:
 	_board.reset()
 	_movement_left.clear()
 	_acting_ai = ""
+	_stagger_spent.clear()
+	_clear_fall_state()   # Q9
 	if _defense_module:
 		_defense_module.reset()
 	if _escape_module:
 		_escape_module.reset()
+
+
+enum StaggerCheck { FREE, CANCEL, ALREADY_SPENT }
+
+
+## M-2R — ÚNICO sitio donde se gasta `staggered`. Cada oportunidad de actuar (acción, Defender,
+## Huir, turno `skipped`) pasa por aquí: como máximo gasta un aturdimiento.
+##   FREE          no está aturdido: la oportunidad sigue su curso.
+##   CANCEL        estaba aturdido: gasta uno y la oportunidad se pierde.
+##   ALREADY_SPENT esta oportunidad ya perdió su aturdimiento: se descarta sin gastar otro.
+func _check_stagger(actor: String) -> int:
+	if _stagger_spent.has(actor):
+		return StaggerCheck.ALREADY_SPENT
+	if not has_buff(actor, "staggered"):
+		return StaggerCheck.FREE
+	_stagger_spent[actor] = true
+	consume_buff(actor, "staggered")
+	print("[CombatSystem] 😵 %s is staggered — opportunity lost" % actor)
+	EventBus.emit_signal("character_staggered", actor)
+	return StaggerCheck.CANCEL
 
 
 func _on_execute_combat_action(action_data: Dictionary) -> void:
@@ -243,10 +271,11 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 	var is_self_target: bool = skill_def and skill_def.target_type == "SELF"
 
 	# --- STAGGERED: el actor pierde su acción ---
-	if has_buff(actor, "staggered"):
-		consume_buff(actor, "staggered")
-		print("[CombatSystem] 😵 %s is staggered — action cancelled" % actor)
-		EventBus.emit_signal("character_staggered", actor)
+	var stagger: int = _check_stagger(actor)
+	if stagger == StaggerCheck.ALREADY_SPENT:
+		push_warning("[CombatSystem] %s ya perdió esta oportunidad por aturdimiento; petición descartada" % actor)
+		return
+	if stagger == StaggerCheck.CANCEL:
 		EventBus.emit_signal("combat_action_completed", {
 			"request_id": _current_request_id,
 			"success": false,
@@ -342,6 +371,7 @@ func _on_player_turn_started() -> void:
 	# Va primero: si el combate acaba dentro de este callback, combat_ended lo vacía.
 	_movement_left.clear()
 	_acting_ai = ""
+	_stagger_spent.erase(PLAYER_ID)
 	_movement_left[PLAYER_ID] = get_movement_points(PLAYER_ID)
 
 	# 1. Ticks de recursos (bleeding, regen, drain)
@@ -366,9 +396,33 @@ func _on_player_turn_started() -> void:
 			print("[CombatSystem] 🏃 Escape succeeded — consumed %d stamina" % threshold)
 			GameLoop.register_player_escape()   # IA-4c: misma evaluación que victoria y derrota
 
+## M-2R — Defender y Huir también son una oportunidad: aturdido, se cancelan y gastan el
+## aturdimiento (decisión b de la spec). Devuelve true si la petición queda resuelta aquí
+## (cancelada, o descartada por fuera de fase) y el llamador no debe seguir.
+func _special_action_staggered() -> bool:
+	if GameLoop.get_current_phase() != GameLoopSystem.TurnPhase.PLAYER_ACTION_SELECT:
+		return has_buff(PLAYER_ID, "staggered") or _stagger_spent.has(PLAYER_ID)
+	var stagger: int = _check_stagger(PLAYER_ID)
+	if stagger == StaggerCheck.FREE:
+		return false
+	if stagger == StaggerCheck.CANCEL:
+		# Mismo aviso que una acción cancelada (el registro de combate lo lee de aquí); GameLoop
+		# lo ignora en PLAYER_ACTION_SELECT, así que el turno lo cierra la llamada siguiente.
+		EventBus.emit_signal("combat_action_completed", {
+			"request_id": -1,
+			"success": false,
+			"staggered": true,
+			"actor": PLAYER_ID
+		})
+		GameLoop.end_player_turn_from_special_action()
+	return true
+
+
 ## Callback: Jugador solicita defender
 func _on_defend_requested(entity_id: String) -> void:
 	if entity_id != PLAYER_ID:
+		return
+	if _special_action_staggered():
 		return
 	
 	var activated = _defense_module.activate_defense()
@@ -382,6 +436,8 @@ func _on_defend_requested(entity_id: String) -> void:
 ## Callback: Jugador solicita huir
 func _on_flee_requested(entity_id: String) -> void:
 	if entity_id != PLAYER_ID:
+		return
+	if _special_action_staggered():
 		return
 	
 	var enemy_count = GameLoop.get_active_enemies().size()
@@ -410,6 +466,7 @@ func _on_companion_turn_started(companion_id: String) -> void:
 func _begin_ai_turn(actor_id: String) -> void:
 	_end_ai_turn()
 	_acting_ai = actor_id
+	_stagger_spent.erase(actor_id)
 	if is_ai_movement_enabled(actor_id):
 		_movement_left[actor_id] = get_movement_points(actor_id)
 
@@ -427,10 +484,15 @@ func _end_ai_turn() -> void:
 ## de alcance y sin reserva no saldría nunca del aturdimiento: el turno perdido también lo gasta.
 func _on_ai_turn_closed(result: Dictionary) -> void:
 	if not _acting_ai.is_empty() and String(result.get("actor", "")) == _acting_ai:
-		if bool(result.get("skipped", false)) and is_ai_movement_enabled(_acting_ai) \
-				and has_buff(_acting_ai, "staggered"):
-			consume_buff(_acting_ai, "staggered")
+		# M-2R — un turno perdido gasta el aturdimiento con o sin movimiento de IA. Quien está
+		# caído (o ha huido) no ha tenido oportunidad real: no gasta.
+		if bool(result.get("skipped", false)) and _can_act_now(_acting_ai):
+			_check_stagger(_acting_ai)
 		_end_ai_turn()
+
+
+func _can_act_now(actor: String) -> bool:
+	return Resources.get_resource_amount(actor, "health") > 0.0 and not _fled.has(actor)
 
 
 func _on_companion_turn_closed(companion_id: String, _result: Dictionary) -> void:
@@ -1325,10 +1387,11 @@ func _apply_flee(entity_id: String) -> bool:
 		return false
 	_fled[entity_id] = true
 	# M-1A — el huido libera su casilla antes de avisar: quien oiga enemy_fled ya la ve libre.
-	# Los caídos, en cambio, conservan la suya hasta el final del combate.
+	# M-2R — los caídos también la liberan (resolve_fall).
 	_board.remove(entity_id)
 	print("[CombatSystem] 🏃 %s huye del combate (FLED)" % entity_id)
 	EventBus.emit_signal("enemy_fled", entity_id)
+	_process_recovery_queue()   # Q3: la casilla liberada puede levantar a alguien
 	return true
 
 
@@ -1456,7 +1519,240 @@ func request_move(entity_id: String, cell: Vector2i) -> Dictionary:
 	_movement_left[entity_id] = get_movement_left(entity_id) - cost
 	var remaining: int = get_movement_left(entity_id)
 	EventBus.combatant_moved.emit(entity_id, origin, cell, path, cost, remaining)
+	_process_recovery_queue()   # Q3/Q4: la casilla de origen ya está libre y el tablero coherente
 	return {"ok": true, "reason": "", "path": path, "cost": cost, "remaining": remaining}
+
+
+# ============================================
+# CAÍDOS (M-2R, R-1)
+# ============================================
+# Un caído no ocupa casilla. Combat recuerda la casilla de caída; levantarse (C4) es una única
+# operación: casilla, PV y salida del estado de caído, todo o nada. La cola de recuperación
+# (FIFO) guarda las recuperaciones comprometidas que no encontraron casilla. Solo son
+# recuperables el protagonista y los compañeros del grupo, mientras dure el combate.
+
+## id -> {"cell": Vector2i, "seq": int, "recoverable": bool}. `seq` ordena las caídas (V2, V3).
+var _fallen: Dictionary = {}
+var _fall_seq: int = 0
+## Entradas {"id": String, "hp": float} en orden de llegada.
+var _recovery_queue: Array[Dictionary] = []
+var _queue_busy: bool = false
+var _queue_again: bool = false
+## Combatientes cuyo salto de PV desde 0 está autorizado en este momento (C4 y rescate).
+var _hp_authorized: Dictionary = {}
+
+
+func _clear_fall_state() -> void:
+	_fallen.clear()
+	_fall_seq = 0
+	_recovery_queue.clear()
+	_queue_busy = false
+	_queue_again = false
+	_hp_authorized.clear()
+
+
+## Veto de Resources: un recurso `health` no sube desde 0 durante el combate salvo C4/rescate.
+func _raise_allowed(entity_id: String, resource_id: String) -> bool:
+	if resource_id != "health" or not GameLoop.is_in_combat():
+		return true
+	return _hp_authorized.has(entity_id)
+
+
+## ¿Ha caído y sigue sin levantarse? (también los terminales: abatidos)
+func is_fallen(entity_id: String) -> bool:
+	return _fallen.has(entity_id)
+
+
+## ¿Debe el puente de objetos rechazar un consumible para este combatiente?
+func blocks_item_use(entity_id: String) -> bool:
+	return GameLoop.is_in_combat() and _fallen.has(entity_id)
+
+
+## Casilla de caída de `entity_id` (INVALID_CELL si no ha caído o no tenía).
+func get_fall_cell(entity_id: String) -> Vector2i:
+	if not _fallen.has(entity_id):
+		return CombatBoardState.INVALID_CELL
+	return _fallen[entity_id]["cell"]
+
+
+## Caídos cuya casilla de caída es `cell`, del más antiguo al más reciente (V2, V3). Solo lectura.
+func get_fallen_in_cell(cell: Vector2i) -> Array[String]:
+	var found: Array[Dictionary] = []
+	for entity_id: String in _fallen:
+		if _fallen[entity_id]["cell"] == cell:
+			found.append({"id": entity_id, "seq": _fallen[entity_id]["seq"]})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["seq"]) < int(b["seq"]))
+	var ids: Array[String] = []
+	for entry in found:
+		ids.append(String(entry["id"]))
+	return ids
+
+
+## Copia de la cola, en orden. Solo lectura.
+func get_recovery_queue() -> Array[Dictionary]:
+	return _recovery_queue.duplicate(true)
+
+
+## Q8, pasos 2 y 4-5. GameLoop la llama tras actualizar el estado del que cae (paso 3) y antes de
+## evaluar el resultado (paso 6). Idempotente: un segundo character_died del mismo combatiente
+## (dos sangrados en el mismo tick) no hace nada.
+func resolve_fall(entity_id: String) -> void:
+	if not GameLoop.is_in_combat() or _fallen.has(entity_id):
+		return
+	_register_fall(entity_id)
+	_process_recovery_queue()
+
+
+## Pasos 2 y 4: anota la casilla de caída y libera la casilla. Sin comprobar el estado del combate.
+func _register_fall(entity_id: String) -> void:
+	if _fallen.has(entity_id):
+		return
+	var cell: Vector2i = _board.cell_of(entity_id)
+	_fall_seq += 1
+	_fallen[entity_id] = {"cell": cell, "seq": _fall_seq, "recoverable": _is_recoverable_role(entity_id)}
+	_board.remove(entity_id)
+	EventBus.combatant_fell.emit(entity_id, cell)
+
+
+## Lista blanca: solo el protagonista y los compañeros del grupo se levantan. Los enemigos
+## abatidos y los huidos son terminales, y cualquier estado nuevo lo será mientras no se añada aquí.
+func _is_recoverable_role(entity_id: String) -> bool:
+	if is_fled(entity_id):
+		return false
+	if entity_id == PLAYER_ID:
+		return true
+	var party: Node = get_node_or_null("/root/Party")
+	return party != null and party.is_in_party(entity_id)
+
+
+## Paso 1 de una solicitud: ¿se puede levantar a `entity_id` ahora mismo?
+func _can_recover(entity_id: String) -> bool:
+	if not GameLoop.is_in_combat() or not _fallen.has(entity_id):
+		return false
+	return bool(_fallen[entity_id]["recoverable"]) and _is_recoverable_role(entity_id)
+
+
+## C3: la casilla de caída si está libre; si no, la libre más cercana de todo el tablero
+## (Chebyshev; después menor y, después menor x). INVALID_CELL si no queda ninguna.
+func _pick_stand_cell(entity_id: String) -> Vector2i:
+	var preferred: Vector2i = _fallen[entity_id]["cell"]
+	if preferred == CombatBoardState.INVALID_CELL:
+		preferred = Vector2i.ZERO
+	if _board.is_free(preferred):
+		return preferred
+	var best: Vector2i = CombatBoardState.INVALID_CELL
+	var best_distance: int = 0
+	var board_size: Vector2i = _board.size()
+	for y in board_size.y:
+		for x in board_size.x:
+			var candidate := Vector2i(x, y)
+			if not _board.is_free(candidate):
+				continue
+			var d: int = CombatBoardState.distance(preferred, candidate)
+			if best == CombatBoardState.INVALID_CELL or d < best_distance:
+				best = candidate
+				best_distance = d
+	return best
+
+
+## Solicitud de recuperación (§2.3): un objeto o habilidad intenta levantar a `entity_id`.
+## `cost` es un Callable() -> bool que gasta el recurso (paso 4); false = no se pudo pagar.
+## Rechazada (sin gastar nada ni encolar nada) si no es recuperable o no hay casilla.
+## Devuelve {"ok": bool, "reason": String, "cell": Vector2i}.
+func request_stand_up(entity_id: String, hp: float, cost: Callable = Callable()) -> Dictionary:
+	if hp <= 0.0:
+		return _stand_result(false, "INVALID_HP")
+	if not _can_recover(entity_id):                       # 1
+		return _stand_result(false, "NOT_RECOVERABLE")
+	var cell: Vector2i = _pick_stand_cell(entity_id)      # 2
+	if cell == CombatBoardState.INVALID_CELL:
+		return _stand_result(false, "NO_CELL")
+	if not _board.place(entity_id, cell):                 # 3: se reserva la casilla
+		return _stand_result(false, "NO_CELL")
+	if cost.is_valid() and not bool(cost.call()):         # 4
+		_release_reservation(entity_id)
+		return _stand_result(false, "COST_FAILED")
+	if not _can_recover(entity_id):                       # el coste pudo cambiar el combate
+		_release_reservation(entity_id)
+		return _stand_result(false, "NOT_RECOVERABLE")
+	_finish_stand_up(entity_id, hp)                       # 5
+	return _stand_result(true, "", cell)
+
+
+## Recuperación comprometida (§2.3): el coste ya está resuelto. Con casilla, se levanta; sin ella,
+## se encola (Q2: una sola entrada por combatiente, posición conservada, mayor PV).
+## Devuelve {"result": "stood_up" | "queued" | "discarded"}.
+func commit_stand_up(entity_id: String, hp: float) -> Dictionary:
+	if hp <= 0.0 or not _can_recover(entity_id):
+		return {"result": "discarded"}
+	for entry in _recovery_queue:
+		if entry["id"] == entity_id:
+			entry["hp"] = maxf(float(entry["hp"]), hp)
+			return {"result": "queued"}
+	_recovery_queue.append({"id": entity_id, "hp": hp})
+	_process_recovery_queue()
+	for entry in _recovery_queue:
+		if entry["id"] == entity_id:
+			return {"result": "queued"}
+	return {"result": "stood_up"}
+
+
+## Q3-Q7. Sin reentradas: si algo vuelve a pedirlo mientras corre, se anota y lo atiende el mismo bucle.
+func _process_recovery_queue() -> void:
+	if _queue_busy:
+		_queue_again = true
+		return
+	_queue_busy = true
+	while true:
+		_queue_again = false
+		while not _recovery_queue.is_empty():
+			var entry: Dictionary = _recovery_queue[0]
+			var entity_id: String = entry["id"]
+			if not _can_recover(entity_id):               # Q7
+				_recovery_queue.pop_front()
+				continue
+			var cell: Vector2i = _pick_stand_cell(entity_id)
+			if cell == CombatBoardState.INVALID_CELL:     # Q5: sin casillas, se para
+				break
+			_recovery_queue.pop_front()                   # Q6: fuera de la cola antes de emitir nada
+			_board.place(entity_id, cell)
+			_finish_stand_up(entity_id, float(entry["hp"]))
+		if not _queue_again:
+			break
+	_queue_busy = false
+
+
+## C4, con la casilla ya ocupada por `entity_id`: PV y salida del estado de caído.
+func _finish_stand_up(entity_id: String, hp: float) -> void:
+	var cell: Vector2i = _board.cell_of(entity_id)
+	_fallen.erase(entity_id)
+	_hp_authorized[entity_id] = true
+	if entity_id == PLAYER_ID:
+		Resources.set_resource(entity_id, "health", hp)
+	else:
+		Party.revive(entity_id, hp)
+	_hp_authorized.erase(entity_id)
+	GameLoop.notify_combatant_stood_up(entity_id)
+	print("[CombatSystem] ✨ %s se levanta en %s con %.0f PV" % [entity_id, str(cell), hp])
+	EventBus.combatant_stood_up.emit(entity_id, cell, hp)
+
+
+func _release_reservation(entity_id: String) -> void:
+	if _board.has(entity_id):
+		_board.remove(entity_id)
+
+
+func _stand_result(ok: bool, reason: String, cell: Vector2i = CombatBoardState.INVALID_CELL) -> Dictionary:
+	return {"ok": ok, "reason": reason, "cell": cell}
+
+
+## Excepción de §2.4: tras ganar, GameLoop levanta al protagonista con `hp` justo antes de acabar el
+## combate. No pasa por casilla ni por cola: el combate ya está decidido.
+func rescue_after_victory(entity_id: String, hp: float) -> void:
+	_hp_authorized[entity_id] = true
+	Resources.set_resource(entity_id, "health", hp)
+	_hp_authorized.erase(entity_id)
+	_fallen.erase(entity_id)
 
 
 ## M-2A — Fase en la que puede moverse cada actor.
@@ -2160,6 +2456,8 @@ func _on_combat_preparing(_participants: Array) -> void:
 	_board.reset()
 	_movement_left.clear()
 	_acting_ai = ""
+	_stagger_spent.clear()
+	_clear_fall_state()
 	_place_on_board(PLAYER_ID, true)
 	var party: Node = get_node_or_null("/root/Party")
 	if party:
@@ -2167,6 +2465,12 @@ func _on_combat_preparing(_participants: Array) -> void:
 			_place_on_board(companion_id, true)
 	for enemy_id in GameLoop.get_active_enemies():
 		_place_on_board(enemy_id, false)
+	# M-2R — un aliado que empieza el combate incapacitado nace caído: sin casilla, como si
+	# hubiera caído en la que le tocaba. Lo recuperable lo decide la misma lista blanca.
+	if party:
+		for companion_id in party.get_party_members():
+			if party.is_incapacitated(companion_id):
+				_register_fall(companion_id)
 
 
 ## M-1A — Refuerzo enemigo: se coloca en el acto, en orden de emisión. Para colocarlo no hace
@@ -2184,6 +2488,8 @@ func _on_companion_joined(companion_id: String) -> void:
 
 ## M-1A — Los pendientes (tablero lleno) lo reintentan al empezar cada ronda.
 func _on_round_started(_round_number: int) -> void:
+	# M-2R — la cola de recuperación va antes que los pendientes de M-1A: lleva más tiempo esperando.
+	_process_recovery_queue()
 	_board.retry_pending()
 
 

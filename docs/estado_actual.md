@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1A, M-1B, M-1C y M-2A cerrados)
+# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1A, M-1B, M-1C, M-2A, M-2B y M-2R, con su protección de continuaciones, cerrados)
 
-*Actualizado: 2026-12-17, tras validar M-2B (informe `docs/movimiento_m2b_informe.md`). Lo siguiente es M-2C, empezando por decidir el bloqueo por caídos. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-18, tras cerrar la protección de continuaciones de turno de M-2R (informe `docs/movimiento_m2r_continuaciones_informe.md`): una espera de un combate anterior ya no puede actuar sobre el combate siguiente, y `iam2a_arena` deja de ser intermitente (20 de 20 en la máquina de Fernando; antes, 6 de 12). Antes, M-2R (informe `docs/movimiento_m2r_informe.md`): el caído libera su casilla y el aturdimiento se gasta una sola vez. Lo siguiente es M-2C (encender movimiento y alcance). El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -150,7 +150,7 @@ Informe: `docs/movimiento_m2a_informe.md`; spec: `docs/movimiento_m2_spec.md`. P
 | Banco con interruptores vacíos | mismos eventos que M-1C: cinco escenarios (n = 50) y `chain_forest_lair` (N = 60); N = 300 sin ejecutar |
 | Validación de Fernando (runner y combate normal) | hecha el 2026-12-17, sin avisos en el Depurador |
 
-Por decidir antes de encender el movimiento (M-2C): si un enemigo con la moral rota debe acercarse antes de huir y si un actor aturdido debe moverse (informe, §5).
+Por decidir antes de encender el movimiento (M-2C): si un enemigo con la moral rota debe acercarse antes de huir (informe, §5). Un actor aturdido no se mueve (decidido y aplicado en M-2B/M-2R).
 
 ## M-2B — Interfaz del alcance, condiciones del movimiento de IA y simulador, sin activar
 
@@ -163,7 +163,33 @@ Informe: `docs/movimiento_m2b_informe.md` (incluye la lista de comprobación man
 | Series cortas con `advance` y `hold` (`wolves_3` y `weak_warriors_3`, n = 20) | sin combates cortados ni errores de script |
 | Validación de Fernando (runner, interfaz e interruptores en local) | hecha el 2026-12-17, sin errores |
 
-**Antes de activar en M-2C:** decidir qué hacer con los caídos que ocupan casilla. Con el planificador actual bloquean a los dos bandos (14 de 60 combates cortados con `advance`). Opciones en el informe, §5.1; recomendada: que el caído libere su casilla.
+**Antes de activar en M-2C:** el bloqueo por caídos queda resuelto en M-2R (abajo).
+
+## M-2R — Caídos y aturdimiento (Parte 2), sin activar
+
+Informe: `docs/movimiento_m2r_informe.md`; spec: `docs/movimiento_m2r_parte2_spec.md` (v3). Pruebas: `iam2r_stagger` (23 OK), `iam2r_fall` (107 OK) e `iam2r_arena` (39 OK).
+
+| Parte | Estado |
+|---|---|
+| Implementación y pruebas | hechas; 36 de 36 en verde en la nube (33 escenas `ia*` y 3 de integridad) |
+| Banco `none` con interruptores vacíos | idéntico evento a evento a M-2B: 250 combates (28.397 eventos) y `chain_forest_lair` N = 60 (17.374) |
+| Bancos `advance` y `hold` con interruptores encendidos (n = 12) | 0 cortados (la base cortaba 14 con `advance` y 2 con `hold`) |
+| Validación de Fernando (tests, ratón sobre cadáveres, ataque desde un cadáver, Defender aturdido) | hecha el 2026-12-18 |
+
+Reglas nuevas: el caído libera su casilla (se cruza, se pisa y se levanta en la suya o la más cercana libre); Defender, Huir y un turno saltado gastan el aturdimiento una sola vez; la IA aturdida no se mueve; no se usan consumibles sobre un caído en combate. La intermitencia de `iam2a_arena` (6 de 12 en la base) no era del test: la causa y su corrección están en la sección siguiente. Sin probar a mano: Huir aturdido (cubierto en `iam2r_stagger`) y un enemigo sobre un cadáver (imposible hasta M-2C).
+
+## M-2R — Protección de continuaciones de turno, sin activar
+
+Informes: `docs/movimiento_m2r_arena_diagnostico.md` (diagnóstico), `docs/movimiento_m2r_continuaciones_fase0.md` (Fase 0 de la corrección) y `docs/movimiento_m2r_continuaciones_informe.md` (cambios y pruebas; el parche está en `docs/movimiento_m2r_continuaciones_parche.md`). Prueba: `iam2r_continuations` (32 OK).
+
+| Parte | Estado |
+|---|---|
+| Diagnóstico de `iam2a_arena` | hecho (2026-12-18): defecto del producto, no del test. Una espera de turno (`enemy_turn_delay`) de un combate anterior sobrevivía a `end_combat` y actuaba sobre el siguiente (segundo `enemy_turn_started`, presupuesto de movimiento reasignado) |
+| Corrección (opción B de la Fase 0) | hecha: contador `_turn_step_id` en `GameLoopSystem`, capturado por las cuatro esperas temporizadas y por el `process_frame` del turno del jugador; 51 líneas añadidas, 0 quitadas |
+| Verificación en la nube | `iam2r_continuations` 32 OK con el parche y 22 OK (10 fallos esperados) sin él; `iam2a_arena` con retardos aleatorios 20 de 20 (9 fallos de 20 sin parche) y con `--fixed-fps 500` 3 de 3 (3 fallos de 3 sin parche) |
+| Validación de Fernando (Windows) | hecha el 2026-12-18: batería de 34 pruebas en verde, `iam2a_arena` 20 de 20 y 5 de 5 con `--fixed-fps 500` |
+
+En juego normal no hay descartes; solo aparecen en pruebas que cortan un combate con esperas pendientes. No se ha tocado ninguna regla, la IA, el RNG ni los interruptores (`enforced_for` y `ai_movement_for` siguen vacíos). **Antes de M-2C no queda nada de este bloque pendiente**; los hallazgos al margen están en «Motor».
 
 ## IA de combate
 
@@ -185,7 +211,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 30 con M-2B (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test` e `iam2b_arena_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 57, iam1b 55, iam1b_combat 74, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 38, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 34 con M-2R (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test`, `iam2b_arena_test`, `iam2r_stagger_test`, `iam2r_fall_test`, `iam2r_arena_test` e `iam2r_continuations_test`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 58, iam1b 55, iam1b_combat 74, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 38, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, iam2r_stagger 23, iam2r_fall 107, iam2r_arena 39, iam2r_continuations 32, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -198,8 +224,8 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 ## Pendientes sin spike asignado
 
 **Movimiento táctico (tras M-1C)**
-- Solo se mueve el protagonista (el movimiento de IA existe desde M-2A, apagado) y el alcance no se exige. Queda M-2C (encender movimiento y alcance, resolver antes el bloqueo por caídos). Sin línea de visión.
-- Protagonista aturdido que usa Defender: por lectura del código conservaría `staggered` (sin prueba, sin tocar).
+- Solo se mueve el protagonista (el movimiento de IA existe desde M-2A, apagado) y el alcance no se exige. Queda M-2C (encender movimiento y alcance; el bloqueo por caídos ya está resuelto en M-2R). Sin línea de visión.
+- Protagonista aturdido que usa Defender o Huir: resuelto en M-2R (gastan el aturdimiento; validado en partida con Defender).
 - `skill.attack.throw_rock` tiene `target_type` `AREA` y alcance 3: revisar su resolución de impactos en partida cuando se encienda el alcance.
 - En 1152×648 la barra de acciones solapa un poco la ficha del personaje (aceptado por Fernando). No hay botón «Mover»: con ratón se abre el modo desde la línea «Movimiento» de la ficha (M-2B).
 - Cadena del banco a N = 300 sin ejecutar tras M-1B (N = 60 y los cinco escenarios idénticos).
@@ -220,6 +246,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Con Forzar cerraduras (35) y Curtir (15) en todos los aliados: el libro de curtido mejora en vez de enseñar, la venta de pieles tira Curtir sin libro y los cofres que la piden los intenta cualquiera.
 
 **Motor**
+- Continuaciones de turno (M-2R, sin urgencia; detalle en `docs/movimiento_m2r_continuaciones_informe.md` §5): (1) un cierre de turno duplicado sube `current_turn_index` o `_companion_turn_index` dos veces antes de la espera y salta a un enemigo (la guarda evita el segundo avance del flujo, no el salto); (2) si muere durante la espera el enemigo que actúa a continuación, `_on_character_died` retrocede el índice de más y repite al que acababa de jugar (se asume muerte antes del `+= 1`); (3) las esperas de `decision_delay` de `EnemyAI` y `CompanionAI` comprueban `is_in_combat()` pero no la identidad del combate (riesgo documentado, no reproducido). Ninguno tiene una vía de producción comprobada.
 - IA de combate (IA-0a): `DISARMED` del jugador sin probar (hoy consume el turno); `Combat.get_last_attacker()` solo comprobado vacío al terminar; `Skills.can_use` no comprueba `is_unlocked`; el jugador no tiene registrada `skill.attack.stunning_blow` aunque la tecla 3 apunta a ella (da `SKILL_NOT_FOUND`); el HUD (`combat_hud.gd`) emite `combat_action_requested` sin pasar por el controlador (solo cuenta la recuperación de `GameLoop`).
 - IA de combate (IA-0b): `EventBus.skill_used` no tiene emisor en `SkillSystem` (emite una señal local del mismo nombre) y el HUD ya no depende de ella; queda por confirmar con la búsqueda 1 de la spec si lo emite otro sitio (si no, la señal está huérfana) y los oyentes de `cooldown_started`/`cooldown_finished`. Ya comprobado: el combate pasa por `Skills.request_use` (`combat_system.gd:_on_execute_combat_action`) y los buffs de sorpresa sobreviven a `combat_started`.
 - IA de combate (IA-0c): la evasión y `DefenseModule` solo funcionan para `PLAYER_ID` (el `dodge` de Mira solo da `guaranteed_hit` y no es candidata; spike propio); `threat_thresholds`, la fracción de `costly`, `effect_value` y `self_risk_factor` de `ai_scales.json` son provisionales y `estimate_threat` usa `base_damage` como proxy del arma (IA-5); `test/ia0c_test.gd` deja desactivada la prueba de integración con `GameLoop` (`RUN_GAMELOOP_TEST = false`) y da 67 comprobaciones (la cifra de 64 era un error de la documentación, comprobado en el Spike 30); desde IA-0d comprueba el barrido como el de un atacante no aliado; el barrido de aliado contra `GameLoop` lo cubre `ia0d_test` (bloque F).

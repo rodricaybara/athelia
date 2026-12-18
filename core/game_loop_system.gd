@@ -103,6 +103,16 @@ var _presentation_holds: Dictionary = {}
 
 var _is_processing: bool = false
 
+## M-2R — Identidad del PASO LÓGICO vigente del combate (ronda, turno del jugador, turno de un
+## compañero, turno de un enemigo, cierre de ronda). Sube al empezar o terminar un combate y al
+## empezar cada paso; NO depende de current_turn_index, _companion_turn_index ni round_number, que
+## se ajustan legítimamente (huida, caída, levantamiento). Cada espera captura su valor al crearse y
+## lo comprueba al despertar: si cambió, otro paso o combate ha tomado el relevo y se descarta.
+var _turn_step_id: int = 0
+
+## M-2R — Cuántas continuaciones obsoletas se han descartado (solo lectura; lo usan los tests).
+var stale_continuations_discarded: int = 0
+
 ## Spike 25d — la interfaz está enseñando el resultado de un combate. Tras una huida el estado
 ## ya es EXPLORATION, así que sin esto la entrada de exploración seguiría activa debajo.
 var _result_presentation: bool = false
@@ -284,6 +294,7 @@ func start_combat(enemy_ids: Array[String], encounter: CombatEncounterDefinition
 		return
  
 	print("[GameLoopSystem] ⚔️ Starting combat with %d enemies" % enemy_ids.size())
+	_begin_turn_step()   # M-2R — ninguna espera de un combate anterior puede actuar sobre este
 	participants.clear()
 	participants.append(PLAYER_ID)
  
@@ -344,6 +355,7 @@ func end_combat(result: String) -> void:
 		return
 
 	print("[GameLoopSystem] Combat ended: %s" % result)
+	_begin_turn_step()   # M-2R — las esperas pendientes de este combate quedan obsoletas
 	_clear_presentation_holds()   # M-2A
 
 	# IA-4c — antes de vaciar nada y antes de que los oyentes de combat_ended borren huidos y
@@ -614,7 +626,29 @@ func _calculate_initiative() -> void:
 # GESTIÓN DE RONDAS Y TURNOS
 # ============================================
 
+## M-2R — Abre un paso lógico nuevo: toda espera capturada antes queda obsoleta.
+func _begin_turn_step() -> int:
+	_turn_step_id += 1
+	return _turn_step_id
+
+
+## M-2R — Identidad del paso vigente (para tests y diagnóstico).
+func get_turn_step_id() -> int:
+	return _turn_step_id
+
+
+## M-2R — ¿La espera que capturó `captured_step` ya no es la vigente? Si es así la descarta sin
+## efectos y lo anota (informativo: es un camino esperado, no un error).
+func _is_stale_continuation(captured_step: int, what: String) -> bool:
+	if captured_step == _turn_step_id:
+		return false
+	stale_continuations_discarded += 1
+	print("[GameLoopSystem] Continuación obsoleta descartada (%s): paso %d, vigente %d" % [what, captured_step, _turn_step_id])
+	return true
+
+
 func _start_new_round() -> void:
+	_begin_turn_step()
 	round_number += 1
 	current_turn_index = 0
 	_companion_turn_index = 0
@@ -686,8 +720,11 @@ func _spawn_reinforcements() -> void:
 
 
 func _start_player_turn() -> void:
+	var step_id: int = _begin_turn_step()
 	_transition_to_phase(TurnPhase.PLAYER_TURN_START)
 	await get_tree().process_frame
+	if _is_stale_continuation(step_id, "inicio del turno del jugador"):
+		return
 
 	if _is_player_incapacitated():
 		_skip_downed_player_turn()
@@ -742,6 +779,7 @@ func _start_companion_turns() -> void:
 
 ## Procesa el siguiente companion activo en el grupo
 func _process_next_companion() -> void:
+	_begin_turn_step()
 	var party := get_node_or_null("/root/Party")
 	if not party:
 		_start_enemy_turns()
@@ -770,6 +808,7 @@ func _start_enemy_turns() -> void:
 	_process_next_enemy()
 
 func _process_next_enemy() -> void:
+	_begin_turn_step()
 	var enemies := get_active_enemies()
  
 	if current_turn_index >= enemies.size():
@@ -800,10 +839,13 @@ func _end_round() -> void:
 	if not _transition_to_phase(TurnPhase.ROUND_END):
 		push_warning("[GameLoopSystem] _end_round() ignorado: transición a ROUND_END rechazada (fase actual: %s)" % TurnPhase.keys()[current_phase])
 		return
+	var step_id: int = _begin_turn_step()   # M-2R — cierre de ronda: paso propio
 	EventBus.emit_signal("round_ended", round_number)
 	print("[GameLoopSystem] Round %d ended" % round_number)
  
 	await get_tree().create_timer(presentation_delay(ROUND_END_PAUSE)).timeout
+	if _is_stale_continuation(step_id, "cierre de ronda"):
+		return
 	_start_new_round()
 
 # ============================================
@@ -917,7 +959,10 @@ func _on_combat_action_completed(result: Dictionary) -> void:
 		if _check_combat_conditions():
 			return
 		_companion_turn_index += 1
+		var step_id: int = _turn_step_id   # M-2R
 		await get_tree().create_timer(presentation_delay(companion_turn_delay)).timeout
+		if _is_stale_continuation(step_id, "turno de compañero"):
+			return
 		_process_next_companion()
  
 	elif current_phase == TurnPhase.ENEMY_ACTION_RESOLVE:
@@ -929,7 +974,10 @@ func _on_combat_action_completed(result: Dictionary) -> void:
 		if _check_combat_conditions():
 			return
 		current_turn_index += 1
+		var step_id: int = _turn_step_id   # M-2R
 		await get_tree().create_timer(presentation_delay(enemy_turn_delay)).timeout
+		if _is_stale_continuation(step_id, "turno de enemigo"):
+			return
 		_process_next_enemy()
 
 ## Callback específico de companions (cuando skipean su turno)
@@ -943,7 +991,10 @@ func _on_companion_action_completed(companion_id: String, _result: Dictionary) -
 		return
 
 	_companion_turn_index += 1
+	var step_id: int = _turn_step_id   # M-2R
 	await get_tree().create_timer(presentation_delay(companion_turn_delay)).timeout
+	if _is_stale_continuation(step_id, "turno de compañero (directo)"):
+		return
 	_process_next_companion()
 
 
@@ -989,12 +1040,16 @@ func _on_character_died(character_id: String) -> void:
 		if current_phase == TurnPhase.COMPANION_ACTION_RESOLVE \
 				and active_position != -1 and active_position <= _companion_turn_index:
 			_companion_turn_index -= 1
+		# M-2R (Q8) — llamada explícita, después del estado y antes de evaluar el resultado: no
+		# depende del orden de los listeners de character_died.
+		Combat.resolve_fall(character_id)
 		_check_combat_conditions()
 		return
 
 	# Jugador incapacitado
 	if character_id == PLAYER_ID:
 		_incapacitate_player()
+		Combat.resolve_fall(character_id)
 		# NO borrar de turn_order — _start_player_turn lo saltará
 		if _check_combat_conditions():
 			return
@@ -1011,7 +1066,32 @@ func _on_character_died(character_id: String) -> void:
 	if current_phase == TurnPhase.ENEMY_ACTION_RESOLVE \
 			and position != -1 and position <= current_turn_index:
 		current_turn_index -= 1
+	Combat.resolve_fall(character_id)
 	_check_combat_conditions()
+
+
+## M-2R — Combat avisa de que un caído acaba de levantarse (C4). GameLoop es el dueño del índice
+## de compañeros y del aviso de último esfuerzo, así que los corrige aquí.
+func notify_combatant_stood_up(character_id: String) -> void:
+	if character_id == PLAYER_ID:
+		# Rearma el anuncio: si vuelve a caer en este combate, su último esfuerzo se anuncia otra vez.
+		_player_downed_announced = false
+		Narrative.clear_flag("flag.player_downed")
+		return
+	var party: Node = get_node_or_null("/root/Party")
+	if party == null or current_phase != TurnPhase.COMPANION_ACTION_RESOLVE:
+		return
+	# Inversa de la corrección al caer (IA-4c): ha vuelto a get_active_members(), la lista que
+	# recorre _companion_turn_index.
+	var active_position: int = party.get_active_members().find(character_id)
+	if active_position == -1:
+		return
+	if character_id == _current_acting_entity:
+		# Cayó y se levantó con su turno aún abierto: su cierre hará `+= 1`, así que el índice
+		# debe quedar en SU puesto (con la corrección simétrica sin más, actuaría dos veces).
+		_companion_turn_index = active_position
+	elif active_position <= _companion_turn_index:
+		_companion_turn_index += 1
 
 # ============================================
 # DETECCIÓN DE CONDICIONES DE COMBATE
@@ -1107,7 +1187,8 @@ func _rescue_player_if_down() -> void:
 	if not _is_player_incapacitated():
 		return
 	# Recuperar jugador con 1 HP — los companions le salvaron
-	Resources.set_resource(PLAYER_ID, "health", 1.0)
+	# M-2R — excepción expresa: el combate ya está ganado, no pasa por casilla ni por cola.
+	Combat.rescue_after_victory(PLAYER_ID, 1.0)
 	# Limpiar flag de incapacitación
 	Narrative.clear_flag("flag.player_downed")
 	_player_rescued = true

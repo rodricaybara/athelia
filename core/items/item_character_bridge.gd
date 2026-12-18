@@ -53,6 +53,12 @@ func _on_item_use_requested(entity_id: String, item_id: String):
 		print("[ItemCharacterBridge] ✗ Item '%s' is not usable" % item_id)
 		return
 	
+	# 3b. M-2R — en combate, un caído solo se levanta por Combat: el objeto no se gasta en vano.
+	if item_def.item_type == "CONSUMABLE" and Combat.blocks_item_use(entity_id):
+		EventBus.item_use_failed.emit(entity_id, item_id, "Fallen combatant")
+		print("[ItemCharacterBridge] ✗ '%s' is fallen in combat: '%s' not used" % [entity_id, item_id])
+		return
+
 	# 4. Aplicar según tipo de ítem
 	match item_def.item_type:
 		"CONSUMABLE":

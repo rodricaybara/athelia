@@ -11,7 +11,7 @@ Cerrado el 2026-12-15. Spec: `docs/movimiento_m1a_spec.md` (v2, C1 y C2 confirma
 | T3 | `EventBus.combat_preparing(participants)`, emitida por `GameLoopSystem.start_combat()` justo antes de `combat_started`; `Combat` crea `_board`, reinicia y coloca (`player`, party, enemigos); API de lectura `get_cell`, `get_board_size`, `get_occupant`, `is_board_pending`. |
 | T4 | `CombatTokenData.cell`; el ViewModel expone `board_size` y copia la casilla (con `push_error` si falta y no está pendiente); `CombatBoardView.configure(board_size)` y la vista deja de asignar casillas. Validada en partida (dos resoluciones, sin errores). |
 | T5 | Refuerzos y `companion_joined` colocados en `Combat` (el de compañero solo con combate activo); el ViewModel espera un fotograma; pendientes con reintento en cada `round_started`. |
-| T6 | `_apply_flee` libera la casilla antes de `enemy_fled`; el caído la conserva. |
+| T6 | `_apply_flee` libera la casilla antes de `enemy_fled`; el caído la conserva. *(Cambiado a propósito en M-2R: desde entonces el caído libera su casilla y los cadáveres ya no obstruyen; ver `docs/movimiento_m2r_informe.md`.)* |
 | T7 | Regresión (ver abajo). |
 | Extra | `data/characters/companions/companion_piku.tres` (copia de Mira para pruebas, no está en ninguna aventura) y atajo de depuración F3. |
 

@@ -356,7 +356,7 @@ func _test_f_switch_off() -> void:
 	var turn: Dictionary = await _act(runner)
 	_check(consulted.is_empty() and _moves == 0, "no se consultan alcances ni planificador, ni se mueve")
 	_check(bool(turn["result"].get("skipped", false)), "fuera de alcance y sin reserva: skipped")
-	_check(Combat.has_buff(E1, STAGGERED), "sin movimiento de IA, un skipped NO gasta el aturdimiento (como en M-2A)")
+	_check(not Combat.has_buff(E1, STAGGERED), "sin movimiento de IA, un skipped también gasta el aturdimiento (M-2R)")
 	runner.shutdown()
 
 

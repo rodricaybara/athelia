@@ -1,6 +1,6 @@
 # Athelia — Índice y reglas de oro
 
-RPG narrativo 2D (Godot 4.7.2, Forward Plus, GDScript) con motor de escenas
+RPG narrativo 2D (Godot 4.8, Forward Plus, GDScript) con motor de escenas
 narrativas/interactivas y reglas inspiradas en RuneQuest. Aventura piloto:
 «Los Telmori». Este fichero es lo primero que se lee en cada chat.
 

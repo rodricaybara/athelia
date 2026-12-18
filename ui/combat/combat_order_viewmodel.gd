@@ -38,6 +38,7 @@ func _ready() -> void:
 	EventBus.player_incapacitated.connect(_refresh_lock)
 	EventBus.companion_incapacitated.connect(_on_companion_state_changed)
 	EventBus.companion_revived.connect(_on_companion_state_changed)
+	EventBus.combatant_stood_up.connect(_on_combatant_stood_up)   # M-2R: el protagonista también se levanta
 	EventBus.mira_order_changed.connect(_on_mira_order_changed)
 	EventBus.ai_decision_made.connect(_on_ai_decision_made)
 
@@ -127,6 +128,10 @@ func _on_combat_ended(_result: String) -> void:
 
 ## El argumento no se usa: GameLoop emite a veces una fase que no es la real.
 func _on_turn_phase_changed(_new_phase: int) -> void:
+	_refresh_lock()
+
+
+func _on_combatant_stood_up(_entity_id: String, _cell: Vector2i, _hp: float) -> void:
 	_refresh_lock()
 
 

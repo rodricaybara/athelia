@@ -2,7 +2,7 @@
 
 Relato cronológico, un párrafo por spike, desde el pivote hacia RPG narrativo. Cada entrada resume qué se hizo y qué decisiones o hallazgos importan hoy, y remite a su informe en `docs/` para el detalle. Este fichero es historia, no referencia vigente: para el estado actual de los sistemas, ver `athelia_referencia_sistemas.md`; para las lecciones reutilizables, `athelia_lecciones_tecnicas.md`.
 
-Godot 4.7.x desde el Spike 1 (4.7.1 al inicio, 4.7.2 después).
+Godot 4.7.x desde el Spike 1 (4.7.1 al inicio, 4.7.2 después); 4.8 desde M-2R.
 
 ---
 
@@ -253,3 +253,11 @@ Segunda fase de M-2 (2026-12-17): la interfaz apaga los ataques fuera de alcance
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.
+
+## M-2R — Caídos y aturdimiento (Parte 2)
+
+Cierre de la preparación de M-2 (2026-12-18). Dos reglas decididas de antemano: el caído libera su casilla (se cruza, se pisa y se levanta en una casilla libre, la suya o la más cercana) y el aturdimiento se gasta una sola vez en todos los finales del turno (atacar, Defender, Huir y turno saltado), con la IA aturdida sin moverse. `Combat` gana `_check_stagger()`, el estado de caídos y una cola de recuperación; `ResourceSystem` un veto sobre subir recursos desde 0; la arena dibuja los cadáveres según V1–V5 (nada bajo un vivo, solo el último de la pila, el que se levanta en su casilla nueva). Ya no se pueden usar consumibles sobre un caído en combate. En la validación apareció un fallo de ratón: la ficha del caído se tragaba el clic e impedía acabar encima; ahora deja pasar el ratón en modo movimiento. Banco `none` idéntico a M-2B (310 combates, 45.771 eventos) y `advance`/`hold` con interruptores encendidos sin combates cortados (en la base cortaban hasta 12 de 12). Verificada en la nube con 36 de 36 y validada en Windows el 2026-12-18. Deuda: `iam2a_arena` intermitente (6 de 12 también en la base), resuelta en la sección siguiente. Informe: `docs/movimiento_m2r_informe.md`; spec: `docs/movimiento_m2r_parte2_spec.md`.
+
+## M-2R — Protección de continuaciones de turno
+
+Cierre del bloque previo a M-2C (2026-12-18). `iam2a_arena` fallaba 6 de cada 12 veces también en la base y se había anotado como deuda del test. El diagnóstico (solo lectura, con el test instrumentado en una copia) lo atribuyó al producto: una espera `enemy_turn_delay` creada en un combate anterior (en la sección F del test, que termina con `end_combat("defeat")`) sobrevivía a `end_combat`, vencía durante el combate siguiente y volvía a emitir `enemy_turn_started`, con lo que `Combat._begin_ai_turn` reasignaba el presupuesto de movimiento o la ronda se cerraba antes de tiempo. La presentación solo ensancha la ventana. Una comparación de ronda e índice no servía como identidad de la espera, porque la huida, la caída y el levantamiento (M-2R) ajustan legítimamente los índices mientras la espera pende. Corrección en `GameLoopSystem` (opción B de la Fase 0): un contador `_turn_step_id` que sube al empezar y terminar un combate y al empezar cada paso (ronda, turno del jugador, de un compañero, de un enemigo, cierre de ronda); las cuatro esperas temporizadas y el `process_frame` del turno del jugador lo capturan y lo comprueban al despertar, y una continuación obsoleta se descarta con un `print` informativo. 51 líneas añadidas, sin cambios de reglas, IA ni RNG. Prueba nueva `iam2r_continuations` (32); sin el parche fallan 10 comprobaciones, entre ellas la regresión directa (la espera de un combate anterior vence en el turno de un enemigo del nuevo). `iam2a_arena` pasa 20 de 20 con retardos aleatorios (9 fallos de 20 antes) y con `--fixed-fps 500`; validado en Windows con la batería de 34 en verde. Hallazgos al margen sin corregir (doble avance con cierres duplicados, retroceso de índice si muere en la espera el siguiente enemigo, esperas de `EnemyAI`/`CompanionAI`): `estado_actual.md`. Informes: `docs/movimiento_m2r_arena_diagnostico.md`, `docs/movimiento_m2r_continuaciones_fase0.md` y `docs/movimiento_m2r_continuaciones_informe.md`.

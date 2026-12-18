@@ -110,6 +110,7 @@ func sync(tokens: Array) -> void:
 			if not _animations.has(data.entity_id):
 				_place(data.entity_id)   # M-1B: la ficha sigue a su casilla (H18)
 		figure.set_data(data)
+		figure.set_click_through(_move_active)
 
 
 func set_background(texture: Texture2D) -> void:
@@ -157,6 +158,8 @@ func set_move_overlay(cells: Array, cursor: Vector2i, active: bool) -> void:
 	_move_cursor = cursor
 	_move_active = active
 	_move_layer.mouse_filter = Control.MOUSE_FILTER_STOP if active else Control.MOUSE_FILTER_IGNORE
+	for figure: CombatFigure in figures.values():
+		figure.set_click_through(active)   # M-2R: los caídos no tapan su casilla
 	_move_layer.queue_redraw()
 
 
