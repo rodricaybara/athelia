@@ -25,6 +25,16 @@ extends Node
 ##                         lista con comas de player, enemy, companion. Queda en config.rules
 ##   --ai-movement=<r>     (M-2B) roles de IA que se mueven SOLO durante esta serie: enemy, companion.
 ##                         Ninguno de los dos argumentos escribe en data/
+##   --movement-policy=kite (M-2C.1a) política de PRUEBA de estrés (ver SimPlayer): no es conducta normal
+##   --weapon=<item_id>    (M-2C.1a) equipa ese arma al protagonista con Equipment.equip_item, sin tocar
+##                         datos. Se rechaza con error claro si el héroe no tiene su habilidad de arma o
+##                         si ninguna acción de su orden de ataque puede usarla (WRONG_WEAPON). Queda en
+##                         runs.jsonl (`weapon`) y summary.json (`config.weapon`). Sin él, un héroe del
+##                         banco puede traer su `weapon` en creation_bank.json
+##   --sampling=on|off     (M-2C.1a) muestreo observacional del tablero (BoardSampler). Por defecto off.
+##                         No altera los eventos. Escribe sampling.jsonl junto a los logs
+##   --allow-dirty         (M-2C.1a) permite empezar con cambios sin comprometer (la serie queda marcada).
+##                         Por defecto el ejecutor se NIEGA a empezar si `git status --porcelain` no está vacío
 ##   --no-report           no generar report.md / report.json al terminar (por defecto sí)
 ##   --variant=<id>        variante de data/combat_scenarios.json ("variants"): p. ej. armor_0,
 ##                         armor_6, armor_12 fijan el armor_rating del grupo aliado. Sin variante,
@@ -40,6 +50,10 @@ const SETTLE_FRAMES: int = 10
 const ReportScript = preload("res://test/tools/combat_report.gd")
 const ReferenceHeroScript = preload("res://test/tools/reference_hero.gd")
 const BankHeroScript = preload("res://test/tools/bank_hero.gd")
+const SamplerScript = preload("res://test/tools/board_sampler.gd")
+## git status ignora estas rutas (no son del repositorio: salidas de trabajo de Claude)
+const STATUS_IGNORED_PREFIXES: Array[String] = ["Claude outputs/"]
+const WEAPON_SLOT: String = "weapon"
 
 var _data: Dictionary = {}
 var _label: String = "sim"
@@ -60,9 +74,21 @@ var _skip_reset: bool = false   # cadenas: no reiniciar la sesión entre combate
 var _movement_policy: String = ""   # M-2B: vacío = la de sim_player_policy.json
 var _range_roles: Variant = null    # M-2B: null = los de data/
 var _ai_movement_roles: Variant = null
+var _weapon_id: String = ""         # M-2C.1a: arma pedida (argumento o banco)
+var _weapon_info: Dictionary = {}   # lo que quedó equipado y qué acciones la usan
+var _fatal: String = ""             # error que impide seguir (arma incompatible…)
+var _sampling_on: bool = false
+var _sampler: RefCounted = null
+var _sampling_file: FileAccess = null
+var _allow_dirty: bool = false
+var _git_report: Dictionary = {}
+var _hero_id: String = ""
+var _hero_series: String = ""
 
 
 func _ready() -> void:
+	if has_meta("manual"):
+		return   # M-2C.1a: las pruebas configuran el ejecutor a mano y llaman a _run_series ellas mismas
 	var args: Dictionary = _parse_args(OS.get_cmdline_user_args())
 	_data = _load_json(SCENARIOS_PATH)
 	if _data.is_empty():
@@ -78,15 +104,30 @@ func _ready() -> void:
 	var wanted: String = String(args.get("scenario", "all"))
 	_variant_id = String(args.get("variant", ""))
 	_write_report = not args.has("no-report")
+	_allow_dirty = args.has("allow-dirty")
+	var sampling_arg: String = String(args.get("sampling", "off"))
+	if not ["on", "off"].has(sampling_arg):
+		push_error("[CombatSimRunner] --sampling debe ser on u off")
+		get_tree().quit(2)
+		return
+	_sampling_on = sampling_arg == "on"
 	if not _parse_movement_args(args):
 		get_tree().quit(2)
 		return
+	if not _check_tree():
+		get_tree().quit(4)
+		return
 	if args.has("hero"):
+		_hero_id = String(args["hero"])
+		_hero_series = String(args.get("series", "b"))
 		_bank_plan = BankHeroScript.plan(String(args["hero"]), String(args.get("series", "b")))
 		if _bank_plan.is_empty():
 			push_error("[CombatSimRunner] Héroe desconocido: %s" % String(args["hero"]))
 			get_tree().quit(2)
 			return
+		_weapon_id = String(_bank_plan.get("weapon", ""))
+	if args.has("weapon"):
+		_weapon_id = String(args["weapon"])
 	if not _variant_id.is_empty():
 		var variants: Dictionary = _data.get("variants", {})
 		if not variants.has(_variant_id):
@@ -109,6 +150,11 @@ func _ready() -> void:
 		return
 
 	var summary: Dictionary = await _run_series(scenario_ids, count, seed_base, order)
+	if not _fatal.is_empty():
+		push_error("[CombatSimRunner] Serie abortada: %s" % _fatal)
+		print("SERIE ABORTADA: %s" % _fatal)
+		get_tree().quit(3)
+		return
 	print("=== COMBAT SIM: %s%s ===" % [_label, (" · variante " + _variant_id) if not _variant_id.is_empty() else ""])
 	for scenario_id in scenario_ids:
 		var s: Dictionary = summary["scenarios"][scenario_id]
@@ -189,7 +235,10 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 	EventBus.round_started.connect(_on_round_started)
 
 	var series_start: int = Time.get_ticks_msec()
-	var summary: Dictionary = {"label": _label, "variant": _variant_id, "n": count, "seed_base": seed_base, "order": order, "scenarios": {}}
+	var summary: Dictionary = {"label": _label, "variant": _variant_id, "n": count, "seed_base": seed_base, "order": order, "scenarios": {},
+		"config": _series_config()}
+	if _sampling_on:
+		_sampling_file = FileAccess.open("%s/sampling.jsonl" % _out_dir, FileAccess.WRITE)
 	Engine.print_to_stdout = false
 
 	for scenario_id in scenario_ids:
@@ -211,6 +260,11 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 			tally["rounds_total"] += int(record["rounds"])
 			_runs_file.store_line(JSON.stringify(record))
 			_runs_file.flush()
+			if not _fatal.is_empty():
+				break   # arma incompatible u otro error de preparación: no se sigue
+		if not _fatal.is_empty():
+			summary["scenarios"][scenario_id] = tally
+			break
 		var elapsed: float = (Time.get_ticks_msec() - scenario_start) / 1000.0
 		tally["seconds"] = elapsed
 		tally["rounds_mean"] = float(tally["rounds_total"]) / maxf(1.0, float(tally["n"]))
@@ -226,6 +280,9 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 	EventBus.round_started.disconnect(_on_round_started)
 	_runs_file.close()
 	_runs_file = null
+	if _sampling_file != null:
+		_sampling_file.close()
+		_sampling_file = null
 	var summary_file: FileAccess = FileAccess.open("%s/summary.json" % _out_dir, FileAccess.WRITE)
 	summary_file.store_string(JSON.stringify(summary, "\t"))
 	summary_file.close()
@@ -253,6 +310,10 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 	var scenario: Dictionary = _resolve_scenario(scenario_id)
 	if not _skip_reset:
 		_create_player()
+		if not _fatal.is_empty():   # arma incompatible: no se juega ningún combate
+			return {"scenario": scenario_id, "variant": _variant_id, "index": index, "seed": run_seed,
+				"outcome": "cut", "engine_outcome": "", "cut": true, "cut_reason": _fatal, "rounds": 0,
+				"player_requests": 0, "player": {}, "log_files": [], "weapon": _weapon_info}
 	_register_enemies(scenario["enemies"])
 	if Party.get_party_members().has("companion_mira"):
 		Party.set_default_order("companion_mira", StringName(order))
@@ -273,6 +334,11 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 	CombatRunOverrides.movement_policy = _sim_player.movement_policy()
 	_sim_player.stuck.connect(_on_player_stuck)
 
+	_sampler = null
+	if _sampling_on:
+		_sampler = SamplerScript.new()
+		_sampler.attach()
+		_sampler.begin()
 	var before: Array[String] = _log_files()
 	_combat_done = false
 	_outcome = ""
@@ -301,6 +367,7 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 		await get_tree().process_frame
 
 	var requests: int = _sim_player.requests.size()
+	_sim_player.finalize()
 	var player_stats: Dictionary = {
 		"actions": _sim_player.actions_by_skill.duplicate(),
 		"retries": _sim_player.retries,
@@ -310,6 +377,15 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 	if _sim_player.movement_policy() != SimPlayer.MOVE_NONE:
 		player_stats["moves"] = _sim_player.moves_made
 		player_stats["waits"] = _sim_player.waits
+	# M-2C.1a: rechazos y PV perdidos (solo con política espacial o si hubo rechazos: la rama none sin
+	# exigir alcance conserva exactamente sus campos de siempre)
+	if _sim_player.movement_policy() != SimPlayer.MOVE_NONE or _sim_player.rejections > 0:
+		player_stats["rejections"] = _sim_player.rejections
+		player_stats["hp_lost"] = snappedf(_sim_player.hp_lost, 0.01)
+	if _sim_player.movement_policy() == SimPlayer.MOVE_KITE:
+		player_stats["kite_retreat_attack"] = _sim_player.kite_retreat_attack
+		player_stats["kite_retreat_no_attack"] = _sim_player.kite_retreat_no_attack
+		player_stats["kite_damage_after_retreat"] = snappedf(_sim_player.kite_damage_after_retreat, 0.01)
 	_sim_player.detach()
 	_sim_player.queue_free()
 	_sim_player = null
@@ -322,7 +398,7 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 	for file_name in _log_files():
 		if not before.has(file_name):
 			new_files.append(file_name)
-	return {
+	var record: Dictionary = {
 		"scenario": scenario_id,
 		"variant": _variant_id,
 		"index": index,
@@ -336,6 +412,18 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 		"player": player_stats,
 		"log_files": new_files,
 	}
+	if not _weapon_info.is_empty():
+		record["weapon"] = _weapon_info
+	if _sampler != null:
+		_sampler.detach()
+		var sample: Dictionary = _sampler.finish()
+		record["sampling"] = SamplerScript.compact(sample)
+		if _sampling_file != null:
+			_sampling_file.store_line(JSON.stringify({"scenario": scenario_id, "index": index, "seed": run_seed,
+				"log_files": new_files, "sample": sample}))
+			_sampling_file.flush()
+		_sampler = null
+	return record
 
 
 # ================================================================ señales
@@ -480,6 +568,7 @@ func _create_player() -> void:
 	elif not BankHeroScript.create(PLAYER_ID, _bank_plan, adventure):
 		push_error("[CombatSimRunner] No se pudo crear el héroe del banco")
 	_apply_armor_override()
+	_equip_weapon()
 
 
 ## Informe de la serie (report.md y report.json junto a los logs). Incluye los combates con
@@ -592,3 +681,118 @@ static func _parse_args(user_args: PackedStringArray) -> Dictionary:
 		else:
 			result[body.substr(0, split)] = body.substr(split + 1)
 	return result
+
+
+# ================================================================ M-2C.1a: arma, árbol y configuración
+
+## Orden de ataque que usará el protagonista (política de datos + escenario + banco).
+func _attack_order() -> Array:
+	var policy: Dictionary = SimPlayer.load_policy().duplicate()
+	policy.merge((_bank_plan.get("policy", {}) as Dictionary), true)
+	return (policy.get("attack_order", []) as Array).duplicate()
+
+
+## Equipa `_weapon_id` con Equipment.equip_item (solo estado de sesión: no toca datos). No fuerza nada:
+##   1. el objeto existe, es EQUIPMENT y declara weapon_skill_id;
+##   2. el héroe TIENE esa habilidad de arma (si no, el arma no es suya);
+##   3. tras equiparla, al menos una acción de su orden de ataque la admite
+##      (Combat.get_weapon_block_reason == "", es decir, no da WRONG_WEAPON) y tiene alcance.
+## Si algo falla se deshace lo equipado y se anota `_fatal` con un mensaje claro (la serie se aborta).
+## `_weapon_info` queda con el alcance de cada acción y las que dan WRONG_WEAPON.
+func _equip_weapon() -> void:
+	_weapon_info = {}
+	if _weapon_id.is_empty():
+		return
+	var item_def: ItemDefinition = Items.get_item(_weapon_id)
+	if item_def == null:
+		_fatal = "weapon_error: objeto desconocido '%s'" % _weapon_id
+		return
+	if item_def.item_type != "EQUIPMENT" or item_def.weapon_skill_id.is_empty():
+		_fatal = "weapon_error: '%s' no es un arma (sin weapon_skill_id)" % _weapon_id
+		return
+	if not Skills.has_skill(PLAYER_ID, item_def.weapon_skill_id):
+		_fatal = "weapon_error: WRONG_WEAPON: el héroe no tiene la habilidad %s de '%s'" % [item_def.weapon_skill_id, _weapon_id]
+		return
+	var previous: String = Equipment.get_equipped_item(PLAYER_ID, WEAPON_SLOT)
+	if not Equipment.equip_item(PLAYER_ID, _weapon_id):
+		_fatal = "weapon_error: Equipment.equip_item rechazó '%s'" % _weapon_id
+		return
+	var ranges: Dictionary = {}
+	var blocked: Array[String] = []
+	for raw in _attack_order():
+		var skill_id: String = String(raw)
+		if not Skills.has_skill(PLAYER_ID, skill_id):
+			continue
+		if Combat.get_weapon_block_reason(PLAYER_ID, skill_id) != "":
+			blocked.append(skill_id)
+			continue
+		var reach: int = Combat.get_attack_range(PLAYER_ID, skill_id)
+		if reach > 0:
+			ranges[skill_id] = reach
+	if ranges.is_empty():
+		Equipment.unequip_item(PLAYER_ID, _weapon_id)
+		if not previous.is_empty():
+			Equipment.equip_item(PLAYER_ID, previous)
+		_fatal = "weapon_error: WRONG_WEAPON: ninguna acción de %s admite '%s'" % [str(_attack_order()), _weapon_id]
+		return
+	_weapon_info = {"id": _weapon_id, "weapon_skill_id": item_def.weapon_skill_id,
+		"weapon_range": item_def.weapon_range, "range_by_skill": ranges, "wrong_weapon_skills": blocked,
+		"hero": _hero_id}
+
+
+## Lo que identifica a la serie, junto al arma (el header de los eventos no admite campos nuevos
+## sin tocar core/): va en summary.json → config.
+func _series_config() -> Dictionary:
+	return {
+		"hero": _hero_id, "hero_series": _hero_series, "weapon": _weapon_id,
+		"movement_policy": _movement_policy if not _movement_policy.is_empty() else String(SimPlayer.load_policy().get("movement_policy", "none")),
+		"enforce_range": _range_roles if _range_roles != null else [],
+		"ai_movement": _ai_movement_roles if _ai_movement_roles != null else [],
+		"sampling": _sampling_on, "allow_dirty": _allow_dirty, "git": _git_report,
+	}
+
+
+## `git status --porcelain` COMPLETO (no solo core/ai y data/…: eso es lo que mira `git_dirty`) y el
+## commit. Si hay cambios sin comprometer, o git no responde, el ejecutor se niega a empezar salvo
+## --allow-dirty (la serie queda marcada en summary.json). Ignora STATUS_IGNORED_PREFIXES.
+func _check_tree() -> bool:
+	_git_report = {"checked": false, "commit": "", "clean": false, "status_lines": [], "ignored_lines": []}
+	if not OS.has_feature("editor"):
+		_git_report["error"] = "compilación exportada: no hay carpeta de proyecto"
+	else:
+		var root: String = ProjectSettings.globalize_path("res://").rstrip("/\\")
+		var head: Dictionary = _run_git(["-C", root, "rev-parse", "--short", "HEAD"])
+		var status: Dictionary = _run_git(["--no-optional-locks", "-C", root, "status", "--porcelain"])
+		if int(head["code"]) == 0 and int(status["code"]) == 0:
+			_git_report["checked"] = true
+			_git_report["commit"] = String(head["text"])
+			for line in String(status["text"]).split("\n", false):
+				# _run_git recorta los espacios del texto entero: la primera línea pierde su sangría (" M ruta")
+				var trimmed: String = line.strip_edges()
+				var path: String = trimmed.substr(trimmed.find(" ") + 1).strip_edges().trim_prefix("\"").trim_suffix("\"")
+				var ignored: bool = false
+				for prefix in STATUS_IGNORED_PREFIXES:
+					if path.begins_with(prefix):
+						ignored = true
+				(_git_report["ignored_lines" if ignored else "status_lines"] as Array).append(line)
+			_git_report["clean"] = (_git_report["status_lines"] as Array).is_empty()
+		else:
+			_git_report["error"] = "git no respondió (rev-parse %d, status %d)" % [head["code"], status["code"]]
+	if bool(_git_report["clean"]):
+		print("[CombatSimRunner] Árbol limpio en %s" % String(_git_report["commit"]))
+		return true
+	var why: String = "git status --porcelain no está vacío: %s" % str((_git_report["status_lines"] as Array).slice(0, 8)) \
+			if bool(_git_report["checked"]) else "no se pudo comprobar el árbol: %s" % String(_git_report.get("error", "?"))
+	if _allow_dirty:
+		push_warning("[CombatSimRunner] --allow-dirty: se empieza igualmente (%s)" % why)
+		print("[CombatSimRunner] AVISO --allow-dirty: %s" % why)
+		return true
+	push_error("[CombatSimRunner] Serie NO iniciada: %s. Comprométela o usa --allow-dirty." % why)
+	print("SERIE NO INICIADA: %s" % why)
+	return false
+
+
+static func _run_git(args: Array) -> Dictionary:
+	var output: Array = []
+	var code: int = OS.execute(CombatTelemetry.git_command, PackedStringArray(args), output, true)
+	return {"code": code, "text": "".join(PackedStringArray(output)).strip_edges()}

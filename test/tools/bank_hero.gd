@@ -18,7 +18,8 @@ static func hero_ids() -> Array:
 	return (data().get("heroes", {}) as Dictionary).keys()
 
 
-## {attributes, selection, policy, techniques}. serie "a" = solo técnicas anteriores a la 29
+## {attributes, selection, policy, techniques, weapon}. `weapon` (M-2C.1a) es el arma que el héroe
+## equipa además del equipo de su profesión ("" = la que le pone CharacterBuilder). serie "a" = solo técnicas anteriores a la 29
 ## (pesado y golpe de poder); serie "b" = todas las técnicas elegidas.
 static func plan(hero_id: String, series: String) -> Dictionary:
 	var bank: Dictionary = data()
@@ -47,7 +48,7 @@ static func plan(hero_id: String, series: String) -> Dictionary:
 			order.append(technique)
 		order.append(LIGHT)
 	return {"attributes": attributes, "selection": selection, "techniques": chosen,
-			"policy": {"attack_order": order}}
+			"policy": {"attack_order": order}, "weapon": str(hero.get("weapon", ""))}
 
 
 static func create(entity_id: String, hero_plan: Dictionary, adventure_id: String) -> bool:

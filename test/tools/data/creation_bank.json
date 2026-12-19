@@ -93,6 +93,18 @@
 				"skill.attack.aimed_shot"
 			]
 		},
+		"herder_throw": {
+			"_comment": "M-2C.1a: héroe de alcance 4. Elige lo arrojadizo y lleva la jabalina (weapon_range 4, weapon_skill_id skill.general.throw). Ninguna técnica de la lista usa esa habilidad de arma: con la jabalina solo Ataque ligero (unarmed_weapon_skill_id, sin weapon_skill_id) resuelve el alcance del arma equipada.",
+			"profession_id": "herder",
+			"initiation_id": "init_shield",
+			"choices": {
+				"ranged": "throw"
+			},
+			"weapon": "javelin",
+			"techniques_b": [
+				"skill.attack.aimed_shot"
+			]
+		},
 		"farmer": {
 			"profession_id": "farmer",
 			"initiation_id": "init_shield",

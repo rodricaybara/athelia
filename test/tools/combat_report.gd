@@ -15,6 +15,8 @@ extends RefCounted
 ##
 ## Los nombres de evento y de campo son los del log de IA-1b a IA-4c.
 
+# M-2C.1a: métricas de movimiento y alcance (lógica pura en su propio fichero)
+const MetricsScript = preload("res://test/tools/combat_metrics.gd")
 const OUTCOMES: Array[String] = ["victory", "defeat", "escaped", "cut"]
 const ROUND_BUCKETS: Array[int] = [5, 8, 11, 14, 17, 20, 30, 60]
 
@@ -80,10 +82,17 @@ static func _apply_run(record: Dictionary, run: Dictionary) -> void:
 		record["chain_step"] = step_index
 		record["outcome"] = String(step.get("outcome", record["outcome"]))
 		record["cut"] = bool(run.get("cut", false)) and step_index == steps.size() - 1
+		if step_index == steps.size() - 1:
+			record["run_player"] = run.get("player", {})
+			record["sampling"] = run.get("sampling", {})
+			record["cut_reason"] = String(run.get("cut_reason", ""))
 		return
 	record["scenario"] = String(run.get("scenario", record["scenario"]))
 	record["cut"] = bool(run.get("cut", false))
 	record["outcome"] = String(run.get("outcome", record["outcome"]))
+	record["run_player"] = run.get("player", {})
+	record["sampling"] = run.get("sampling", {})
+	record["cut_reason"] = String(run.get("cut_reason", ""))
 
 
 # ================================================================ un combate
@@ -99,6 +108,7 @@ static func parse_combat(lines: PackedStringArray, file_name: String = "") -> Di
 		"enemies_by_profile": {}, "fled_by_profile": {}, "flee_rounds": [], "kill_cands": {}, "received": {},
 		"actions": {}, "damage": {}, "hits": {}, "stamina": {}, "switches": 0, "switch_chances": 0,
 		"orders": {}, "mira_order": "",
+		"m2c": MetricsScript.new_record(), "run_player": {}, "sampling": {}, "cut_reason": "",
 	}
 	var events: Array = []
 	for line in lines:
@@ -131,6 +141,8 @@ static func parse_combat(lines: PackedStringArray, file_name: String = "") -> Di
 	var last_target: Dictionary = {}
 	for event in events:
 		var kind: String = String(event.get("event", ""))
+		if kind != "combat_start":
+			MetricsScript.read_event(rec["m2c"], event, side_of)   # M-2C.1a (side_of ya viene de combat_start)
 		match kind:
 			"combat_start":
 				_read_start(rec, event, profile_of, side_of)
@@ -427,6 +439,7 @@ static func aggregate(records: Array) -> Dictionary:
 		"received_by_profile": received,
 		"first_flee": {"n": first_flee.size(), "median": _percentile(first_flee, 0.5), "p10": _percentile(first_flee, 0.1), "p90": _percentile(first_flee, 0.9)},
 		"error_codes": error_codes,
+		"m2c": MetricsScript.aggregate(records),
 	}
 
 
@@ -528,6 +541,7 @@ static func _render_group(out: PackedStringArray, g: Dictionary) -> void:
 	out.append("Distribución de rondas: " + " · ".join(PackedStringArray((rd["histogram"] as Dictionary).keys().map(func(k: String) -> String: return "%s: %d" % [k, rd["histogram"][k]]))))
 	out.append("")
 	_render_indicators(out, g)
+	MetricsScript.render(out, g.get("m2c", {}))
 	out.append("**Acciones por perfil**")
 	out.append("")
 	var profiles: Array = (g["actions_by_profile"] as Dictionary).keys()

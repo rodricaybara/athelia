@@ -7,5 +7,6 @@
   "movement_policy": "none",
   "fallback": ["skill.combat.defend"],
   "max_retries_per_turn": 3,
+  "max_rejections_per_combat": 300,
   "flee": false
 }
