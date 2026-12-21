@@ -61,7 +61,8 @@ func _chain_run(index: int, outcomes: Array) -> Dictionary:
 	for k in outcomes.size():
 		steps.append({"scenario": "step_%d" % k, "outcome": String(outcomes[k]), "rounds": 5, "hp_start": {}, "potions_used": []})
 		files.append("%s_%d_%d.jsonl" % [CHAIN, index, k])
-	return {"scenario": CHAIN, "index": index, "seed": 1000 + index, "outcome": String(outcomes[outcomes.size() - 1]),
+	# como en el simulador: la semilla guardada es la del último paso jugado (+100000 por paso)
+	return {"scenario": CHAIN, "index": index, "seed": 1000 + index + (outcomes.size() - 1) * 100000, "outcome": String(outcomes[outcomes.size() - 1]),
 		"cut": false, "rounds": 10, "log_files": files, "chain_steps": steps}
 
 

@@ -11,6 +11,7 @@ extends RefCounted
 ##     comparten semilla por (escenario, índice).
 ##   - Clave de emparejado = "<escenario>#<índice>" (para una cadena, el id de la cadena). Dos
 ##     registros con la misma clave pero semilla distinta NO se emparejan (se cuentan aparte).
+##     En una cadena, runs.jsonl guarda la semilla del ÚLTIMO paso jugado: se resta (pasos − 1) × 100000.
 ##   - Niveles: "run" (combate suelto, o cadena completa), y en cadenas además "first" (primer
 ##     combate) y "second" (segundo). El segundo SOLO se compara si el primero tuvo el MISMO
 ##     desenlace en A y en B: si cambia, el segundo parte de un estado distinto y no es comparable.
@@ -24,6 +25,7 @@ const PRACTICAL_POINTS: float = 7.0
 const FEW_CHANGES: int = 5          # hasta este número de combates cambiados se habla de «pocos combates»
 const PATTERN_SHARE: float = 0.5    # parte de los cambiados que comparte firma para hablar de patrón repetido
 const OUTPUT_ROOT: String = "user://logs/combat_sim"
+const CHAIN_STEP_SEED_STRIDE: int = 100000   # el paso k de una cadena usa run_seed + k * 100000 (combat_sim_runner.gd)
 const VERDICT_NONE: String = "no concluyente"
 const VERDICT_PRACTICAL: String = "supera la referencia práctica (no es prueba estadística)"
 const VERDICT_EMPTY: String = "sin datos"
@@ -86,8 +88,13 @@ static func build_series(runs: Array, records_by_file: Dictionary) -> Dictionary
 				var step: Dictionary = chain_steps[i]
 				steps.append(_make_step(String(step.get("scenario", "")), String(step.get("outcome", "")),
 					int(step.get("rounds", 0)), _file_at(files, i), records_by_file))
+		# runs.jsonl guarda en una cadena la semilla del ULTIMO paso jugado (run_seed + k * 100000): se vuelve a la
+		# semilla base de la cadena. Si no, dos cadenas que llegan a pasos distintos no se emparejarian nunca.
+		var base_seed: int = int(raw.get("seed", -1))
+		if not chain_steps.is_empty() and base_seed >= 0:
+			base_seed -= (chain_steps.size() - 1) * CHAIN_STEP_SEED_STRIDE
 		by_key[key] = {
-			"key": key, "scenario": scenario, "index": index, "seed": int(raw.get("seed", -1)),
+			"key": key, "scenario": scenario, "index": index, "seed": base_seed,
 			"outcome": String(raw.get("outcome", "")), "cut": bool(raw.get("cut", false)),
 			"is_chain": not chain_steps.is_empty(), "steps": steps,
 		}
