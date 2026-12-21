@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_seed_mismatch_and_cut()
 	_test_empty_and_render()
 	_test_disk_round_trip()
+	_test_report_null_action()
 	print("=== IA-M2C1B (comparación emparejada): %d OK, %d fallos ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -244,3 +245,20 @@ func _test_disk_round_trip() -> void:
 	_check(_level(result, SCENARIO, "run")["matched"] == 6 and is_zero_approx(float(_level(result, SCENARIO, "run")["diff_points"])), "una serie comparada consigo misma: 0 puntos")
 	DirAccess.remove_absolute("%s/runs.jsonl" % dir_path)
 	DirAccess.remove_absolute(dir_path)
+
+
+func _test_report_null_action() -> void:
+	print("-- CombatReport con un action_result sin acción (aturdimiento de la emboscada)")
+	var report_script: GDScript = preload("res://test/tools/combat_report.gd")
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append(JSON.stringify({"event": "combat_start", "event_seq": 0, "round": 0, "version": {"scenario_hash": "h", "run_label": "t", "ai_version": "x", "git_dirty": false},
+		"sides": {"ally": [{"id": "player"}], "enemy": [{"id": "w1", "profile_id": "soldier"}]}}))
+	lines.append(JSON.stringify({"event": "action_result", "event_seq": 1, "round": 1, "status": "OK", "actor_id": "player", "action_id": null,
+		"staggered": true, "success": false, "skill_tags": [], "target_ids": [], "damage": null, "cost": {}}))
+	lines.append(JSON.stringify({"event": "action_result", "event_seq": 2, "round": 1, "status": "OK", "actor_id": "player", "action_id": "skill.attack.light",
+		"skill_tags": ["attack", "melee"], "target_ids": ["w1"], "damage": 4.0, "before": {"target_health": 10.0}, "after": {"target_health": 6.0}}))
+	lines.append(JSON.stringify({"event": "combat_end", "event_seq": 3, "round": 1, "outcome": "victory", "rounds": 1, "statuses": []}))
+	var rec: Dictionary = report_script.parse_combat(lines, "null_action.jsonl")
+	var player_actions: Dictionary = (rec["actions"] as Dictionary).get("player", {})
+	_check(player_actions.size() == 1 and int(player_actions.get("skill.attack.light", 0)) == 1, "el evento sin acción no cuenta como acción y el ataque sí")
+	_check((rec["problems"] as Array).is_empty() and rec["events"] == 4, "el combate sigue siendo íntegro (sin errores de script en la salida)")

@@ -187,7 +187,10 @@ function Get-Verificacion($serie, $ejec) {
     if (Test-Path -LiteralPath $logFile) {
         $errores = @(Get-Content -LiteralPath $logFile -Encoding UTF8 | Where-Object { $_ -cmatch 'SCRIPT ERROR|Parse Error' }).Count
     }
-    if ($errores -gt 0) { $bloq.Add("$errores errores de script") }
+    if ($errores -gt 0) {
+        $causa = @(Get-Content -LiteralPath $logFile -Encoding UTF8 | Where-Object { $_ -cmatch 'SCRIPT ERROR|Parse Error' } | ForEach-Object { ($_ -replace '\d+', '#').Trim() } | Sort-Object -Unique | Select-Object -First 2)
+        $bloq.Add("$errores errores de script: " + ($causa -join " | "))
+    }
     $avisos = Get-Avisos $logFile
     $claveBase = if ($serie.Etapa -eq "E0") { $serie.Grupo } else { $serie.Grupo }
     if ($serie.Etapa -eq "E0") { $script:Baseline[$claveBase] = $avisos }
@@ -272,14 +275,14 @@ function Invoke-Lista($lista, $nombre) {
         Write-Host "$tag  ejecutando..." -NoNewline
         $ejec = Invoke-Serie $serie
         $fila = Get-Verificacion $serie $ejec
-        if ($fila.Estado -ne "ok" -and $fila.Bloqueantes -match 'errores de script|termino con codigo|summary.json') {
-            # error de script o serie incompleta: no cuenta; se repite UNA vez
+        if ($fila.Estado -ne "ok" -and $fila.Bloqueantes -match 'termino con codigo|summary.json') {
+            # fallo de ejecucion o serie incompleta: no cuenta; se repite UNA vez (un error de script es determinista: no se repite)
             Write-Host " fallo, se repite una vez" -NoNewline -ForegroundColor Yellow
             $ejec = Invoke-Serie $serie
             $fila = Get-Verificacion $serie $ejec
         }
         $color = if ($fila.Estado -eq "ok") { "Green" } else { "Red" }
-        Write-Host (" {0} s | victorias {1}/{2} | cortados {3} | eventos {4}" -f $fila.Segundos, $fila.Victorias, $serie.N, $fila.Cortados, $fila.Eventos) -ForegroundColor $color
+        Write-Host (" {0} s | victorias {1}/{2} combates o cadenas | cortados {3} | eventos {4}" -f $fila.Segundos, $fila.Victorias, ($fila.Victorias + $fila.Derrotas + $fila.Huidas + $fila.Cortados), $fila.Cortados, $fila.Eventos) -ForegroundColor $color
         if ($fila.Informativo) { Write-Host "      $($fila.Informativo)" -ForegroundColor DarkYellow }
         if ($fila.Estado -ne "ok") {
             Write-Host "      BLOQUEANTE: $($fila.Bloqueantes)" -ForegroundColor Red

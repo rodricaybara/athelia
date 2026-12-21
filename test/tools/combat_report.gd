@@ -200,6 +200,10 @@ static func _read_start(rec: Dictionary, event: Dictionary, profile_of: Dictiona
 static func _read_action(rec: Dictionary, event: Dictionary, profile_of: Dictionary, last_target: Dictionary) -> void:
 	if String(event.get("status", "")) != "OK":
 		return
+	# M-2C.1b: hay action_result OK sin acción (p. ej. el aturdimiento de la emboscada: action_id null, staggered).
+	# No es una acción de nadie: se ignora aquí (antes String(null) abortaba la función con SCRIPT ERROR).
+	if event.get("action_id", null) == null:
+		return
 	var actor: String = String(event.get("actor_id", ""))
 	var profile: String = String(profile_of.get(actor, "?"))
 	var action: String = String(event.get("action_id", "?"))
