@@ -134,7 +134,7 @@ Revisión de ChatGPT del 2026-12-22: aprueba M-2C.2 con las aclaraciones siguien
 | Condición | Estado |
 |---|---|
 | Partida real tras el parche de continuaciones, con compañeros y una huida | Confirmada por Fernando (combate real y huida sin errores en el depurador; «en partida real funciona todo» tras el `pull` de M-2C.1a, 2026-12-19) |
-| Batería de pruebas en Windows | 36 escenas de IA en verde, `test_movement_rules` (5 OK) y `test_skill_catalog_integrity` (22 OK) en verde. **Falta confirmar la salida de `test_range_integrity`** (esperado 10 OK) |
+| Batería de pruebas en Windows | 36 escenas de IA en verde, `test_movement_rules` (5 OK) y `test_skill_catalog_integrity` (22 OK) en verde. `test_range_integrity` (10 OK) confirmada el 2026-12-22 |
 | Importación doble de Godot | Hecha (2026-12-22), sin errores |
 | Lista manual de M-2B con los interruptores encendidos | **Pendiente por diseño**: se hace dentro de cada paso A |
 | Órdenes de Mira (`protect`/`defensive`) | Sin cobertura en series; se comprueban expresamente a mano en A1b |
@@ -147,3 +147,25 @@ Revisión de ChatGPT del 2026-12-22: aprueba M-2C.2 con las aclaraciones siguien
 5. **A2** (alcance del protagonista): validar interfaz y comportamiento, parar.
 6. **A3** (alcance de todos): **solo** con aprobación expresa tras P1 y P2.
 7. **A4**: fuera de la activación prevista.
+
+### Resultado de M-2C.2a y decisión sobre A3 (2026-12-22)
+
+M-2C.2a (`docs/movimiento_m2c2a_informe.md`, commit `e6b6641`): la ganancia de A3 coincide con turnos de ataque que pierden enemigos y compañeros, y no se puede separar la geometría de la regla de una limitación del planificador. **Tercer desenlace de P2: A3 se pospone.** No se tocan planificador, perfiles de IA ni alcances.
+
+A vigilar en A2: sin A3, el protagonista necesitará alcance y enemigos y compañeros no.
+
+### A1a: partida real de Fernando (2026-12-22)
+
+`ai_movement_for: ["enemy"]`.
+
+| Comprobación | Resultado |
+|---|---|
+| Los enemigos se acercan antes de atacar | OK |
+| Ritmo de la fase enemiga | OK |
+| Una huida termina bien | OK |
+| Sin errores en Output ni en Depurador | OK |
+| Cadáver oculto bajo una ficha viva y reaparición; ratón en la ficha viva | No se dio en la partida (cubierto por `iam2r_arena`) |
+| Enemigo aturdido o `BROKEN` | No se dio en la partida (cubierto por `iam2b_combat`) |
+| Emboscada con todo el grupo aturdido | No se dio en la partida |
+
+Tres comprobaciones daban por hecho el interruptor apagado (`iam1b_combat`, `iam2a_combat`, `iam2b_combat`). Se adaptaron con la aprobación de Fernando: las de producción esperan `["enemy"]` y la de `NOT_ENABLED` apaga el interruptor dentro de la prueba. Batería en Linux con A1a: 38 escenas de IA y 3 de integridad en verde.

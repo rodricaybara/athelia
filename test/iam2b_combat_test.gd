@@ -59,7 +59,7 @@ func _ready() -> void:
 
 	print("=== IA-M2B (combate) TEST ===")
 	print("-- datos de producción")
-	_check(Combat.ai_movement_roles.is_empty(), "producción: ai_movement_for está vacío")
+	_check(Combat.ai_movement_roles == ["enemy"], "producción: ai_movement_for es [enemy] (M-2C A1a)")
 	_check(Combat.range_enforced_roles.is_empty(), "producción: enforced_for está vacío")
 	_register(PLAYER, PLAYER_DEFINITION)
 	Equipment.register_entity(PLAYER)

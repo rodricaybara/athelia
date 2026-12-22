@@ -170,10 +170,15 @@ func _test_d_rejections() -> void:
 	_moves.clear()
 	var board: CombatBoardState = Combat.get("_board")
 	var here: Vector2i = Combat.get_cell(PLAYER)
+	# Estas dos comprobaciones apagan el interruptor ellas mismas: no dependen de movement_rules.json.
+	var saved_movement: Array[String] = Combat.ai_movement_roles.duplicate()
+	var no_roles: Array[String] = []
+	Combat.ai_movement_roles = no_roles
 	var r: Dictionary = Combat.request_move(A1, Vector2i(5, 3))
 	_check(not r["ok"] and r["reason"] == "NOT_ENABLED", "otro actor (compañero) con el movimiento de IA apagado → NOT_ENABLED")
 	r = Combat.request_move(E1, Vector2i(10, 3))
 	_check(not r["ok"] and r["reason"] == "NOT_ENABLED", "un enemigo con el movimiento de IA apagado → NOT_ENABLED")
+	Combat.ai_movement_roles = saved_movement
 	r = Combat.request_move(PLAYER, Vector2i(18, 3))
 	_check(not r["ok"] and r["reason"] == "OUT_OF_BOARD", "columna fuera del tablero → OUT_OF_BOARD")
 	r = Combat.request_move(PLAYER, Vector2i(3, -1))

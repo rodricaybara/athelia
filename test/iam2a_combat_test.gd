@@ -122,7 +122,7 @@ func _check(cond: bool, label: String) -> void:
 
 
 func check_production_data() -> void:
-	_check(Combat.ai_movement_roles.is_empty(), "producción: ai_movement_for está vacío")
+	_check(Combat.ai_movement_roles == ["enemy"], "producción: ai_movement_for es [enemy] (M-2C A1a)")
 
 
 # ================================================================ observadores
