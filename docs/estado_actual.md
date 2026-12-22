@@ -1,6 +1,6 @@
 # Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1A, M-1B, M-1C, M-2A, M-2B y M-2R, con su protección de continuaciones, cerrados)
 
-*Actualizado: 2026-12-18, tras cerrar la protección de continuaciones de turno de M-2R (informe `docs/movimiento_m2r_continuaciones_informe.md`): una espera de un combate anterior ya no puede actuar sobre el combate siguiente, y `iam2a_arena` deja de ser intermitente (20 de 20 en la máquina de Fernando; antes, 6 de 12). Antes, M-2R (informe `docs/movimiento_m2r_informe.md`): el caído libera su casilla y el aturdimiento se gasta una sola vez. Lo siguiente es M-2C (encender movimiento y alcance). El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-22, tras cerrar M-2C.1b, las series de medición N=300 (informe `docs/movimiento_m2c1b_informe.md`; solo datos, sin recomendaciones: la decisión de qué encender es M-2C.2). Antes, la protección de continuaciones de turno de M-2R (informe `docs/movimiento_m2r_continuaciones_informe.md`): una espera de un combate anterior ya no puede actuar sobre el combate siguiente, y `iam2a_arena` deja de ser intermitente (20 de 20 en la máquina de Fernando; antes, 6 de 12). Antes, M-2R (informe `docs/movimiento_m2r_informe.md`): el caído libera su casilla y el aturdimiento se gasta una sola vez. Lo siguiente es M-2C (encender movimiento y alcance). El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -190,6 +190,20 @@ Informes: `docs/movimiento_m2r_arena_diagnostico.md` (diagnóstico), `docs/movim
 | Validación de Fernando (Windows) | hecha el 2026-12-18: batería de 34 pruebas en verde, `iam2a_arena` 20 de 20 y 5 de 5 con `--fixed-fps 500` |
 
 En juego normal no hay descartes; solo aparecen en pruebas que cortan un combate con esperas pendientes. No se ha tocado ninguna regla, la IA, el RNG ni los interruptores (`enforced_for` y `ai_movement_for` siguen vacíos). **Antes de M-2C no queda nada de este bloque pendiente**; los hallazgos al margen están en «Motor».
+
+## M-2C.1b — Series de medición N=300, sin cambios de código del juego
+
+Informe: `docs/movimiento_m2c1b_informe.md`. Prueba: `iam2c1b_compare` (48 OK). Solo se tocó `test/` y `test/tools/`; interruptores solo por argumentos del simulador.
+
+| Parte | Estado |
+|---|---|
+| Herramienta de comparación emparejada (`combat_compare`, CLI y `run_m2c1b.ps1`) | hecha; unidad de emparejado `escenario#índice` con la semilla base de la cadena |
+| Matriz de 39 series (E0 y E1a, E1b, E2 y E3 × `none`, `advance`, `hold` × `all`, `chain`, `nopot`) | cerrada (2026-12-22): 0 cortados, 0 `player_stuck`, 0 bloqueantes |
+| 24 series de armas y `kite` (4 héroes × 3 políticas × `wolves_3`/`forest_ambush`, reglas E3) | cerrada: 0 cortados, 0 stuck |
+| 52 comparaciones frente a E0 y entre políticas | hechas (`compare.json/md`) |
+| Fase A | reproducibilidad (Fase A anterior y mismo commit), muestreo activado/desactivado e importación doble: sin cambios ni errores; sin medir el orden de `conditions` ni `none` con n=10 |
+
+Referencia: E0 de esta tanda (`chain_forest_lair` 131/300, `_nopot` 9/300, cinco escenarios 1437/1500). Arreglo de `combat_report.gd` (acción nula del aturdimiento de la emboscada). `-Fase Comprimir` ejecutada (2026-12-22): los `combat_*.jsonl` de las series resumidas están comprimidos; para volver a comparar hay que descomprimirlos. Sin nada pendiente en Windows. **Siguiente: M-2C.2 (decisión de qué encender), con parada de Fernando.** Las filas de M-2C.0 y M-2C.1a (informes `docs/movimiento_m2c0_informe.md` y `docs/movimiento_m2c1a_informe.md`) faltan en este fichero: añadirlas.
 
 ## IA de combate
 

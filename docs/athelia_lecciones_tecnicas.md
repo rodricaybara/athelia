@@ -395,6 +395,12 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **La identidad de una continuación no puede ser un índice:** la huida, la caída y el levantamiento ajustan `current_turn_index` y `_companion_turn_index` mientras la espera pende, y `round_number` vuelve a 1 en un combate nuevo. Un contador de paso que solo sube al empezar un paso nuevo sobrevive a esos ajustes (M-2R).
 - **Una guarda se prueba con una regresión que falle sin ella y que compruebe su propia validez:** `iam2r_continuations` deja una espera pendiente, termina el combate, empieza otro y comprueba que este llegó a su turno antes de que venciera la espera; sin esa comprobación la prueba podría pasar sin ejercitar nada. Además se verificó que 10 comprobaciones fallan al quitar el parche (M-2R).
 
+- **Una función de GDScript que recibe `null` donde espera texto aborta con un error de script, no el programa:** `String(null)` en `CombatReport._read_action` rompió solo la generación de `report.md/json` de las series con la emboscada (un `action_result` con `action_id: null` por el aturdimiento); `summary.json`, `runs.jsonl` y los logs quedaron íntegros. El informe ignora ese evento y una prueba de regresión lo cubre (M-2C.1b).
+- **Un fallo determinista no se reintenta:** repetir cuatro veces una serie de ~25 minutos que fallaba siempre costó ≈1,7 h. El script reintenta solo con código de salida distinto de 0 o resumen incompleto, y el motivo del bloqueante incluye la causa (M-2C.1b).
+- **En una cadena, `runs.jsonl` guarda la semilla del último paso jugado (`run_seed + k*100000`):** emparejar por ella dejó entre 91 y 288 de 300 cadenas emparejadas. La herramienta deshace el desplazamiento para volver a la semilla base. Una prueba con semillas sintéticas simples no lo detectaba; las pruebas de una herramienta de análisis usan los datos que de verdad produce el simulador (M-2C.1b).
+- **Una etiqueta de serie repetida sobrescribe la anterior:** `m2c1b_samp_on` se lanzó dos veces y la comparación de reproducibilidad quedó sin serie B. Cada serie de comprobación lleva una etiqueta propia (M-2C.1b).
+- **Una cifra de «victorias» se divide por el total real de lo contado:** `1437/300` dividía por N por escenario en vez de por 1500 combates; los conteos dicen siempre si son cadenas, combates o eventos (M-2C.1b).
+
 ---
 
 ## Convenciones de ficheros

@@ -425,6 +425,12 @@ Informes en `docs/ia_combate_ia5a_informe.md`, `docs/ia_combate_ia5b_informe.md`
   Coste: ≈1 s por combate real; 1.500 combates ≈ 18 min y ≈ 400 MB.
 - **Cabecera:** `scenario_hash` incluye `profile_id`, encuentro, `mira_order` y `armor_rating`; los logs anteriores a 0.5.1 no son comparables por hash.
 - **Pruebas:** `test/ia5a_test.tscn` (61 comprobaciones); `.\test\run_ia_tests.ps1 -Solo ia5a`.
+- **Ampliaciones de M-2C (solo `test/` y `test/tools/`; informes `docs/movimiento_m2c1a_informe.md` y `docs/movimiento_m2c1b_informe.md`):**
+  - **Simulador (M-2C.1a):** `SimPlayer` con tope de rechazos y `player_stuck` (corrige el bucle de la política `none` con alcance exigido); política `kite`; argumentos `--weapon`, `--sampling=on|off` y `--allow-dirty`; `board_sampler.gd` (observador de tablero de solo lectura) y `combat_metrics.gd` (métricas de §5.4); héroe `herder_throw` (jabalina).
+  - **Comparación emparejada (M-2C.1b):** `combat_compare.gd` (`RefCounted`, pura) y `combat_compare_cli.gd` (`--script res://test/tools/combat_compare_cli.gd -- --a=<A> --b=<B>`; escribe `compare.md/json` en `logs\combat_sim\_compare\<A>__vs__<B>\`). Empareja por `escenario#índice` y misma semilla; en una cadena `runs.jsonl` guarda la semilla del último paso (`+100000` por paso), que la herramienta deshace. Diferencia B−A en puntos con error típico emparejado; por debajo de 7 puntos el veredicto es «no concluyente», y por encima «supera la referencia práctica» (no es prueba estadística). Las cadenas se comparan en tres niveles (`run`, `first`, `second`; el segundo solo si el primer desenlace coincide).
+  - **Script:** `test/run_m2c1b.ps1` con fases `Medir`, `Series`, `Armas`, `Comparar` y `Comprimir`; no reintenta un fallo determinista. Con la serie hecha, `Comprimir` impide volver a comparar sin descomprimir.
+  - **`CombatReport`:** ignora una acción sin `action_id` (el aturdimiento de la emboscada).
+  - **Pruebas:** `test/iam2c1a_sim.tscn` (47), `iam2c1a_tools.tscn` (61) e `iam2c1b_compare.tscn` (48).
 
 ## Rediseño de la ventana de combate (Spike 25, cerrado)
 
@@ -487,7 +493,7 @@ Informes: `docs/movimiento_m2a_informe.md` y `docs/movimiento_m2b_informe.md`; s
 - **Runner:** con el rol habilitado, `AIDecisionRunner.decide_and_act()` hace planificar → `request_move` → `await GameLoop.wait_presentation()` **antes** de `next_decision_seq()`; después decide con un snapshot nuevo. Sin permiso no consulta nada ni cede el control. Tampoco se mueve con el buff `staggered` ni con moral `BROKEN`. Con el movimiento de IA encendido, un turno `skipped` gasta `staggered` (`Combat._on_ai_turn_closed`); apagado, no.
 - **Retenciones de presentación:** `GameLoop.hold_presentation(key)`, `release_presentation(key)` (idempotentes) y `wait_presentation()` (inmediata sin retenciones; tope `presentation_delay(presentation_hold_max_seconds)`, al agotarse avisa y sigue). Se vacían al empezar y acabar un combate. **Contrato:** `request_move` emite `combatant_moved` de forma síncrona al final y el ViewModel de la arena toma ahí la retención `move:<id>`; esa conexión no puede ser diferida.
 - **Telemetría:** `SCHEMA_VERSION` 3. `config.rules` lleva alcance, movimiento (interruptor y fórmula del presupuesto) y `weapon_ranges`, sin valores de presentación. Cada movimiento (IA y protagonista) es un evento `move`. `version.movement_policy` va fuera de `config_hash`.
-- **Simulador:** `movement_policy` en `sim_player_policy.json` (`none` por defecto, `advance`, `hold`); `combat_sim_runner` admite `--movement-policy=`, `--enforce-range=player,enemy,companion` y `--ai-movement=enemy,companion`, que valen solo para esa ejecución.
+- **Simulador:** `movement_policy` en `sim_player_policy.json` (`none` por defecto, `advance`, `hold`, y `kite` desde M-2C.1a); `combat_sim_runner` admite `--movement-policy=`, `--enforce-range=player,enemy,companion` y `--ai-movement=enemy,companion`, que valen solo para esa ejecución.
 - **Pruebas:** `iam2a_test` (60, pura), `iam2a_combat_test` (107, IA real), `iam2a_arena_test` (33, con vista), `iam2b_test` (43, simulador), `iam2b_combat_test` (55), `iam2b_arena_test` (63, interfaz) y `test_movement_rules` (5, datos).
 - **Fuera:** activación y equilibrio (M-2C). El bloqueo por caídos quedó resuelto en M-2R: el caído libera su casilla (sección siguiente).
 
