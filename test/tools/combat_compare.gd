@@ -154,7 +154,9 @@ static func compare(a: Dictionary, b: Dictionary, threshold: float = PRACTICAL_P
 	return result
 
 
-static func _compare_scenario(scenario: String, a: Dictionary, b: Dictionary, threshold: float) -> Dictionary:
+## M-2C.2a: el emparejado, separado para que otras herramientas usen la MISMA unidad.
+## Devuelve {keys_a, keys_b, pairs: [{key, a, b}], only_a, only_b, seed_mismatch}.
+static func match_runs(scenario: String, a: Dictionary, b: Dictionary) -> Dictionary:
 	var keys_a: Array = (a["by_scenario"] as Dictionary).get(scenario, [])
 	var keys_b: Array = (b["by_scenario"] as Dictionary).get(scenario, [])
 	var pairs: Array = []
@@ -182,6 +184,18 @@ static func _compare_scenario(scenario: String, a: Dictionary, b: Dictionary, th
 	for key in keys_b:
 		if not set_a.has(key):
 			only_b.append(key)
+	return {"keys_a": keys_a, "keys_b": keys_b, "pairs": pairs, "only_a": only_a, "only_b": only_b,
+		"seed_mismatch": seed_mismatch}
+
+
+static func _compare_scenario(scenario: String, a: Dictionary, b: Dictionary, threshold: float) -> Dictionary:
+	var matched: Dictionary = match_runs(scenario, a, b)
+	var keys_a: Array = matched["keys_a"]
+	var keys_b: Array = matched["keys_b"]
+	var pairs: Array = matched["pairs"]
+	var only_a: Array = matched["only_a"]
+	var only_b: Array = matched["only_b"]
+	var seed_mismatch: Array = matched["seed_mismatch"]
 	var is_chain: bool = false
 	for pair: Dictionary in pairs:
 		if bool(pair["a"]["is_chain"]):
