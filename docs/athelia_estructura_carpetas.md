@@ -1,6 +1,6 @@
 # Athelia — Estructura de carpetas
  
-Árbol de carpetas y ficheros con una línea por entrada. El comportamiento de cada sistema está en `athelia_referencia_sistemas.md`; la historia de cada cambio, en `athelia_historial_spikes.md`. Revisado el 2026-12-13 contra el árbol real del repo y actualizado el 2026-12-16 con los Spikes 28 a 30 y M-1A a M-1C (tablero, movimiento y alcance en combate).
+Árbol de carpetas y ficheros con una línea por entrada. El comportamiento de cada sistema está en `athelia_referencia_sistemas.md`; la historia de cada cambio, en `athelia_historial_spikes.md`. Revisado el 2026-12-13 contra el árbol real del repo y actualizado el 2026-12-16 con los Spikes 28 a 30 y M-1A a M-1C (tablero, movimiento y alcance en combate). Actualizado el 2026-12-23 al cerrar M-2C A1 (creación por profesiones, herramientas y pruebas de M-2C).
  
 Leyenda: `[Autoload: X]` = singleton global · `[obsoleto]` = candidato a borrar, sin uso en el camino jugable · `[test]` = solo desarrollo.
  
@@ -19,6 +19,11 @@ athelia/
 │   │   ├── character_state.gd       # Resource runtime (character_name solo se rellena para el jugador)
 │   │   ├── loadout_state.gd         # estado de loadout (campo de CharacterState)
 │   │   ├── attribute_resolver.gd    # atributos derivados
+│   │   ├── culture_definition.gd    # CultureDefinition: datos de creación de una cultura, leídos de data/cultures/<id>.json (30a)
+│   │   ├── creation_calculator.gd   # CreationCalculator: valores de habilidades y técnicas de una selección; puro (30a)
+│   │   ├── creation_catalog.gd      # CreationCatalog: reúne base, característica y requisitos; única pieza que mira Skills (30a/30b)
+│   │   ├── creation_outfitter.gd    # CreationOutfitter: objetos, equipo puesto y riqueza del personaje nuevo; puro (30b)
+│   │   ├── character_builder.gd     # CharacterBuilder: da de alta al personaje con las APIs públicas (30b)
 │   │   └── modifier_applicator.gd   # [Autoload: Modifiers]
 │   │
 │   ├── combat/
@@ -164,8 +169,8 @@ athelia/
 │   │       └── telmori/             # por aventura (portrait_folder): <id>.png + <id>_<mood>.png
 │   │
 │   ├── combat/board_layout.json     # tablero 18×10: columns, rows, party_cells, enemy_cells, party_zone y enemy_zone (M-1A)
-│   ├── combat/range_rules.json      # enforced_for (hoy vacío) y unarmed_range (M-1C)
-│   ├── combat/movement_rules.json   # ai_movement_for (hoy vacío) y presentation_hold_max_seconds (M-2A)
+│   ├── combat/range_rules.json      # enforced_for (hoy vacío; lo cambia M-2C A2) y unarmed_range (M-1C)
+│   ├── combat/movement_rules.json   # ai_movement_for (enemy y companion desde M-2C A1) y presentation_hold_max_seconds (M-2A)
 │   ├── combat/backgrounds/telmori/  # mapas de batalla cenitales, uno por encuentro (background_path)
 │   │
 │   ├── adventures/
@@ -190,6 +195,7 @@ athelia/
 │   │   └── skill_areas.json           # ventana de habilidades: áreas, orden, materialize, attribute (característica que mejora el valor inicial, 28e), iconos y known_filter del bloque «Armas y magia» (27b/27c)
 │   │
 │   ├── formulas/derived_attributes.json   # incluye movement_points = 1 + DES × 0,1667 (M-1B)
+│   ├── cultures/barbarian.json      # orígenes, experiencias, profesiones, armas, técnicas, objetos y riqueza de la creación (30a)
 │   │
 │   ├── items/                       # .tres y PNG
 │   │   ├── book_combat_basic, book_tanning, health_potion, stamina_potion_small, lockpick_quality, steel_sword …
@@ -320,7 +326,24 @@ athelia/
 │   ├── test_skill_grid_viewmodel.gd / .tscn     # ViewModel de la ventana de habilidades sin UI: rejilla, detalle, Entrenar a jugador y compañero, destello (27c/27d; 62 correctas)
 │   ├── test_spike28_armas.gd / .tscn            # Spike 28: progresión, tirada según arma, objetos y daño, técnicas, áreas, textos y guardado (146 OK)
 │   ├── test_spike29_tecnicas.gd / .tscn         # Spike 29: técnicas nuevas, sin arma no hay técnicas, porcentaje reducido, armadura ignorada y dos disparos (112 OK)
-│   ├── tools/                       # skill_values_dump.gd / .tscn (volcado de valores de habilidades; admite --bump=skill_id:delta, 27b) y banco de pruebas de combate (IA-5): sim_player.gd, combat_sim_runner.gd / .tscn, combat_report.gd, combat_report_cli.gd y data/ (combat_scenarios.json, sim_player_policy.json); salida en user://logs/combat_sim/
+│   ├── test_spike30_creacion.gd / .tscn         # Spike 30a/30b: datos de la cultura, calculadora, reparto de equipo, alta, guardado y aventura (97 OK)
+│   ├── test_spike30c_pantallas.gd / .tscn       # Spike 30c: pantallas de elecciones (102 OK)
+│   ├── iam2c1a_sim_test.gd / .tscn      # M-2C.1a: contador de intentos y tope de rechazos de SimPlayer, política kite (47 comprobaciones)
+│   ├── iam2c1a_tools_test.gd / .tscn    # M-2C.1a: armas del simulador, muestreo observacional e informe (61 comprobaciones)
+│   ├── iam2c1b_compare_test.gd / .tscn  # M-2C.1b: comparación emparejada con datos sintéticos (48 comprobaciones)
+│   ├── iam2c2a_extract_test.gd / .tscn  # M-2C.2a: extracción de métricas con datos sintéticos (32 comprobaciones)
+│   ├── run_m2c1b.ps1                # M-2C.1b: matriz de series y comparaciones; fases Medir, Series, Armas, Comparar y Comprimir
+│   ├── run_m2c2a.ps1                # M-2C.2a: extrae métricas de series ya ejecutadas; no juega combates
+│   ├── tools/                       # herramientas solo de pruebas; salida de las series en user://logs/combat_sim/
+│   │   ├── skill_values_dump.gd / .tscn   # volcado de valores de habilidades; admite --bump=skill_id:delta (27b)
+│   │   ├── sim_player.gd, combat_sim_runner.gd / .tscn      # jugador automático y ejecutor de series (IA-5)
+│   │   ├── combat_report.gd, combat_report_cli.gd           # informe de una serie (IA-5)
+│   │   ├── bank_hero.gd, reference_hero.gd                  # héroes del banco: por profesión (30d) y el de pruebas anterior (30b)
+│   │   ├── creation_driver.gd       # completa las elecciones de creación por las intenciones del ViewModel (30c)
+│   │   ├── board_sampler.gd, combat_metrics.gd              # muestreo del tablero y métricas de movimiento y alcance (M-2C.1a)
+│   │   ├── combat_compare.gd, combat_compare_cli.gd         # comparación emparejada de dos series (M-2C.1b)
+│   │   ├── combat_extract.gd, combat_extract_cli.gd, combat_extract_tables.gd  # métricas por turno y tablas (M-2C.2a)
+│   │   └── data/                    # combat_scenarios.json, sim_player_policy.json, creation_bank.json, creation_selections.json
 │   └── test_narrative_system.gd     # eventos narrativos, NO el motor de escenas
 │
 └── ui/
@@ -350,6 +373,8 @@ athelia/
     │   ├── character_creation_screen.gd / .tscn  # View L1 de tres columnas con las tres etapas; sin class_name (ya existe una clase global con ese nombre)
     │   ├── cc_die.gd                # CCDie: dado (AVAILABLE/SELECTED/ASSIGNED), local a la pantalla (26b)
     │   ├── cc_attribute_card.gd     # CCAttributeCard: tarjeta de atributo (UNASSIGNED/ASSIGNED/TARGET/DIMMED), señal info_requested (26b)
+    │   ├── cc_choice_stage.gd         # CCChoiceStage: elecciones de cultura en tres columnas (30c)
+    │   ├── cc_option_card.gd          # CCOptionCard: tarjeta de una opción (30c)
     │   └── cc_pip_glyph.gd          # CCPipGlyph: pictograma de dado de las instrucciones (26b)
     ├── dialogue/                    # viewmodel, panel (.gd/.tscn), dialogue_panel_test, option_button.tscn
     ├── gameover/                    # game_over_viewmodel.gd, game_over_ui.gd / .tscn (TitleBackdrop + UIButton LG)
@@ -406,8 +431,8 @@ athelia/
  
 ## Notas
  
-- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas), `spike_28.md` con su prompt y `spike_29.md`. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). M-1A (modelo espacial del tablero) tiene `movimiento_m1a_spec.md` (spec vigente), `movimiento_m1a_prompt.md` y `movimiento_m1a_informe.md` (cierre). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
-- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (34 con M-2R y su protección de continuaciones).
+- **Documentos de `docs/`:** un informe de cierre por spike (`docs/spike_N_*.md`) más referencias (`characters.md`, `referencia_buff_types.md`, `referencia_skill_definition.md`) y especificaciones. La creación bárbara (Spikes 28 a 30) tiene `creacion_personaje_diseno_barbaro.md` (diseño vigente), `profesiones_*` (Fase 0, multiplicadores y tablas de armas), `spike_28.md` con su prompt y `spike_29.md`. El Spike 25 tiene `spike_25_fase0.md`, `spike_25_plan.md` e `spike_25_informe.md` (el informe es el de cierre). La IA de combate tiene su propia serie (`ia_combate_*`: specs e informes por subfase; en el proyecto de Claude solo quedan la spec vigente, los informes 5a y 5c y `ia_combate_legado_para_rediseno.md`; el resto vive solo en el repo) y `ai_changelog.md` (versiones de `AI_VERSION`; la vigente es 0.6.0). El Spike 27 (habilidades) tiene `habilidades_ventana_spec.md` (spec vigente), `habilidades_27a…27d_prompt.md` y `habilidades_27a…27d_informe.md` (más `habilidades_27b2_*`). M-1A (modelo espacial del tablero) tiene `movimiento_m1a_spec.md` (spec vigente), `movimiento_m1a_prompt.md` y `movimiento_m1a_informe.md` (cierre). El resto del movimiento táctico (M-1B a M-2C) sigue el mismo patrón `movimiento_<fase>_spec/_informe.md`; para M-2C: `movimiento_m2c_spec.md`, `movimiento_m2c_medidas.md` (decisiones) y `movimiento_m2c_a1_informe.md` (cierre de A1 y traspaso a A2). Los ficheros del tipo `spike_N_actualizaciones_docs.md` son bloques de inserción de trabajo, no documentación vigente.
+- **Scripts de apoyo (`tools/`, PowerShell):** `limpiar_claves_27d.ps1` y `prueba_extensibilidad_27d.ps1` (27d; la prueba restaura el repo byte a byte). `test/run_ia_tests.ps1` lanza los tests de IA (38 con M-2C).
 - **Telemetría de combate:** los `.jsonl` se escriben en `user://` (no en el árbol del proyecto); el botón de OptionsPanel abre esa carpeta.
 - **Convención de nombres de escena:** `<tipo>_<identificador_semántico>.tscn`, nunca numeración secuencial. Scripts compartidos en la raíz de `scenes/<tipo>/`; cada zona en su subcarpeta.
 - **Datos por aventura:** personajes e ítems propios van en subcarpeta de la aventura; ítems de arma con ranura se agrupan por tipo en `data/items/weapons/<slot>/`. Localización en un CSV propio por aventura.
