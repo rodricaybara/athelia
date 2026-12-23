@@ -169,3 +169,23 @@ A vigilar en A2: sin A3, el protagonista necesitará alcance y enemigos y compa�
 | Emboscada con todo el grupo aturdido | No se dio en la partida |
 
 Tres comprobaciones daban por hecho el interruptor apagado (`iam1b_combat`, `iam2a_combat`, `iam2b_combat`). Se adaptaron con la aprobación de Fernando: las de producción esperan `["enemy"]` y la de `NOT_ENABLED` apaga el interruptor dentro de la prueba. Batería en Linux con A1a: 38 escenas de IA y 3 de integridad en verde.
+
+### A1b: partidas reales de Fernando (2026-12-22 y 23)
+
+`ai_movement_for: ["enemy", "companion"]`. Tres combates: victoria cambiando órdenes, victoria con Mira en `defensive` y huida.
+
+| Comprobación | Resultado |
+|---|---|
+| Los compañeros se acercan y no van y vienen | OK |
+| Ritmo con todos moviéndose | OK |
+| Cadáver oculto bajo una ficha viva y reaparición al salir o morir esta (pendiente de A1a) | OK |
+| Compañero que camina hacia un enemigo y pega a otro | Se nota poco; aceptado |
+| Mira en `defensive` | OK |
+| Huida con los compañeros separados del protagonista (falló un intento por stamina y el siguiente salió) | OK |
+| Sin errores en Output ni en Depurador | OK |
+| Combate sin mover al protagonista (dificultad) | No se hizo |
+| Enemigo aturdido o `BROKEN`, emboscada con todo el grupo aturdido | No se dieron |
+
+Las dos comprobaciones de producción (`iam2a_combat`, `iam2b_combat`) esperan ahora `["enemy", "companion"]`. **Siguiente paso: A2** (`enforced_for: [player]`), pendiente de que Fernando lo pida.
+
+Batería en Linux con A1b: 38 escenas de IA y 3 de integridad sin fallos.
