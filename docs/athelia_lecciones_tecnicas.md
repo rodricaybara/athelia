@@ -400,6 +400,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **En una cadena, `runs.jsonl` guarda la semilla del último paso jugado (`run_seed + k*100000`):** emparejar por ella dejó entre 91 y 288 de 300 cadenas emparejadas. La herramienta deshace el desplazamiento para volver a la semilla base. Una prueba con semillas sintéticas simples no lo detectaba; las pruebas de una herramienta de análisis usan los datos que de verdad produce el simulador (M-2C.1b).
 - **Una etiqueta de serie repetida sobrescribe la anterior:** `m2c1b_samp_on` se lanzó dos veces y la comparación de reproducibilidad quedó sin serie B. Cada serie de comprobación lleva una etiqueta propia (M-2C.1b).
 - **Una cifra de «victorias» se divide por el total real de lo contado:** `1437/300` dividía por N por escenario en vez de por 1500 combates; los conteos dicen siempre si son cadenas, combates o eventos (M-2C.1b).
+- **Las pruebas fijan su propio estado de los interruptores:** tres daban por hecho que el movimiento de IA estaba apagado y fallaron al encenderlo en datos. Solo una comprobación de «producción» debe mirar el fichero (M-2C A1).
+- **Antes de citar una cifra de un muestreo, comprobar en qué momento se lee:** las filas de la IA se tomaban con el turno ya cerrado y sus motivos agregados no valían (M-2C.2a).
 
 ---
 

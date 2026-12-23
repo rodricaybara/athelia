@@ -270,6 +270,10 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 2026-12-22, sin cambios de código del juego: 39 series de la matriz (E0, E1a, E1b, E2 y E3 × `none`, `advance`, `hold` × `all`, `chain`, `nopot`) y 24 de armas y `kite` (4 héroes, `wolves_3` y `forest_ambush`), con 0 cortados, 0 `player_stuck` y 0 bloqueantes. Se añade la comparación emparejada (`combat_compare`, 48 pruebas) y el script `run_m2c1b.ps1`. Incidencias: un fallo de `CombatReport` con acciones sin `action_id` (el aturdimiento de la emboscada) que obligó a repetir cinco series, y un emparejado de cadenas que no deshacía el desplazamiento de semilla del último paso (recalculadas las 24 comparaciones). Fase A: reproducibilidad, muestreo e importación doble sin cambios ni errores. Solo datos, sin recomendaciones: qué encender se decide en M-2C.2. Informe: `docs/movimiento_m2c1b_informe.md`.
 
+## M-2C.2 a M-2C.3 A1 — Decisión y activación del movimiento de IA (cerrado)
+
+2026-12-22 y 23. Con las series de M-2C.1b, A1a, A1b y A2 no cambian el equilibrio de quien se mueve y A3 sí; la extracción M-2C.2a (`e6b6641`) no separó la geometría de una limitación del planificador y A3 se pospuso. Se encendió el movimiento de enemigos (`f59a123`) y de compañeros (`2f23415`), cada paso validado en partida; las pruebas que daban el interruptor por apagado se adaptaron con la aprobación de Fernando. Informe: `docs/movimiento_m2c_a1_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

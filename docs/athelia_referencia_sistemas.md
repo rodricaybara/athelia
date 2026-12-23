@@ -460,7 +460,7 @@ Informe: `docs/movimiento_m1a_informe.md`; spec: `docs/movimiento_m1a_spec.md`. 
 
 ## Movimiento del protagonista (M-1B)
 
-Informe: `docs/movimiento_m1b_informe.md`; spec: `docs/movimiento_m1b_spec.md`. Solo se mueve el protagonista; sin línea de visión ni terreno (el alcance de armas es de M-1C, más abajo).
+Informe: `docs/movimiento_m1b_informe.md`; spec: `docs/movimiento_m1b_spec.md`. Movimiento del protagonista (el de la IA, más abajo); sin línea de visión ni terreno (el alcance de armas es de M-1C).
 
 - **`CombatBoardState`:** `reachable(id, budget)`, `path_to(id, cell, budget)` y `move(id, cell)`. BFS de ocho vecinos (N, NE, E, SE, S, SO, O, NO); coste = número de casillas del camino; las casillas ocupadas no se atraviesan; el origen del que se mueve no cuenta como ocupado; una diagonal se bloquea solo si **ambas** ortogonales están ocupadas.
 - **Presupuesto (`Combat`):** `movement_points` es un atributo derivado (`data/formulas/derived_attributes.json`, 1 + DES × 0,1667; oculto en la creación de personaje, `hidden_derived`); `movement_points_from_value()` redondea con `MOVEMENT_ROUND_EPSILON` (única definición). Se fija en `_on_player_turn_started`, se conserva en `PLAYER_ACTION_SELECT` y `PLAYER_ACTION_RESOLVE` y vale 0 en cualquier otra fase y al empezar o acabar el combate. DES 3 / 9 / 15 → 2 / 3 / 4; DES 1 → 1. Un modificador `attribute.movement_points` lo cambia.
@@ -470,7 +470,7 @@ Informe: `docs/movimiento_m1b_informe.md`; spec: `docs/movimiento_m1b_spec.md`. 
 - **`CombatMovementTiming`** (`ui/combat/combat_movement_timing.gd`): `base_duration(coste)` = `min(coste × move_step_seconds, move_max_seconds)` (de `data/ui/combat_board.json`, 0,12 y 0,6) y `scaled_duration` con `GameLoop.presentation_delay`. Es la única fuente: la usan el controlador y el ViewModel.
 - **Teclas** (`project.godot`): `combat_move_mode` M, `combat_move_left/right/up/down` A/D/W/S + flechas, `combat_move_confirm` Intro/Espacio; cancelar es `ui_cancel`.
 - **Pruebas:** `iam1b_test` (55, pura), `iam1b_combat_test` (75) e `iam1b_arena_test` (72).
-- **Fuera:** movimiento de Mira, Piku y enemigos (M-2), posiciones en la IA, `board_layout.json`, `CombatSnapshot` y `scenario_hash`.
+- **Fuera:** posiciones en la IA, `board_layout.json`, `CombatSnapshot` y `scenario_hash`.
 
 ## Alcance de armas y habilidades (M-1C)
 
@@ -483,11 +483,11 @@ Informe: `docs/movimiento_m1c_informe.md`; spec: `docs/movimiento_m1c_spec.md`. 
 - **IA:** `OUT_OF_RANGE` está en `STALE_REASONS` desde M-2B (`NO_ATTACKER_CELL` no); `CombatSnapshot` no conoce posiciones. Activar el alcance es el «interruptor de M-2» (`estado_actual.md`).
 - **Pruebas:** `test/test_range_integrity.tscn` (10, datos), `iam1c_test` (49, resolución y consultas), `iam1c_combat_test` (85, aplicación con cada rol) e `iam1c_arena_test` (38, interfaz).
 
-## Movimiento de IA (M-2A y M-2B, apagado)
+## Movimiento de IA (M-2A y M-2B; activo desde M-2C A1)
 
-Informes: `docs/movimiento_m2a_informe.md` y `docs/movimiento_m2b_informe.md`; specs: `docs/movimiento_m2_spec.md` y `docs/movimiento_m2b_spec.md`. Enemigos y compañeros pueden moverse antes de actuar; **hoy no lo hace ninguno**.
+Informes: `docs/movimiento_m2a_informe.md` y `docs/movimiento_m2b_informe.md`; specs: `docs/movimiento_m2_spec.md` y `docs/movimiento_m2b_spec.md`. Enemigos y compañeros **se mueven antes de actuar** desde M-2C A1 (`docs/movimiento_m2c_a1_informe.md`).
 
-- **Interruptor:** `data/combat/movement_rules.json` (`ai_movement_for`: roles `companion`, `enemy`, hoy `[]`; `presentation_hold_max_seconds` 3,0). Lo lee `core/combat/combat_movement_rules.gd`. En runtime, `Combat.ai_movement_roles` e `is_ai_movement_enabled(id)`. Es independiente de `enforced_for`; no exigir alcance a un rol que no se mueve.
+- **Interruptor:** `data/combat/movement_rules.json` (`ai_movement_for`: roles `companion`, `enemy`, hoy los dos; `presentation_hold_max_seconds` 3,0). Lo lee `core/combat/combat_movement_rules.gd`. En runtime, `Combat.ai_movement_roles` e `is_ai_movement_enabled(id)`. Es independiente de `enforced_for`; no exigir alcance a un rol que no se mueve.
 - **`Combat`:** sabe qué compañero o enemigo está en turno (`is_ai_turn_of(id)`) y le asigna presupuesto al empezar su turno solo si su rol está habilitado; se borra con su `combat_action_completed` o `companion_action_completed` y al acabar el combate. Lectura para la IA: `get_opponent_ids(id)`, `get_board_snapshot()` (copia del tablero) y `get_offensive_ranges(id)` (`[{skill_id, range}]` de lo ofensivo utilizable ahora; comparte `_is_usable_now` con `get_candidates`).
 - **`CombatMovementPlanner`** (puro, sin autoloads ni RNG): `plan(board, actor, budget, oponentes, alcances, target_override)`. No se mueve si ya hay alguien dentro del mayor alcance; si no, va hacia el oponente más cercano (desempate por id) a la casilla de menor coste que entra en alcance, o a la que más acorta. Sin camino al más cercano, no busca otro.
 - **Runner:** con el rol habilitado, `AIDecisionRunner.decide_and_act()` hace planificar → `request_move` → `await GameLoop.wait_presentation()` **antes** de `next_decision_seq()`; después decide con un snapshot nuevo. Sin permiso no consulta nada ni cede el control. Tampoco se mueve con el buff `staggered` ni con moral `BROKEN`. Con el movimiento de IA encendido, un turno `skipped` gasta `staggered` (`Combat._on_ai_turn_closed`); apagado, no.
@@ -495,7 +495,7 @@ Informes: `docs/movimiento_m2a_informe.md` y `docs/movimiento_m2b_informe.md`; s
 - **Telemetría:** `SCHEMA_VERSION` 3. `config.rules` lleva alcance, movimiento (interruptor y fórmula del presupuesto) y `weapon_ranges`, sin valores de presentación. Cada movimiento (IA y protagonista) es un evento `move`. `version.movement_policy` va fuera de `config_hash`.
 - **Simulador:** `movement_policy` en `sim_player_policy.json` (`none` por defecto, `advance`, `hold`, y `kite` desde M-2C.1a); `combat_sim_runner` admite `--movement-policy=`, `--enforce-range=player,enemy,companion` y `--ai-movement=enemy,companion`, que valen solo para esa ejecución.
 - **Pruebas:** `iam2a_test` (60, pura), `iam2a_combat_test` (107, IA real), `iam2a_arena_test` (33, con vista), `iam2b_test` (43, simulador), `iam2b_combat_test` (55), `iam2b_arena_test` (63, interfaz) y `test_movement_rules` (5, datos).
-- **Fuera:** activación y equilibrio (M-2C). El bloqueo por caídos quedó resuelto en M-2R: el caído libera su casilla (sección siguiente).
+- **Fuera:** equilibrio y alcance exigido (M-2C A2 y A3). El bloqueo por caídos quedó resuelto en M-2R: el caído libera su casilla (sección siguiente).
 
 
 ## Caídos y aturdimiento (M-2R)
