@@ -189,3 +189,26 @@ Tres comprobaciones daban por hecho el interruptor apagado (`iam1b_combat`, `iam
 Las dos comprobaciones de producción (`iam2a_combat`, `iam2b_combat`) esperan ahora `["enemy", "companion"]`. **Siguiente paso: A2** (`enforced_for: [player]`), pendiente de que Fernando lo pida.
 
 Batería en Linux con A1b: 38 escenas de IA y 3 de integridad sin fallos.
+
+### A2: partidas reales de Fernando (2026-12-23)
+
+`enforced_for: ["player"]`. Informe completo en `docs/movimiento_m2c_a2_informe.md`.
+
+| Comprobación | Resultado |
+|---|---|
+| Botones apagados con motivo fuera de alcance y mensaje al pulsar su tecla | OK |
+| Defender y Huir siempre activos | OK |
+| Línea «Movimiento» (ratón y M); moverse y atacar resulta cómodo | OK |
+| El botón se enciende al quedar a alcance y cambia con el objetivo | OK |
+| Turno sin objetivo a alcance | Salida con Defender o Huir |
+| Barrido | OK: golpeó a 2 de los 4 enemigos a alcance |
+| Huida del protagonista | OK |
+| Selección automática de objetivo lejano; asimetría con enemigos y compañeros | No molestan |
+| Sin errores en Output ni en Depurador | OK |
+| Aviso «todavía no limita» | No se fijó (cubierto por `iam2c_a2_test`) |
+| Lanzar piedra | No la tiene el personaje (cubierto por `iam2c_a2_test`) |
+| Compañero con arma a distancia | No probado |
+
+Las dos comprobaciones de producción (`iam1c`, `iam2b_combat`) esperan `["player"]`; `iam1b_arena`, `iam1b_combat`, `iam1c_arena` y `test_spike29_tecnicas` apagan el alcance dentro de la prueba, con la aprobación de Fernando. Prueba nueva: `iam2c_a2`. Commits: `90e9831` (`data/`) y `ca16561` (`test/`).
+
+Batería en Windows con A2: 39 escenas de IA y 3 de integridad sin fallos. Series de humo en Linux: 0 cortados, 0 `player_stuck`, 0 invariantes rotas y 0 errores de script. **A2 cerrada; A3 sigue pospuesto.**
