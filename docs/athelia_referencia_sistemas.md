@@ -474,14 +474,15 @@ Informe: `docs/movimiento_m1b_informe.md`; spec: `docs/movimiento_m1b_spec.md`. 
 
 ## Alcance de armas y habilidades (M-1C)
 
-Informe: `docs/movimiento_m1c_informe.md`; spec: `docs/movimiento_m1c_spec.md`. El alcance se calcula y se enseña; **hoy no se exige a nadie**.
+Informe: `docs/movimiento_m1c_informe.md`; spec: `docs/movimiento_m1c_spec.md`. El alcance se calcula y se enseña; desde M-2C A2 **se exige solo al protagonista** (`docs/movimiento_m2c_a2_informe.md`).
 
-- **Datos:** `ItemDefinition.weapon_range` (casillas; 1 cuerpo a cuerpo, lanza 2, jabalina 4, arco corto 8) y `SkillDefinition.range_cells` (alcance propio: lanzar piedra 3, bola de fuego 6, ataques de enemigo 1). `range_type` ya no existe. `data/combat/range_rules.json` trae `enforced_for` (roles `player`, `companion`, `enemy`; hoy `[]`) y `unarmed_range` (1); lo lee `core/combat/combat_range_rules.gd` (puro, sin `class_name`), y con un fichero no válido no se exige a nadie.
+- **Datos:** `ItemDefinition.weapon_range` (casillas; 1 cuerpo a cuerpo, lanza 2, jabalina 4, arco corto 8) y `SkillDefinition.range_cells` (alcance propio: lanzar piedra 3, bola de fuego 6, ataques de enemigo 1). `range_type` ya no existe. `data/combat/range_rules.json` trae `enforced_for` (roles `player`, `companion`, `enemy`; hoy `["player"]`) y `unarmed_range` (1); lo lee `core/combat/combat_range_rules.gd` (puro, sin `class_name`), y con un fichero no válido no se exige a nadie.
 - **Resolución (`Combat.get_attack_range(actor, skill)`):** `range_cells` si es mayor que 0; si no, `weapon_range` del arma equipada en una habilidad que usa arma; sin arma, `unarmed_range` si la habilidad admite puño; sin ninguna fuente, 0 con `push_error` (la UI comprueba antes `SELF` y el bloqueo por arma).
 - **Consultas:** `is_in_range(actor, skill, objetivo)` es geometría (Chebyshev; `false` sin casilla) y `get_targets_in_range(actor, skill)` filtra los oponentes legales. Responden siempre, se exija o no.
 - **Aplicación:** solo si `is_range_enforced(actor)`, hay combate de `GameLoop` y el tablero tiene fichas (`_range_applies`). Tres puntos: rechazo en `_on_execute_combat_action` tras `WRONG_WEAPON` (`NO_ATTACKER_CELL` u `OUT_OF_RANGE`; `SELF` no se mira), filtrado de objetivos en `get_candidates` y filtrado del conjunto de impactos en `_get_hit_pool(attacker_id, skill_id)`.
-- **IA:** `OUT_OF_RANGE` está en `STALE_REASONS` desde M-2B (`NO_ATTACKER_CELL` no); `CombatSnapshot` no conoce posiciones. Activar el alcance es el «interruptor de M-2» (`estado_actual.md`).
-- **Pruebas:** `test/test_range_integrity.tscn` (10, datos), `iam1c_test` (49, resolución y consultas), `iam1c_combat_test` (85, aplicación con cada rol) e `iam1c_arena_test` (38, interfaz).
+- **IA:** `OUT_OF_RANGE` está en `STALE_REASONS` desde M-2B (`NO_ATTACKER_CELL` no); `CombatSnapshot` no conoce posiciones. Exigirlo a compañeros y enemigos es A3, pospuesto (`estado_actual.md`).
+- **Con el protagonista exigido (M-2C A2):** el rechazo llega antes de cobrar el coste; Lanzar piedra (`AREA`) y Barrido (`MULTI_ENEMY`) piden el objetivo seleccionado a alcance y solo impactan dentro del alcance del atacante; Defender y Huir no dependen del alcance.
+- **Pruebas:** `test/test_range_integrity.tscn` (10, datos), `iam1c_test` (49, resolución y consultas), `iam1c_combat_test` (85, aplicación con cada rol) e `iam1c_arena_test` (40, interfaz) e `iam2c_a2_test` (40, alcance exigido al protagonista).
 
 ## Movimiento de IA (M-2A y M-2B; activo desde M-2C A1)
 
@@ -495,7 +496,7 @@ Informes: `docs/movimiento_m2a_informe.md` y `docs/movimiento_m2b_informe.md`; s
 - **Telemetría:** `SCHEMA_VERSION` 3. `config.rules` lleva alcance, movimiento (interruptor y fórmula del presupuesto) y `weapon_ranges`, sin valores de presentación. Cada movimiento (IA y protagonista) es un evento `move`. `version.movement_policy` va fuera de `config_hash`.
 - **Simulador:** `movement_policy` en `sim_player_policy.json` (`none` por defecto, `advance`, `hold`, y `kite` desde M-2C.1a); `combat_sim_runner` admite `--movement-policy=`, `--enforce-range=player,enemy,companion` y `--ai-movement=enemy,companion`, que valen solo para esa ejecución.
 - **Pruebas:** `iam2a_test` (60, pura), `iam2a_combat_test` (107, IA real), `iam2a_arena_test` (33, con vista), `iam2b_test` (43, simulador), `iam2b_combat_test` (55), `iam2b_arena_test` (63, interfaz) y `test_movement_rules` (5, datos).
-- **Fuera:** equilibrio y alcance exigido (M-2C A2 y A3). El bloqueo por caídos quedó resuelto en M-2R: el caído libera su casilla (sección siguiente).
+- **Fuera:** equilibrio y alcance exigido a compañeros y enemigos (M-2C A3, pospuesto). El bloqueo por caídos quedó resuelto en M-2R: el caído libera su casilla (sección siguiente).
 
 
 ## Caídos y aturdimiento (M-2R)

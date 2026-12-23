@@ -274,6 +274,10 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 2026-12-22 y 23. Con las series de M-2C.1b, A1a, A1b y A2 no cambian el equilibrio de quien se mueve y A3 sí; la extracción M-2C.2a (`e6b6641`) no separó la geometría de una limitación del planificador y A3 se pospuso. Se encendió el movimiento de enemigos (`f59a123`) y de compañeros (`2f23415`), cada paso validado en partida; las pruebas que daban el interruptor por apagado se adaptaron con la aprobación de Fernando. Informe: `docs/movimiento_m2c_a1_informe.md`.
 
+## M-2C A2 — Alcance exigido al protagonista (cerrado)
+
+2026-12-23. Una sola línea de datos (`enforced_for: ["player"]`, commit `90e9831`), sin tocar `core/`, `ui/` ni la IA: la interfaz de M-2B ya cubría el caso. Seis pruebas que daban el alcance por apagado se adaptaron con la aprobación de Fernando y se añadió `iam2c_a2_test` (`ca16561`). Windows: 39 escenas de IA y 3 de integridad en verde, y validación en partida. Enemigos y compañeros siguen sin necesitar alcance (A3, pospuesto); la asimetría no le molesta a Fernando. Informe: `docs/movimiento_m2c_a2_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

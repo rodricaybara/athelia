@@ -402,6 +402,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una cifra de «victorias» se divide por el total real de lo contado:** `1437/300` dividía por N por escenario en vez de por 1500 combates; los conteos dicen siempre si son cadenas, combates o eventos (M-2C.1b).
 - **Las pruebas fijan su propio estado de los interruptores:** tres daban por hecho que el movimiento de IA estaba apagado y fallaron al encenderlo en datos. Solo una comprobación de «producción» debe mirar el fichero (M-2C A1).
 - **Antes de citar una cifra de un muestreo, comprobar en qué momento se lee:** las filas de la IA se tomaban con el turno ya cerrado y sus motivos agregados no valían (M-2C.2a).
+- **Una prueba headless con el panel de la arena instanciado retiene la presentación y retrasa los turnos de la IA:** si la prueba juega turnos de enemigos o compañeros, hay que contar con esa retención además de crear sus nodos de IA (M-2C A2).
 
 ---
 
