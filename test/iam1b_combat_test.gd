@@ -46,6 +46,10 @@ func _ready() -> void:
 	EventBus.turn_phase_changed.connect(_on_phase)
 
 	print("=== IA-M1B (combate) TEST ===")
+	# M-2C A2 — esta escena prueba el movimiento, no el alcance: el alcance exigido se apaga solo aquí.
+	var saved_roles: Array[String] = Combat.range_enforced_roles.duplicate()
+	var no_roles: Array[String] = []
+	Combat.range_enforced_roles = no_roles
 	_register(PLAYER, PLAYER_DEFINITION)
 	Characters.set_base_attribute(PLAYER, "dexterity", 12.0)   # 1 + 12/6 = 3 puntos
 	Inventory.unregister_entity(PLAYER)
@@ -81,6 +85,7 @@ func _ready() -> void:
 		EventBus.combat_ended.connect(on_ended)
 	GameLoop.presentation_time_scale = saved_scale
 	CombatTelemetry.enabled = saved_enabled
+	Combat.range_enforced_roles = saved_roles
 	print("=== IA-M1B (combate): %d OK, %d fallos ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -236,10 +241,16 @@ func _test_f_failed_action() -> void:
 	_check(Combat.request_move(PLAYER, Vector2i(5, 3))["ok"], "se mueve 1 casilla (quedan 2)")
 	var cell: Vector2i = Combat.get_cell(PLAYER)
 	var resolves_before: int = _resolve_seen
+	var reasons: Array[String] = []
+	var on_fail := func(_actor: String, reason: String, _request_id: int) -> void:
+		reasons.append(reason)
+	EventBus.combat_action_failed.connect(on_fail)
 	EventBus.combat_action_requested.emit({"actor": PLAYER, "skill_id": ATTACK, "target": E1, "request_id": Combat.next_request_id()})
 	var went_out: bool = _resolve_seen == resolves_before + 1
 	var back: bool = await _wait_phase(SELECT)
 	_check(went_out and back, "la acción pasó a RESOLVE y, al fallar, volvió a PLAYER_ACTION_SELECT")
+	EventBus.combat_action_failed.disconnect(on_fail)
+	_check(reasons == ["INSUFFICIENT_RESOURCES"], "y falló por falta de stamina (INSUFFICIENT_RESOURCES) %s" % str(reasons))
 	_check(Combat.get_movement_left(PLAYER) == 2 and Combat.get_cell(PLAYER) == cell, "conserva presupuesto (2) y posición")
 	_check(Combat.request_move(PLAYER, Vector2i(7, 3))["ok"] and Combat.get_movement_left(PLAYER) == 0, "y puede seguir moviendo con lo que le quedaba")
 

@@ -37,6 +37,10 @@ var _rolled: Array = []        # valor contra el que tiró el jugador (uno por a
 
 func _ready() -> void:
 	print("\n=== Spike 29: técnicas nuevas ===")
+	# M-2C A2 — esta escena prueba el daño de las técnicas, no el alcance: el alcance exigido se apaga solo aquí.
+	var saved_roles: Array[String] = Combat.range_enforced_roles.duplicate()
+	var no_roles: Array[String] = []
+	Combat.range_enforced_roles = no_roles
 	await get_tree().process_frame
 	Characters.register_entity(PLAYER, "player_new")
 	Resources.register_entity(PLAYER)
@@ -67,6 +71,7 @@ func _ready() -> void:
 	_test_29a_test_hero_gets_bow()
 
 	await get_tree().create_timer(1.5).timeout
+	Combat.range_enforced_roles = saved_roles
 	print("\n=== Spike 29: %d OK, %d fallos ===" % [_passed, _failed])
 	for description: String in _failures:
 		print("  FAIL  %s" % description)

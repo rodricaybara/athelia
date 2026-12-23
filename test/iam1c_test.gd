@@ -114,6 +114,6 @@ func _test_e_production() -> void:
 	print("-- E: datos de producción (M-1C)")
 	var rules: Dictionary = RangeRulesScript.load_file()
 	_check(rules.ok, "range_rules.json es válido")
-	_check(rules.enforced_for.is_empty(), "enforced_for está vacío: el alcance no se exige (cambia en M-2)")
+	_check(rules.enforced_for == ["player"], "enforced_for es [player]: el alcance se exige al protagonista (M-2C A2)")
 	_check(rules.unarmed_range == 1, "unarmed_range = 1")
-	_check(Combat.range_enforced_roles.is_empty(), "Combat arranca sin exigir el alcance a ningún rol")
+	_check(Combat.range_enforced_roles == ["player"], "Combat arranca exigiendo el alcance solo al protagonista")

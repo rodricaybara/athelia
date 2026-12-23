@@ -43,6 +43,10 @@ func _ready() -> void:
 	CombatTelemetry.enabled = false
 
 	print("=== IA-M1C (arena) TEST ===")
+	# M-2C A2 — esta escena prueba la conducta sin exigencia: el alcance exigido se apaga solo aquí.
+	var saved_roles: Array[String] = Combat.range_enforced_roles.duplicate()
+	var no_roles: Array[String] = []
+	Combat.range_enforced_roles = no_roles
 	_register(PLAYER, PLAYER_DEFINITION)
 	Characters.set_base_attribute(PLAYER, "dexterity", 12.0)   # 3 puntos
 	Inventory.unregister_entity(PLAYER)
@@ -77,6 +81,7 @@ func _ready() -> void:
 		EventBus.combat_ended.connect(on_ended)
 	GameLoop.presentation_time_scale = saved_scale
 	CombatTelemetry.enabled = saved_enabled
+	Combat.range_enforced_roles = saved_roles
 	print("=== IA-M1C (arena): %d OK, %d fallos ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -199,9 +204,34 @@ func _test_f_closing() -> void:
 	await _frames(2)
 	_check(_vm.range_skill_id.is_empty() and _cells().is_empty(), "moverse lo quita")
 	_press(ACTION)
+	# M-2C A2 — se comprueba además que el ataque se acepta y gasta el turno: un rechazo no vale.
+	var executed: Array[String] = []
+	var failed: Array[String] = []
+	var phases: Array[int] = []
+	var on_exec := func(entity_id: String, skill_id: String, _target: String, _result: Dictionary) -> void:
+		if entity_id == PLAYER:
+			executed.append(skill_id)
+	var on_fail := func(_actor: String, reason: String, _request_id: int) -> void:
+		failed.append(reason)
+	var on_phase := func(phase: int) -> void:
+		phases.append(phase)
+	EventBus.combat_action_executed.connect(on_exec)
+	EventBus.combat_action_failed.connect(on_fail)
+	EventBus.turn_phase_changed.connect(on_phase)
 	_controller.request_skill(LIGHT)
 	await _frames(2)
 	_check(_vm.range_skill_id.is_empty() and _cells().is_empty() and not _label().visible, "atacar lo quita")
+	var resolve: int = GameLoopSystem.TurnPhase.PLAYER_ACTION_RESOLVE
+	for i in FRAME_LIMIT:
+		if phases.find(resolve) >= 0 and phases.size() > phases.find(resolve) + 1:
+			break
+		await get_tree().process_frame
+	EventBus.combat_action_executed.disconnect(on_exec)
+	EventBus.combat_action_failed.disconnect(on_fail)
+	EventBus.turn_phase_changed.disconnect(on_phase)
+	_check(executed == [LIGHT] and failed.is_empty(), "(el ataque se aceptó) %s %s" % [str(executed), str(failed)])
+	var at: int = phases.find(resolve)
+	_check(at >= 0 and phases.size() > at + 1 and phases[at + 1] != SELECT, "y consume el turno: tras resolverse no vuelve a la selección")
 
 
 func _test_g_not_enforced() -> void:

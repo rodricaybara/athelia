@@ -46,6 +46,10 @@ func _ready() -> void:
 	CombatTelemetry.enabled = false
 
 	print("=== IA-M1B (arena) TEST ===")
+	# M-2C A2 — esta escena prueba el movimiento, no el alcance: el alcance exigido se apaga solo aquí.
+	var saved_roles: Array[String] = Combat.range_enforced_roles.duplicate()
+	var no_roles: Array[String] = []
+	Combat.range_enforced_roles = no_roles
 	_register(PLAYER, PLAYER_DEFINITION)
 	Characters.set_base_attribute(PLAYER, "dexterity", 12.0)   # 3 puntos
 	Inventory.unregister_entity(PLAYER)
@@ -81,6 +85,7 @@ func _ready() -> void:
 		EventBus.combat_ended.connect(on_ended)
 	GameLoop.presentation_time_scale = saved_scale
 	CombatTelemetry.enabled = saved_enabled
+	Combat.range_enforced_roles = saved_roles
 	print("=== IA-M1B (arena): %d OK, %d fallos ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
