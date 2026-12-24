@@ -98,3 +98,4 @@ Los rechazos de `none` son los esperados (Q9). La inactividad de `hold` es coste
 - Ver en partida: un compañero con arma a distancia, Lanzar piedra y la ausencia del aviso «todavía no limita».
 - A3 (`enforced_for` para todos): pospuesto desde M-2C.2a; requiere aprobación expresa.
 - M-2C.4 (cierre, líneas base nuevas y documentación general): cuando Fernando lo pida.
+- **Observación pendiente para M-2C.4 (sin corregir): `no_targets` sin recursos.** Aparece como motivo cuando un compañero (Piku) no tiene stamina para atacar. Falta saber si `no_targets` significa solo «no hay objetivos válidos» o también «hay objetivos pero no recursos»; la lectura del §8 no está verificada. No es causa de A2: a los compañeros no se les exige alcance.
