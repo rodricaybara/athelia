@@ -99,3 +99,21 @@ Los rechazos de `none` son los esperados (Q9). La inactividad de `hold` es coste
 - A3 (`enforced_for` para todos): pospuesto desde M-2C.2a; requiere aprobación expresa.
 - M-2C.4 (cierre, líneas base nuevas y documentación general): cuando Fernando lo pida.
 - **Observación pendiente para M-2C.4 (sin corregir): `no_targets` sin recursos.** Aparece como motivo cuando un compañero (Piku) no tiene stamina para atacar. Falta saber si `no_targets` significa solo «no hay objetivos válidos» o también «hay objetivos pero no recursos»; la lectura del §8 no está verificada. No es causa de A2: a los compañeros no se les exige alcance.
+
+## 10. Comprobaciones de consolidación (2026-12-24)
+
+Hechas tras el cierre, en Linux con Godot 4.8 headless (no en Windows). No se ha modificado código ni datos.
+
+**Cadena `advance`, A2 activada frente a desactivada.** `chain_forest_lair`, 10 cadenas, semilla 1000, muestreo activado, árbol limpio en las dos copias: `e06409b` con `enforced_for: ["player"]` y `bd08dd1` (commit solo de la copia) con `[]`.
+- Las 10 claves `escenario#índice` emparejan. Coinciden el resultado (1 victoria y 9 derrotas en ambas), las rondas y el desenlace de cada paso.
+- En los 16 combates coinciden el número de eventos y de movimientos, y el contenido evento a evento.
+- Solo difieren campos de identificación y tiempo (`combat_id`, `elapsed_ms`, `git_commit`, `config_hash`, `enforced_for`, nombres de log).
+- **Conclusión:** el 1 de 10 de las series de humo no lo causa A2. Se reproduce sin A2, evento a evento. Con 10 cadenas no es una medida de equilibrio.
+
+**Barrido: 2 de 4 enemigos a alcance.** Es un límite de objetivos de la habilidad, no las tiradas.
+- `data/skills/combat/melee/attack_sweep.tres` tiene `"max_targets": 2` y `_get_hit_targets()` (`core/combat/combat_system.gd`, desde la línea 1142) recorta la lista a ese número.
+- La selección decide cuáles son esos dos, no cuántos: `_get_hit_pool()` toma los enemigos activos a alcance; va primero el seleccionado y luego el resto en el orden de turnos (`GameLoop.get_active_enemies()`).
+- El Barrido hace una sola tirada por acción: si acierta, el daño va a los dos; si falla, a ninguno.
+- **Observación sin corregir:** la descripción de `localization/skills.csv` dice «hasta 2 enemigos adyacentes», pero el código no comprueba adyacencia entre ellos, solo que estén al alcance del atacante. Para M-2C.4 o para una revisión de habilidades.
+
+**Documentación.** La sección «A2» de `docs/movimiento_m2c_medidas.md` ya existía; no se ha tocado. La observación de `no_targets` sin recursos ya consta en §9.
