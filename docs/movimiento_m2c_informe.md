@@ -1,6 +1,6 @@
 # Athelia — M-2C: informe de cierre
 
-Fecha: 2026-12-25. **Estado: aprobado por Fernando el 2026-12-25; documentación general aplicada y batería en verde en Linux y Windows. Pendiente: commit y `push`.** Spec: `docs/movimiento_m2c_spec.md` (compuerta, §9) y `docs/movimiento_m2c4_spec.md`.
+Fecha: 2026-12-25. **Estado: aprobado por Fernando el 2026-12-25; documentación general aplicada y batería en verde en Linux y Windows. Cerrado en `9e3b2e1`, con `push` hecho.** Spec: `docs/movimiento_m2c_spec.md` (compuerta, §9) y `docs/movimiento_m2c4_spec.md`.
 
 ## 1. Qué se hizo
 

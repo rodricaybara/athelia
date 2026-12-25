@@ -1,6 +1,6 @@
 # Athelia — Rediseño de Character Creation: especificación vigente
 
-*2026-12-09 (nota del 2026-12-15: desde el Spike 30 el flujo es Atributos → Nombre → Historia (origen, niñez, aprendizaje, iniciación, profesión y armas, técnicas) → Resumen, con cuatro etapas en la cabecera; ver `docs/spike_30.md`). Estado: **implementada** (26a-d cerradas; validada en partida el 2026-12-09). Puesta al día en la 26d con el código real: donde esta versión difiere de la spec cerrada con Fernando por la mañana, **manda esta versión** (resumen de lo que cambió en §15). Sustituye a la propuesta inicial (ChatGPT). Numeración «Spike 26 / 26a-d».*
+*Actualizada el 2026-12-15: el Spike 30 añadió elecciones de cultura, profesión, armas y técnicas entre el nombre y el resumen; ver §16, que **manda** donde difiera de lo que sigue (§3, §5, §7, §8 y §15 describen el Spike 26). 2026-12-09. Estado: **implementada** (26a-d cerradas; validada en partida el 2026-12-09). Puesta al día en la 26d con el código real: donde esta versión difiere de la spec cerrada con Fernando por la mañana, **manda esta versión** (resumen de lo que cambió en §15). Sustituye a la propuesta inicial (ChatGPT). Numeración «Spike 26 / 26a-d».*
 Referencias: hallazgos de la Fase 0 en `docs/creacion_personaje_fase0.md` (histórico; si discrepa, **manda esta spec**) · informes `docs/creacion_personaje_26a_informe.md`, `26b`, `26c` y de cierre `docs/creacion_personaje_informe.md` · maqueta elegida **L1** en https://claude.ai/artifact/6x9KHSwEJYJVBfhR12xcVV (lienzo «Athelia — Creación de personaje: maquetas L1-L3»; la elegida es la artboard «L1 · Tres columnas», con «L1 a 1152×648» como prueba de estrés).
 
 ## 1. Objetivo y alcance
@@ -139,6 +139,18 @@ Unificar «Stamina/Estamina» y «Vida/Salud» en el resto de pantallas (la crea
 ## 14. Coordinación
 
 Tras cada fase, el chat de fase entrega un **informe corto** (qué cambió, ficheros, pruebas, validación hecha y pendiente, desviaciones de esta spec) y guarda `docs/creacion_personaje_26<x>_informe.md`. En este chat se revisa y se decide el siguiente paso. Si una fase obliga a cambiar el contrato de §4 o §5, se avisa aquí **antes** de implementar.
+
+## 16. Cambios del Spike 30 (creación por profesiones)
+
+Informe: `docs/spike_30.md`; diseño: `docs/creacion_personaje_diseno_barbaro.md`.
+
+- **Flujo:** `ROLLING → ASSIGNING → NAMING → CHOOSING → SUMMARY → TRANSITIONING`. En `CHOOSING` el jugador recorre origen, tres etapas de infancia, profesión y armas, y técnicas. Cabecera de cuatro etapas: 1 Atributos · 2 Nombre · 3 Historia · 4 Resumen. La etapa de elecciones es `CCChoiceStage` (maqueta A de tres columnas) con `CCOptionCard`.
+- **ViewModel (nuevo):** intenciones `request_continue_to_choices`, `request_back_to_choosing`, `request_select_origin/experience/profession/weapon_choice`, `request_toggle_technique`, `request_preview_option`, `request_select_step`, `request_next_step/previous_step`; consultas `get_choice_view()` (con `revisiting`), `get_skill_sheet()`, `get_step_ids()` y `get_selection_errors()`. Volver atrás conserva lo válido e invalida solo lo dependiente.
+- **`get_attribute_info()`:** devuelve `initial_ids` e `initial_name_keys` (Spike 28) en lugar de `skill_ids`; el texto es «Mejora el valor inicial de».
+- **`get_summary_data()`:** la selección se valida y se construye con `CharacterBuilder`; el equipo y el oro salen de la profesión (`CreationOutfitter`), no de `telmori.json`; `STARTING_GOLD` ya no se usa. Habilidades y técnicas son las que calcula `CreationCalculator`.
+- **Confirmar:** `request_confirm_character()` llama a `CharacterBuilder` (valida antes de crear), que registra la entidad con valores, técnicas y equipo, y guarda `culture_id`, `origin_id` y `profession_id`; después `AdventureStarter.apply()` solo une a Mira. `player_new.tres` ya no trae valores ni técnicas.
+- **Datos:** `data/cultures/barbarian.json`; textos `CC_*` ampliados en `character_creation.csv`.
+- **Pendiente:** equilibrio de la aventura por profesiones; las pantallas de elecciones son una primera versión y se integrarán con ventanas narrativas.
 
 ## 15. Cambios respecto a la spec cerrada (resumen, 26d)
 

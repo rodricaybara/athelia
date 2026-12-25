@@ -16,6 +16,7 @@ narrativas/interactivas y reglas inspiradas en RuneQuest. Aventura piloto:
 | Un bug raro de GDScript/Godot/datos | `athelia_lecciones_tecnicas.md` |
 | Por qué se decidió algo / qué pasó en un spike | `athelia_historial_spikes.md` e informes `docs/spike_N.md` (bajo demanda) |
 | Pantalla de creación de personaje (Spike 26, cerrado) | `docs/creacion_personaje_spec.md` (spec vigente, puesta al día con el código; §15 resume los cambios) e informes `docs/creacion_personaje_26a/26b/26c_informe.md` y `docs/creacion_personaje_informe.md` (cierre) |
+| Creación por profesiones, armas y técnicas (Spikes 28-30, cerrados) | `docs/creacion_personaje_diseno_barbaro.md` (diseño vigente), `docs/profesiones_multiplicadores.md`, `docs/profesiones_tablas_armas.md` e informes `docs/spike_28.md`, `spike_29.md` y `spike_30.md` (este último con el banco por profesión y las propuestas de equilibrio) |
 | Rediseño de la ventana de combate (Spike 25) | `docs/spike_25_fase0.md` (hallazgos) y `docs/ia_combate_legado_para_rediseno.md` (qué ofrece la IA a la interfaz y qué no se debe romper) |
 | IA de combate: contrato y diseño | `ia_combate_spec_v1_7_1.md` (spec vigente) y `ai_changelog.md` (versiones de `AI_VERSION`) |
 | IA de combate: banco de pruebas y ajustes de IA-5 | `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 solo están en el repo (resumen en el historial) |
