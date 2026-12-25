@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1, M-2 y M-2C A1 y A2, cerrados; M-2C A3, pospuesto)
+# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1, M-2 y M-2C, cerrados; M-2C A3, pospuesto)
 
-*Actualizado: 2026-12-23, tras cerrar M-2C A2 (informe `docs/movimiento_m2c_a2_informe.md`): enemigos y compañeros se mueven y el alcance se exige solo al protagonista. A3 sigue pospuesto y M-2C.4 sin abrir. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-25, tras cerrar M-2C (informe `docs/movimiento_m2c_informe.md`): enemigos y compañeros se mueven y el alcance se exige solo al protagonista. A3 sigue pospuesto y A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -212,6 +212,9 @@ Spec: `docs/movimiento_m2c_spec.md`; medidas y decisiones: `docs/movimiento_m2c_
 | A2 `enforced_for: [player]` | **cerrada y validada en partida** (2026-12-23); 39 escenas en verde en Windows |
 | A3 alcance para todos | pospuesto |
 | A4 alcance de armas | no previsto |
+| M-2C.4 cierre | **cerrada** (2026-12-25): líneas base de producción (`docs/movimiento_m2c_lineas_base.md`), informe `docs/movimiento_m2c_informe.md` |
+
+Líneas base de producción (`advance`, semilla 1000, N = 300, commit `91fa30c`): 1429/1500 combates en los cinco escenarios, 141/300 cadenas en `chain_forest_lair` y 12/300 en `_nopot`. Son la referencia para cualquier cambio futuro del combate, no un objetivo de equilibrio.
 
 ## IA de combate
 
@@ -247,10 +250,14 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 
 **Movimiento táctico (tras M-1C)**
 - Todos se mueven (M-2C A1) y el alcance se exige solo al protagonista (M-2C A2); A3 pospuesto. Sin línea de visión.
-- `iam2r_continuations` («wait_presentation vuelve al soltar la retención») falló una vez en Windows por tiempo (70 ms frente a 80) y pasó al repetir.
+- `iam2r_continuations` («wait_presentation vuelve al soltar la retención»), intermitencia conocida sin corregir: libera una retención con un temporizador de 0,1 s y exige al menos 80 ms de reloj real. Un fallo registrado (70 ms), en la batería completa de Windows de M-2C.2a; repetida sola, pasó. Causa probable sin verificar: el temporizador avanza por fotogramas y la medida usa el reloj real. Si aparece, se repite sola y se anota; otro fallo o un patrón distinto se investiga.
 - Protagonista aturdido que usa Defender o Huir: resuelto en M-2R (gastan el aturdimiento; validado en partida con Defender).
 - `skill.attack.throw_rock` tiene `target_type` `AREA` y alcance 3: con el alcance exigido, el objetivo seleccionado debe estar a alcance y los impactos se limitan al alcance del atacante (cubierto por `iam2c_a2_test`); falta verlo en partida.
-- `no_targets` sin estamina (observado en una partida de A2, sin verificar en una prueba): Piku solo pudo usar Recuperar con enemigos en pie; lo más probable es que no le alcanzara la estamina.
+- Motivo `no_targets` ambiguo: falta saber si significa solo «no hay objetivos válidos» o también «hay objetivos pero no recursos». Observado en una partida de A2 (Piku solo pudo usar Recuperar con enemigos en pie); la causa no está verificada.
+- Barrido: la descripción dice «hasta 2 enemigos adyacentes», pero el código no comprueba adyacencia, solo el alcance del atacante; `max_targets: 2` explica que no alcance a cuatro. Sin cambios.
+- Emboscada: el protagonista pierde el Defender de la primera ronda por estar aturdido. Coherente con las reglas; es una cuestión de experiencia de juego, no un fallo.
+- Aceptado y a revisar solo si se abre A3: pasividad de `hold` y `none` con el alcance exigido, selección automática de un objetivo lejano y que solo el protagonista necesite alcance.
+- Sin datos sobre la orden `protect` de Mira con movimiento.
 - En 1152×648 la barra de acciones solapa un poco la ficha del personaje (aceptado por Fernando). No hay botón «Mover»: con ratón se abre el modo desde la línea «Movimiento» de la ficha (M-2B).
 - Cadena del banco a N = 300 sin ejecutar tras M-1B (N = 60 y los cinco escenarios idénticos).
 - Un companion que se une a mitad de combate (atajo F3 con `companion_piku`) se colgaba en su turno: corregido el 2026-12-15 (`CombatProductionScene` escucha `companion_joined` y crea su `CompanionAI`); validado en partida hasta el fin del combate. Sin prueba automática del caso.

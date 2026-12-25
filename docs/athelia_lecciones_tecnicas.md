@@ -403,6 +403,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Las pruebas fijan su propio estado de los interruptores:** tres daban por hecho que el movimiento de IA estaba apagado y fallaron al encenderlo en datos. Solo una comprobación de «producción» debe mirar el fichero (M-2C A1).
 - **Antes de citar una cifra de un muestreo, comprobar en qué momento se lee:** las filas de la IA se tomaban con el turno ya cerrado y sus motivos agregados no valían (M-2C.2a).
 - **Una prueba headless con el panel de la arena instanciado retiene la presentación y retrasa los turnos de la IA:** si la prueba juega turnos de enemigos o compañeros, hay que contar con esa retención además de crear sus nodos de IA (M-2C A2).
+- **Una caché `.godot` obsoleta es un problema del entorno de importación, no del juego:** una carpeta con copias del código dentro del proyecto (`Claude outputs/`) duplicó UID y la clase global `CombatReport`; se resolvió con `.gdignore` y excluyéndola de git. Quedó un aviso de UID desde `.godot/uid_cache.bin`, que se elimina borrando la caché (M-2C.1a).
+- **Saber qué no permiten inferir los datos antes de citarlos:** el `defend` del jugador no genera `action_result` (solo el cancelado por aturdimiento), así que contar turnos por eventos deja fuera sus defensas; los turnos de IA `SKIPPED no_candidates` no tienen fila de muestreo y su «reserva por distancia» es una deducción, no una observación; y E0 se ejecuta sin muestreo (M-2C.2a §2.3).
+- **Victorias iguales no demuestran identidad:** `combat_compare` empareja desenlaces y no compara daño ni eventos; para detectar una regresión mecánica se comparan los `.jsonl` evento a evento, excluyendo identificadores, tiempos y versión, y se comprueba que la comparación detecta una alteración deliberada. `config_hash` depende de los valores efectivos, no de si vienen de `data/` o de argumentos (M-2C.4).
 
 ---
 

@@ -79,7 +79,7 @@ Mismos argumentos y semilla (1000), comparando todos los `.jsonl` de la base `9c
 | Serie | Combates | Eventos comparados | Resultados distintos | Combates con algún evento distinto |
 |---|---|---|---|---|
 | `--scenario=all --n=50` | 250 | 28.397 | **0** | **0** |
-| `--scenario=chain_forest_lair --n=60` | 60 | 17.374 | **0** | **0** |
+| `--scenario=chain_forest_lair --n=60` | 60 cadenas (117 combates) | 17.374 | **0** | **0** |
 
 Cadena: 25 victorias y 35 derrotas, sin cortados, igual que antes.
 
@@ -106,4 +106,4 @@ Victorias con M-2R (de 12): `advance` 12 / 10 / 11 / 12 / 12; `hold` 2 / 4 / 1 /
 
 - El bloqueo por caídos está resuelto; el planificador no ha cambiado.
 - Falta encender de verdad movimiento y alcance. La regla «enemigo sobre un cadáver» pasa a ser posible entonces, y su comprobación manual con ella.
-- Queda por decidir si un enemigo con la moral rota debe acercarse antes de huir (informe M-2B §5).
+- Un enemigo con la moral rota no se mueve (decidido en M-2B §4).

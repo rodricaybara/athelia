@@ -496,6 +496,7 @@ Informes: `docs/movimiento_m2a_informe.md` y `docs/movimiento_m2b_informe.md`; s
 - **Telemetría:** `SCHEMA_VERSION` 3. `config.rules` lleva alcance, movimiento (interruptor y fórmula del presupuesto) y `weapon_ranges`, sin valores de presentación. Cada movimiento (IA y protagonista) es un evento `move`. `version.movement_policy` va fuera de `config_hash`.
 - **Simulador:** `movement_policy` en `sim_player_policy.json` (`none` por defecto, `advance`, `hold`, y `kite` desde M-2C.1a); `combat_sim_runner` admite `--movement-policy=`, `--enforce-range=player,enemy,companion` y `--ai-movement=enemy,companion`, que valen solo para esa ejecución.
 - **Pruebas:** `iam2a_test` (60, pura), `iam2a_combat_test` (107, IA real), `iam2a_arena_test` (33, con vista), `iam2b_test` (43, simulador), `iam2b_combat_test` (55), `iam2b_arena_test` (63, interfaz) y `test_movement_rules` (5, datos).
+- **Líneas base de producción (M-2C.4):** `docs/movimiento_m2c_lineas_base.md` (commit `91fa30c`, `advance`, semilla 1000, N = 300): referencia para detectar regresiones del combate. Informe de cierre: `docs/movimiento_m2c_informe.md`.
 - **Fuera:** equilibrio y alcance exigido a compañeros y enemigos (M-2C A3, pospuesto). El bloqueo por caídos quedó resuelto en M-2R: el caído libera su casilla (sección siguiente).
 
 
