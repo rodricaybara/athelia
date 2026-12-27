@@ -33,6 +33,9 @@ extends Node
 ##                         banco puede traer su `weapon` en creation_bank.json
 ##   --sampling=on|off     (M-2C.1a) muestreo observacional del tablero (BoardSampler). Por defecto off.
 ##                         No altera los eventos. Escribe sampling.jsonl junto a los logs
+##   --turn-trace=on|off   (M-2D.1) medición pasiva de los turnos enemigos (CombatTurnTrace). Por defecto
+##                         off. Exige --enforce-range con enemy y el movimiento enemigo encendido. No altera
+##                         eventos, runs.jsonl ni summary.json: escribe turns.jsonl junto a los logs
 ##   --allow-dirty         (M-2C.1a) permite empezar con cambios sin comprometer (la serie queda marcada).
 ##                         Por defecto el ejecutor se NIEGA a empezar si `git status --porcelain` no está vacío
 ##   --no-report           no generar report.md / report.json al terminar (por defecto sí)
@@ -51,6 +54,7 @@ const ReportScript = preload("res://test/tools/combat_report.gd")
 const ReferenceHeroScript = preload("res://test/tools/reference_hero.gd")
 const BankHeroScript = preload("res://test/tools/bank_hero.gd")
 const SamplerScript = preload("res://test/tools/board_sampler.gd")
+const TurnTraceScript = preload("res://test/tools/combat_turn_trace.gd")
 ## git status ignora estas rutas (no son del repositorio: salidas de trabajo de Claude)
 const STATUS_IGNORED_PREFIXES: Array[String] = ["Claude outputs/"]
 const WEAPON_SLOT: String = "weapon"
@@ -80,6 +84,9 @@ var _fatal: String = ""             # error que impide seguir (arma incompatible
 var _sampling_on: bool = false
 var _sampler: RefCounted = null
 var _sampling_file: FileAccess = null
+var _turn_trace_on: bool = false
+var _turn_trace: RefCounted = null
+var _turn_trace_file: FileAccess = null
 var _allow_dirty: bool = false
 var _git_report: Dictionary = {}
 var _hero_id: String = ""
@@ -114,6 +121,19 @@ func _ready() -> void:
 	if not _parse_movement_args(args):
 		get_tree().quit(2)
 		return
+	var trace_arg: String = String(args.get("turn-trace", "off"))
+	if not ["on", "off"].has(trace_arg):
+		push_error("[CombatSimRunner] --turn-trace debe ser on u off")
+		get_tree().quit(2)
+		return
+	_turn_trace_on = trace_arg == "on"
+	if _turn_trace_on:
+		var enforced: Array = _range_roles if _range_roles != null else Combat.range_enforced_roles
+		var moving: Array = _ai_movement_roles if _ai_movement_roles != null else Combat.ai_movement_roles
+		if not enforced.has("enemy") or not moving.has("enemy"):
+			push_error("[CombatSimRunner] --turn-trace=on exige el alcance y el movimiento de enemy")
+			get_tree().quit(2)
+			return
 	if not _check_tree():
 		get_tree().quit(4)
 		return
@@ -239,6 +259,8 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 		"config": _series_config()}
 	if _sampling_on:
 		_sampling_file = FileAccess.open("%s/sampling.jsonl" % _out_dir, FileAccess.WRITE)
+	if _turn_trace_on:
+		_turn_trace_file = FileAccess.open("%s/turns.jsonl" % _out_dir, FileAccess.WRITE)
 	Engine.print_to_stdout = false
 
 	for scenario_id in scenario_ids:
@@ -283,6 +305,9 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 	if _sampling_file != null:
 		_sampling_file.close()
 		_sampling_file = null
+	if _turn_trace_file != null:
+		_turn_trace_file.close()
+		_turn_trace_file = null
 	var summary_file: FileAccess = FileAccess.open("%s/summary.json" % _out_dir, FileAccess.WRITE)
 	summary_file.store_string(JSON.stringify(summary, "\t"))
 	summary_file.close()
@@ -339,6 +364,11 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 		_sampler = SamplerScript.new()
 		_sampler.attach()
 		_sampler.begin()
+	_turn_trace = null
+	if _turn_trace_on:
+		_turn_trace = TurnTraceScript.new()
+		_turn_trace.attach()   # antes de que exista la escena: se adelanta a los nodos de IA
+		_turn_trace.begin()
 	var before: Array[String] = _log_files()
 	_combat_done = false
 	_outcome = ""
@@ -423,6 +453,14 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 				"log_files": new_files, "sample": sample}))
 			_sampling_file.flush()
 		_sampler = null
+	if _turn_trace != null:
+		_turn_trace.detach()
+		var trace: Dictionary = _turn_trace.finish()
+		if _turn_trace_file != null:
+			trace.merge({"scenario": scenario_id, "index": index, "seed": run_seed, "log_files": new_files})
+			_turn_trace_file.store_line(JSON.stringify(trace))
+			_turn_trace_file.flush()
+		_turn_trace = null
 	return record
 
 
