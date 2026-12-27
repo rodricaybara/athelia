@@ -33,6 +33,10 @@ extends Node
 ##                         banco puede traer su `weapon` en creation_bank.json
 ##   --sampling=on|off     (M-2C.1a) muestreo observacional del tablero (BoardSampler). Por defecto off.
 ##                         No altera los eventos. Escribe sampling.jsonl junto a los logs
+##   --plan-tie-reachable=<r> (M-2D.2) roles de IA (enemy, companion) que, SOLO durante esta serie,
+##                         desempatan a favor de un oponente alcanzable. Sin él, lo que diga data/
+##   --turn-trace=tie      (M-2D.2) guarda solo las intervenciones del desempate, sin categorías; exige el
+##                         movimiento de enemy y --plan-tie-reachable con enemy
 ##   --turn-trace=on|off   (M-2D.1) medición pasiva de los turnos enemigos (CombatTurnTrace). Por defecto
 ##                         off. Exige --enforce-range con enemy y el movimiento enemigo encendido. No altera
 ##                         eventos, runs.jsonl ni summary.json: escribe turns.jsonl junto a los logs
@@ -85,6 +89,8 @@ var _sampling_on: bool = false
 var _sampler: RefCounted = null
 var _sampling_file: FileAccess = null
 var _turn_trace_on: bool = false
+var _turn_trace_tie: bool = false
+var _tie_roles: Variant = null
 var _turn_trace: RefCounted = null
 var _turn_trace_file: FileAccess = null
 var _allow_dirty: bool = false
@@ -122,12 +128,20 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	var trace_arg: String = String(args.get("turn-trace", "off"))
-	if not ["on", "off"].has(trace_arg):
-		push_error("[CombatSimRunner] --turn-trace debe ser on u off")
+	if not ["on", "off", "tie"].has(trace_arg):
+		push_error("[CombatSimRunner] --turn-trace debe ser on, off o tie")
 		get_tree().quit(2)
 		return
-	_turn_trace_on = trace_arg == "on"
-	if _turn_trace_on:
+	_turn_trace_tie = trace_arg == "tie"
+	_turn_trace_on = trace_arg == "on" or _turn_trace_tie
+	if _turn_trace_tie:
+		var tied: Array = _tie_roles if _tie_roles != null else Combat.tie_reachable_roles
+		var mobile: Array = _ai_movement_roles if _ai_movement_roles != null else Combat.ai_movement_roles
+		if not tied.has("enemy") or not mobile.has("enemy"):
+			push_error("[CombatSimRunner] --turn-trace=tie exige el movimiento y el desempate de enemy")
+			get_tree().quit(2)
+			return
+	elif _turn_trace_on:
 		var enforced: Array = _range_roles if _range_roles != null else Combat.range_enforced_roles
 		var moving: Array = _ai_movement_roles if _ai_movement_roles != null else Combat.ai_movement_roles
 		if not enforced.has("enemy") or not moving.has("enemy"):
@@ -195,6 +209,7 @@ func _parse_movement_args(args: Dictionary) -> bool:
 	var allowed: Dictionary = {
 		"enforce-range": ["player", "enemy", "companion"],
 		"ai-movement": ["enemy", "companion"],
+		"plan-tie-reachable": ["enemy", "companion"],
 	}
 	for key: String in allowed:
 		if not args.has(key):
@@ -207,8 +222,10 @@ func _parse_movement_args(args: Dictionary) -> bool:
 				return false
 		if key == "enforce-range":
 			_range_roles = roles
-		else:
+		elif key == "ai-movement":
 			_ai_movement_roles = roles
+		else:
+			_tie_roles = roles
 	return true
 
 
@@ -230,6 +247,9 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 		Combat.range_enforced_roles = (_range_roles as Array[String]).duplicate()
 	if _ai_movement_roles != null:
 		Combat.ai_movement_roles = (_ai_movement_roles as Array[String]).duplicate()
+	var saved_tie_roles: Array[String] = Combat.tie_reachable_roles.duplicate()
+	if _tie_roles != null:
+		Combat.tie_reachable_roles = (_tie_roles as Array[String]).duplicate()
 	var on_state := Callable(SceneOrchestrator, "_on_game_state_changed")
 	var on_ended := Callable(SceneOrchestrator, "_on_combat_ended")
 	var state_was_connected: bool = EventBus.game_state_changed.is_connected(on_state)
@@ -318,6 +338,7 @@ func _run_series(scenario_ids: Array[String], count: int, seed_base: int, order:
 	CombatRunOverrides.clear()
 	Combat.range_enforced_roles = saved_range_roles
 	Combat.ai_movement_roles = saved_ai_movement_roles
+	Combat.tie_reachable_roles = saved_tie_roles
 	CombatTelemetry.enabled = saved_enabled
 	CombatTelemetry.log_dir = saved_log_dir
 	CombatAI.verbose = saved_verbose
@@ -368,7 +389,7 @@ func _run_one(scenario_id: String, index: int, run_seed: int, order: String, fra
 	if _turn_trace_on:
 		_turn_trace = TurnTraceScript.new()
 		_turn_trace.attach()   # antes de que exista la escena: se adelanta a los nodos de IA
-		_turn_trace.begin()
+		_turn_trace.begin(_turn_trace_tie)
 	var before: Array[String] = _log_files()
 	_combat_done = false
 	_outcome = ""
@@ -781,13 +802,16 @@ func _equip_weapon() -> void:
 ## Lo que identifica a la serie, junto al arma (el header de los eventos no admite campos nuevos
 ## sin tocar core/): va en summary.json → config.
 func _series_config() -> Dictionary:
-	return {
+	var config: Dictionary = {
 		"hero": _hero_id, "hero_series": _hero_series, "weapon": _weapon_id,
 		"movement_policy": _movement_policy if not _movement_policy.is_empty() else String(SimPlayer.load_policy().get("movement_policy", "none")),
 		"enforce_range": _range_roles if _range_roles != null else [],
 		"ai_movement": _ai_movement_roles if _ai_movement_roles != null else [],
 		"sampling": _sampling_on, "allow_dirty": _allow_dirty, "git": _git_report,
 	}
+	if _tie_roles != null:
+		config["plan_tie_reachable"] = _tie_roles
+	return config
 
 
 ## `git status --porcelain` COMPLETO (no solo core/ai y data/…: eso es lo que mira `git_dirty`) y el

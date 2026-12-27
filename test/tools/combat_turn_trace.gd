@@ -10,6 +10,8 @@ extends RefCounted
 ## El análisis (analyze, classify) es estático y puro: trabaja sobre el registro del turno, que
 ## guarda todo lo necesario para recalcular G, F y la categoría sin volver a ejecutar.
 
+## Modo `tie` (M-2D.2): solo se guardan los turnos con intervención del desempate, sin categorías
+## (sin alcance exigido a los enemigos, A-P-D no significan lo mismo).
 const PLAYER_ID: String = "player"
 const STATE_BUFFS: Array[String] = ["staggered", "disarmed", "vulnerable"]
 ## Cambios entre el estado esperado y el posterior que invalidan el turno, en orden de motivo.
@@ -26,6 +28,9 @@ var _unassigned: Array = []
 var _open: Dictionary = {}
 var _next_id: int = 0
 var _last_seq: int = -1
+var _tie_only: bool = false
+var _interventions: Array = []
+var _tie_counts: Dictionary = {}
 
 
 func attach() -> void:
@@ -53,7 +58,10 @@ func detach() -> void:
 
 
 ## Prepara un combate nuevo.
-func begin() -> void:
+func begin(tie_only: bool = false) -> void:
+	_tie_only = tie_only
+	_interventions = []
+	_tie_counts = count([], [])
 	_turns = []
 	_unassigned = []
 	_open = {}
@@ -64,7 +72,14 @@ func begin() -> void:
 ## Cierra lo que quede abierto y devuelve los turnos, los eventos sin asociar y los recuentos.
 func finish() -> Dictionary:
 	_close_open()
-	return {"turns": _turns, "unassigned": _unassigned, "counts": count(_turns, _unassigned)}
+	if not _tie_only:
+		return {"turns": _turns, "unassigned": _unassigned, "counts": count(_turns, _unassigned)}
+	var counts: Dictionary = {"turns": _tie_counts["turns"], "tie": _tie_counts["tie"],
+		"tie_fallos": _tie_counts["tie_fallos"], "checks": {
+			"replica_distinta": _tie_counts["checks"]["replica_distinta"],
+			"desempate_sin_explicacion": _tie_counts["checks"]["desempate_sin_explicacion"]},
+		"unassigned": count([], _unassigned)["unassigned"]}
+	return {"interventions": _interventions, "unassigned": _unassigned, "counts": counts}
 
 
 # ================================================================ señales
@@ -172,7 +187,13 @@ func _close_open() -> void:
 	if _open.is_empty():
 		return
 	classify(_open)
-	_turns.append(_open)
+	if _tie_only:
+		_accumulate(_tie_counts, _open)
+		if _open.has("intervention"):
+			_interventions.append({"turn": _open["turn"], "actor": _open["actor"], "round": _open["round"],
+				"step_id": _open["step_id"], "intervention": _open["intervention"]})
+	else:
+		_turns.append(_open)
 	_open = {}
 
 
@@ -228,7 +249,7 @@ func _read_state(actor: String) -> Dictionary:
 		offensives.append({"skill_id": String(entry["skill_id"]), "range": int(entry["range"])})
 	var alive: bool = Resources.has_entity(actor) and not Combat.is_fled(actor) \
 			and Resources.get_resource_amount(actor, "health") > 0.0
-	return {
+	var state: Dictionary = {
 		"in_combat": GameLoop.is_in_combat(),
 		"alive": alive,
 		"size": _xy(board.size()),
@@ -241,6 +262,9 @@ func _read_state(actor: String) -> Dictionary:
 		"offensives": offensives,
 		"unavailable": _unavailable(actor, offensives),
 	}
+	if Combat.is_tie_reachable_enabled(actor):
+		state["tie_reachable"] = true
+	return state
 
 
 ## Por qué no está utilizable cada habilidad de ataque desbloqueada del actor.
@@ -357,7 +381,8 @@ static func analyze(record: Dictionary) -> Dictionary:
 	for offensive: Dictionary in initial["offensives"]:
 		ranges.append(int(offensive["range"]))
 	var opponent_ids: Array = (initial["opponents"] as Dictionary).keys()
-	var plan: Dictionary = CombatMovementPlanner.plan(board, actor, int(initial["budget"]), opponent_ids, ranges)
+	var plan: Dictionary = CombatMovementPlanner.plan(board, actor, int(initial["budget"]), opponent_ids, ranges,
+			"", bool(initial.get("tie_reachable", false)))
 
 	var f: Array = []
 	var post: Dictionary = record["post"]
@@ -386,9 +411,62 @@ static func analyze(record: Dictionary) -> Dictionary:
 		"g": g,
 		"f": f,
 		"plan": {"moves": bool(plan["moves"]), "destination": _xy(plan["destination"]),
-			"target": String(plan["target_id"]), "reason": String(plan["reason"])},
+			"target": String(plan["target_id"]), "reason": String(plan["reason"]), "tie": plan.get("tie", {})},
 		"l_type": l_type,
 	}
+
+
+## ¿Llamó el juego al planificador en este turno? No si está aturdido o con la moral rota. Sin
+## decisión ni movimiento no se sabe.
+static func _planner_ran(record: Dictionary) -> bool:
+	var initial: Dictionary = record["initial"]
+	if not bool(initial.get("alive", true)) or bool(initial.get("staggered", false)):
+		return false
+	var decision: Dictionary = record["decision"]
+	if decision.is_empty():
+		return not (record["moves"] as Array).is_empty()
+	return String(decision["morale"]).to_upper() != "BROKEN"
+
+
+## Registro de la intervención del desempate (spec §4.1). {} si no intervino.
+static func intervention(record: Dictionary) -> Dictionary:
+	var analysis: Dictionary = record["analysis"]
+	if analysis.is_empty() or not _planner_ran(record):
+		return {}
+	var plan: Dictionary = analysis["plan"]
+	var tie: Dictionary = plan["tie"]
+	if tie.is_empty():
+		return {}
+	var chosen: String = tie["chosen"]
+	var reachable: Array = tie["reachable"]
+	var kind: String = "ninguno_alcanzable"
+	if not reachable.is_empty():
+		kind = "cambia" if chosen != String(tie["tied"][0]) else "mantiene_alcanzable"
+
+	var post: Dictionary = record["post"]
+	var moves: Array = record["moves"]
+	var final_cell: Array = post["actor_cell"] if not post.is_empty() else \
+			(moves[-1]["to"] if not moves.is_empty() else record["initial"]["actor_cell"])
+	var distance: int = -1
+	var can_attack: bool = false
+	if not post.is_empty() and (post["opponents"] as Dictionary).has(chosen) and not final_cell.is_empty():
+		distance = CombatBoardState.distance(_v(final_cell), _v(post["opponents"][chosen]["cell"]))
+		for offensive: Dictionary in post["offensives"]:
+			can_attack = can_attack or distance <= int(offensive["range"])
+
+	var failure: String = ""
+	if not reachable.is_empty() and not can_attack:
+		if bool(plan["moves"]) and moves.is_empty():
+			failure = "movimiento_rechazado"
+		elif post.is_empty():
+			failure = "sin_decision"   # actor caído o huido por el camino, o turno sin cierre
+		elif INVALIDATING.any(func(k: String) -> bool: return changes(record).has(k)):
+			failure = "cambio_estado"
+		else:
+			failure = "sin_explicacion"
+	return {"tied": tie["tied"], "reachable": reachable, "chosen": chosen, "type": kind,
+		"destination": plan["destination"], "observed": moves[0]["to"] if not moves.is_empty() else [],
+		"final_cell": final_cell, "final_distance": distance, "can_attack": can_attack, "failure": failure}
 
 
 ## Diferencias entre el estado esperado (inicial + movimiento propio) y el posterior.
@@ -450,6 +528,15 @@ static func classify(record: Dictionary) -> void:
 	var analysis: Dictionary = record["analysis"]
 	var detail: Dictionary = {}
 	record["detail"] = detail
+	record.erase("intervention")
+	if not analysis.is_empty() and _planner_ran(record):
+		var replica: Dictionary = analysis["plan"]
+		var observed: Array = record["moves"]
+		detail["replica_ok"] = replica["destination"] == observed[0]["to"] \
+				if bool(replica["moves"]) and not observed.is_empty() else bool(replica["moves"]) == (not observed.is_empty())
+		var found: Dictionary = intervention(record)
+		if not found.is_empty():
+			record["intervention"] = found
 
 	var x_reason: String = ""
 	if not bool(initial.get("in_combat", true)) or not bool(initial.get("alive", true)):
@@ -489,12 +576,6 @@ static func classify(record: Dictionary) -> void:
 	var broken: bool = String(decision["morale"]).to_upper() == "BROKEN"
 	detail["g"] = g
 	detail["moved"] = not moves.is_empty()
-	# Réplica del planificador: solo cuando el juego lo ha llamado (ni aturdido ni moral rota).
-	if not bool(initial["staggered"]) and not broken:
-		var replica_ok: bool = plan["destination"] == moves[0]["to"] if bool(plan["moves"]) and not moves.is_empty() \
-				else bool(plan["moves"]) == (not moves.is_empty())
-		detail["replica_ok"] = replica_ok
-
 	if resolved_attack:
 		record["category"] = "A"
 		return
@@ -536,6 +617,14 @@ static func classify(record: Dictionary) -> void:
 	detail["tipo"] = sub
 	detail["objetivo_planificador"] = plan["target"]
 	detail["objetivos_atacables"] = targets
+	var origin: Vector2i = _v(initial["actor_cell"])
+	var distances: Dictionary = {}
+	for opponent_id: String in initial["opponents"]:
+		distances[opponent_id] = CombatBoardState.distance(origin, _v(initial["opponents"][opponent_id]["cell"]))
+	var nearest: int = distances.values().min()
+	var tied: Array = distances.keys().filter(func(id: String) -> bool: return distances[id] == nearest)
+	detail["empate"] = tied.size() >= 2
+	detail["atacable_empatado"] = tied.size() >= 2 and targets.any(func(id: String) -> bool: return tied.has(id))
 
 
 ## Recuentos de una lista de turnos, con las comprobaciones que deben dar 0.
@@ -543,7 +632,8 @@ static func count(turns: Array, unassigned: Array) -> Dictionary:
 	var categories: Dictionary = {"A": 0, "B": 0, "L": 0, "P": 0, "D": 0, "X": 0}
 	var details: Dictionary = {}
 	var checks: Dictionary = {"a_sin_g": 0, "f_sin_g": 0, "p_ruta": 0, "p_casilla": 0,
-		"replica_distinta": 0, "d_sin_explicacion": 0}
+		"replica_distinta": 0, "d_sin_explicacion": 0, "p_empate_atacable": 0, "desempate_sin_explicacion": 0}
+	var total: Dictionary = {"turns": 0, "tie": {}, "tie_fallos": {}, "checks": checks}
 	for turn: Dictionary in turns:
 		var category: String = turn["category"]
 		var detail: Dictionary = turn["detail"]
@@ -552,6 +642,7 @@ static func count(turns: Array, unassigned: Array) -> Dictionary:
 		if sub != "":
 			var key: String = "%s:%s" % [category, sub]
 			details[key] = int(details.get(key, 0)) + 1
+		_accumulate(total, turn)
 		if category == "X":
 			continue
 		var analysis: Dictionary = turn["analysis"]
@@ -564,12 +655,31 @@ static func count(turns: Array, unassigned: Array) -> Dictionary:
 			checks["p_ruta"] += 1
 		if sub == "P_casilla":
 			checks["p_casilla"] += 1
-		if not bool(detail.get("replica_ok", true)):
-			checks["replica_distinta"] += 1
 		if category == "D" and not detail["ataque_no_seleccionado"] and not detail["ataque_rechazado"]:
 			checks["d_sin_explicacion"] += 1
 	var lost: Dictionary = {}
 	for event: Dictionary in unassigned:
 		lost[event["motivo"]] = int(lost.get(event["motivo"], 0)) + 1
 	return {"turns": turns.size(), "categories": categories, "details": details, "checks": checks,
-		"unassigned": lost}
+		"tie": total["tie"], "tie_fallos": total["tie_fallos"], "unassigned": lost}
+
+
+## Lo que se cuenta en los dos modos: réplica, intervenciones y sus controles.
+static func _accumulate(total: Dictionary, turn: Dictionary) -> void:
+	var checks: Dictionary = total["checks"]
+	var detail: Dictionary = turn["detail"]
+	total["turns"] += 1
+	if not bool(detail.get("replica_ok", true)):
+		checks["replica_distinta"] += 1
+	if bool(turn["initial"].get("tie_reachable", false)) and bool(detail.get("atacable_empatado", false)):
+		checks["p_empate_atacable"] += 1
+	if not turn.has("intervention"):
+		return
+	var found: Dictionary = turn["intervention"]
+	total["tie"][found["type"]] = int(total["tie"].get(found["type"], 0)) + 1
+	var failure: String = found["failure"]
+	if failure == "":
+		return
+	total["tie_fallos"][failure] = int(total["tie_fallos"].get(failure, 0)) + 1
+	if failure == "sin_explicacion":
+		checks["desempate_sin_explicacion"] += 1

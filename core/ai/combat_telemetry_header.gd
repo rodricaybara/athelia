@@ -93,16 +93,23 @@ static func build_rules() -> Dictionary:
 		if item != null and not item.weapon_skill_id.is_empty():
 			weapon_ranges[String(item_id)] = item.weapon_range
 
+	var movement: Dictionary = {
+		"ai_movement_for": moving,
+		"budget": {
+			"base": base,
+			"coefficients": coefficients,
+			"round_epsilon": Combat.MOVEMENT_ROUND_EPSILON,
+		},
+	}
+	# M-2D.2 — solo si está activa: con la lista vacía, cabecera y config_hash no cambian.
+	if not Combat.tie_reachable_roles.is_empty():
+		var tie: Array[String] = Combat.tie_reachable_roles.duplicate()
+		tie.sort()
+		movement["tie_reachable_for"] = tie
+
 	return {
 		"range": {"enforced_for": enforced, "unarmed_range": Combat.get_unarmed_range()},
-		"movement": {
-			"ai_movement_for": moving,
-			"budget": {
-				"base": base,
-				"coefficients": coefficients,
-				"round_epsilon": Combat.MOVEMENT_ROUND_EPSILON,
-			},
-		},
+		"movement": movement,
 		"weapon_ranges": weapon_ranges,
 	}
 

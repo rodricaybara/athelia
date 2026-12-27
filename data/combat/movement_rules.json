@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
   "ai_movement_for": ["enemy", "companion"],
+  "tie_reachable_for": [],
   "presentation_hold_max_seconds": 3.0
 }

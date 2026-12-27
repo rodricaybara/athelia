@@ -102,7 +102,8 @@ func _movement_step() -> bool:
 	var budget: int = Combat.get_movement_left(actor_id)
 	var opponents: Array[String] = Combat.get_opponent_ids(actor_id)
 	var plan: Dictionary = planner.call(board, actor_id, budget, opponents, ranges) if planner.is_valid() \
-			else CombatMovementPlanner.plan(board, actor_id, budget, opponents, ranges)
+			else CombatMovementPlanner.plan(board, actor_id, budget, opponents, ranges, "",
+					Combat.is_tie_reachable_enabled(actor_id))
 	if not bool(plan["moves"]):
 		return true
 

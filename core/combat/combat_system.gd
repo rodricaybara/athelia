@@ -116,6 +116,10 @@ const MovementRulesScript = preload("res://core/combat/combat_movement_rules.gd"
 ## los datos y en producción está vacío. Pública para que las pruebas la fijen.
 var ai_movement_roles: Array[String] = []
 
+## M-2D.2 — Roles de IA que, ante un empate de distancia, prefieren un oponente alcanzable
+## (movement_rules.json, `tie_reachable_for`). Vacío en producción.
+var tie_reachable_roles: Array[String] = []
+
 ## M-2A — Compañero o enemigo cuyo turno está en curso ("" = ninguno). Lo escribe solo Combat,
 ## a partir de las señales de turno y de cierre de acción.
 var _acting_ai: String = ""
@@ -153,6 +157,7 @@ func _ready():
 		ai_movement_roles = MovementRulesScript.defaults().ai_movement_for
 	else:
 		ai_movement_roles = movement_rules.data.ai_movement_for
+		tie_reachable_roles = movement_rules.data.tie_reachable_for
 
 	# Bridge señales de módulos → EventBus
 	_defense_module.defense_activated.connect(func(): EventBus.emit_signal("defense_activated", PLAYER_ID))
@@ -1769,6 +1774,13 @@ func is_ai_movement_enabled(entity_id: String) -> bool:
 	if ai_movement_roles.is_empty() or entity_id == PLAYER_ID:
 		return false
 	return ai_movement_roles.has("companion" if _is_ally(entity_id) else "enemy")
+
+
+## M-2D.2 — ¿Desempata `entity_id` a favor de un oponente alcanzable? (tie_reachable_roles).
+func is_tie_reachable_enabled(entity_id: String) -> bool:
+	if tie_reachable_roles.is_empty() or entity_id == PLAYER_ID:
+		return false
+	return tie_reachable_roles.has("companion" if _is_ally(entity_id) else "enemy")
 
 
 ## M-2A — ¿Es `entity_id` el compañero o enemigo cuyo turno está en curso?
