@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1, M-2 y M-2C, cerrados; M-2C A3, pospuesto)
+# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1, M-2, M-2C y M-2D.3, cerrados; A3b, pendiente)
 
-*Actualizado: 2026-12-25, tras cerrar M-2C (informe `docs/movimiento_m2c_informe.md`): enemigos y compañeros se mueven y el alcance se exige solo al protagonista. A3 sigue pospuesto y A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-28, tras cerrar M-2D.3 (informe `docs/movimiento_m2d3_informe.md`): enemigos y compañeros se mueven y el alcance se exige al protagonista y a los enemigos. Falta la compañera (A3b); A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -133,7 +133,7 @@ Informe: `docs/movimiento_m1c_informe.md`; spec: `docs/movimiento_m1c_spec.md`. 
 | B2 Arena | Área de alcance, enemigos fuera de alcance, tecla V y previsualización en los botones | **cerrada**: 24 pruebas en verde en la máquina de Fernando y vista en partida |
 | B3 Cierre | Banco, informe y documentación | **cerrada** (2026-12-16): cinco escenarios (n = 50) y `chain_forest_lair` (N = 60) con los mismos combates que la base (solo cambia `config_hash`); N = 300 sin ejecutar |
 
-**Interruptor de M-2** (spec de M-1C, §6): encendido para el protagonista desde M-2C A2 (`enforced_for: ["player"]`). Encenderlo para compañeros y enemigos es A3, pospuesto (sección «M-2C»); `NO_ATTACKER_CELL` sigue fuera de `STALE_REASONS`.
+**Interruptor de M-2** (spec de M-1C, §6): encendido para el protagonista desde M-2C A2 y para los enemigos desde M-2D.3 (`enforced_for: ["player","enemy"]`). Encenderlo para los compañeros es A3b (sección «M-2D»); `NO_ATTACKER_CELL` sigue fuera de `STALE_REASONS`.
 
 ## M-2A — Núcleo del movimiento de IA, sin activar
 
@@ -210,11 +210,21 @@ Spec: `docs/movimiento_m2c_spec.md`; medidas y decisiones: `docs/movimiento_m2c_
 | A1a `ai_movement_for: [enemy]` | **cerrada y validada en partida** (2026-12-22) |
 | A1b `ai_movement_for: [enemy, companion]` | **cerrada y validada en partida** (2026-12-23); 38 escenas en verde en Windows |
 | A2 `enforced_for: [player]` | **cerrada y validada en partida** (2026-12-23); 39 escenas en verde en Windows |
-| A3 alcance para todos | pospuesto |
+| A3 alcance para todos | A3a (enemigos) cerrado en M-2D.3; A3b (compañera) pendiente |
 | A4 alcance de armas | no previsto |
 | M-2C.4 cierre | **cerrada** (2026-12-25): líneas base de producción (`docs/movimiento_m2c_lineas_base.md`), informe `docs/movimiento_m2c_informe.md` |
 
-Líneas base de producción (`advance`, semilla 1000, N = 300, commit `91fa30c`): 1429/1500 combates en los cinco escenarios, 141/300 cadenas en `chain_forest_lair` y 12/300 en `_nopot`. Son la referencia para cualquier cambio futuro del combate, no un objetivo de equilibrio.
+Líneas base de producción (`advance`, semilla 1000, N = 300, commit `91fa30c`): 1429/1500 combates en los cinco escenarios, 141/300 cadenas en `chain_forest_lair` y 12/300 en `_nopot`. Sustituidas por las de M-2D.3.
+
+## M-2D — Alcance exigido a los enemigos
+
+| Parte | Estado |
+|---|---|
+| M-2D.0 diagnóstico y M-2D.1 traza pasiva | cerradas, solo medición |
+| M-2D.2 desempate del planificador (`tie_reachable_for`) | implementado y **apagado** (`docs/movimiento_m2d2_series_informe.md`) |
+| M-2D.3 (A3a) `enforced_for: [player, enemy]` | **cerrada y validada en partida** (2026-12-28, commits `9d810fd` y `f9f9e1b`) |
+
+Líneas base de producción (`advance`, semilla 1000, N = 300, commit `f9f9e1b`): 1465/1500 combates en los cinco escenarios, 168/300 cadenas y 54/300 sin pociones. Son la referencia de regresión, no un objetivo de equilibrio. **Decisión abierta de Fernando:** equilibrio (el combate es algo más fácil; Mira cae más en `lair_alerted`, 19 → 31 %).
 
 ## IA de combate
 
@@ -236,7 +246,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 39 con M-2C (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test`, `iam2b_arena_test`, `iam2r_stagger_test`, `iam2r_fall_test`, `iam2r_arena_test`, `iam2r_continuations_test`, `iam2c1a_sim`, `iam2c1a_tools`, `iam2c1b_compare`, `iam2c2a_extract` e `iam2c_a2`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 58, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 40, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, iam2r_stagger 23, iam2r_fall 107, iam2r_arena 39, iam2r_continuations 32, iam2c1a_sim 47, iam2c1a_tools 61, iam2c1b_compare 48, iam2c2a_extract 32, iam2c_a2 40, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 42 escenas con M-2D.3; las 39 de M-2C eran (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test`, `iam2b_arena_test`, `iam2r_stagger_test`, `iam2r_fall_test`, `iam2r_arena_test`, `iam2r_continuations_test`, `iam2c1a_sim`, `iam2c1a_tools`, `iam2c1b_compare`, `iam2c2a_extract` e `iam2c_a2`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 58, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 40, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, iam2r_stagger 23, iam2r_fall 107, iam2r_arena 39, iam2r_continuations 32, iam2c1a_sim 47, iam2c1a_tools 61, iam2c1b_compare 48, iam2c2a_extract 32, iam2c_a2 40, iam2d3 22, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -249,7 +259,8 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 ## Pendientes sin spike asignado
 
 **Movimiento táctico (tras M-1C)**
-- Todos se mueven (M-2C A1) y el alcance se exige solo al protagonista (M-2C A2); A3 pospuesto. Sin línea de visión.
+- Todos se mueven (M-2C A1) y el alcance se exige al protagonista y a los enemigos (M-2D.3); falta la compañera (A3b). Sin línea de visión.
+- Registrado en M-2D.3 sin arreglar: el turno de un enemigo que no llega no muestra mensaje; los lobos usan `recover` con la estamina llena; el registro de armadura con reducción repite la cifra previa; comentario desfasado en `combat_system.gd` (≈ 105-106); los enemigos adyacentes a un objetivo no se mueven; `combat_extract_tables.gd` atado a `m2c1b_*`; el protagonista aturdido puede moverse.
 - `iam2r_continuations` («wait_presentation vuelve al soltar la retención»), intermitencia conocida sin corregir: libera una retención con un temporizador de 0,1 s y exige al menos 80 ms de reloj real. Un fallo registrado (70 ms), en la batería completa de Windows de M-2C.2a; repetida sola, pasó. Causa probable sin verificar: el temporizador avanza por fotogramas y la medida usa el reloj real. Si aparece, se repite sola y se anota; otro fallo o un patrón distinto se investiga.
 - Protagonista aturdido que usa Defender o Huir: resuelto en M-2R (gastan el aturdimiento; validado en partida con Defender).
 - `skill.attack.throw_rock` tiene `target_type` `AREA` y alcance 3: con el alcance exigido, el objetivo seleccionado debe estar a alcance y los impactos se limitan al alcance del atacante (cubierto por `iam2c_a2_test`); falta verlo en partida.
@@ -384,7 +395,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 
 ## Sin validar en partida (no es trabajo de código)
 
-- **M-2C A2:** compañero con arma a distancia, Lanzar piedra y la ausencia del aviso «todavía no limita» (los dos últimos, cubiertos por `iam2c_a2_test`).
+- **M-2C A2:** compañero con arma a distancia (Lanzar piedra se vio en partida en M-2D.3); la ausencia del aviso «todavía no limita» solo está cubierta por `iam2c_a2_test`.
 - **IA-0b:** Mira sin estamina pasando el turno sigue sin ejercitarse en partida. Un enemigo ya no puede quedarse sin acción: `basic_attack` no cuesta estamina. El camino de pasar turno se ejercitó en IA-2b con un fallo forzado.
 - **IA-0c:** `defend` y `recover` de Mira por el camino real (en las partidas de IA-3a fueron candidatas y no salieron elegidas); los de enemigos quedaron validados en IA-2b. La reserva de IA-1c (defensa o recuperar tras un fallo) solo se ejercitó con simulación en `ia1c_test`.
 - **IA-3b:** combate sin companion (sin selector) y texto de «protagonista caído» en pantalla (ambos cubiertos por `ia3b_test`).

@@ -409,6 +409,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 
 ---
 
+- **Lo que una herramienta de análisis lee de los argumentos de una serie deja de valer cuando el valor pasa a `data/`:** la extracción marcaba `sin_exigencia` a los enemigos al exigirles alcance por datos. La configuración efectiva se lee de la cabecera `combat_start` del log (M-2D.3).
+
 ## Convenciones de ficheros
 
 - `*_bak.gd`/`*_bak.tscn` son backups; `.gd.uid` es metadato de Godot. `_definition.gd` = Resource estático; `_state.gd` = Resource runtime; `_system.gd` = sistema lógico (autoload o manager). `test/` y `debug/` no se usan en producción.

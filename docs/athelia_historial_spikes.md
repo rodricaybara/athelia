@@ -284,4 +284,10 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 ---
 
+## M-2D.3 (A3a) — Alcance exigido a los enemigos (cerrado)
+
+2026-12-28. Tras M-2D.0 a M-2D.2 (diagnóstico, traza pasiva y desempate del planificador, que queda apagado), una sola línea de datos: `enforced_for: ["player","enemy"]` (commit `f9f9e1b`; las pruebas adaptadas, `iam2d3_test` y la extracción en `9d810fd`), sin tocar `core/`, `ui/` ni la IA. Frente a la producción anterior, las victorias suben (cinco escenarios 95,3 → 97,7 %, cadena 47 → 56 %, sin pociones 4 → 18 %), los ataques enemigos por turno bajan de 0,854 a 0,729 y Mira cae más en `lair_alerted` (19 → 31 %). La decisión de equilibrio queda en manos de Fernando. Validado en partida (victoria, victoria terminada por Mira y huida). Informe: `docs/movimiento_m2d3_informe.md`.
+
+---
+
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.
