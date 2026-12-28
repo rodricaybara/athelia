@@ -1,6 +1,6 @@
-# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1, M-2, M-2C y M-2D.3, cerrados; A3b, pendiente)
+# Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1, M-2, M-2C y M-2D, cerrados; A3b, siguiente)
 
-*Actualizado: 2026-12-28, tras cerrar M-2D.3 (informe `docs/movimiento_m2d3_informe.md`): enemigos y compañeros se mueven y el alcance se exige al protagonista y a los enemigos. Falta la compañera (A3b); A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-28, tras cerrar M-2D (M-2D.0 a M-2D.3) con A3a activo: enemigos y compañeros se mueven y el alcance se exige al protagonista y a los enemigos. PE (`enforced_for: ["player","enemy"]`) es la referencia de equilibrio aceptada por Fernando. Siguiente: A3b (alcance para Mira); A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -210,21 +210,24 @@ Spec: `docs/movimiento_m2c_spec.md`; medidas y decisiones: `docs/movimiento_m2c_
 | A1a `ai_movement_for: [enemy]` | **cerrada y validada en partida** (2026-12-22) |
 | A1b `ai_movement_for: [enemy, companion]` | **cerrada y validada en partida** (2026-12-23); 38 escenas en verde en Windows |
 | A2 `enforced_for: [player]` | **cerrada y validada en partida** (2026-12-23); 39 escenas en verde en Windows |
-| A3 alcance para todos | A3a (enemigos) cerrado en M-2D.3; A3b (compañera) pendiente |
+| A3 alcance para todos | A3a (enemigos) cerrado en M-2D.3; A3b (compañera) siguiente |
 | A4 alcance de armas | no previsto |
 | M-2C.4 cierre | **cerrada** (2026-12-25): líneas base de producción (`docs/movimiento_m2c_lineas_base.md`), informe `docs/movimiento_m2c_informe.md` |
 
-Líneas base de producción (`advance`, semilla 1000, N = 300, commit `91fa30c`): 1429/1500 combates en los cinco escenarios, 141/300 cadenas en `chain_forest_lair` y 12/300 en `_nopot`. Sustituidas por las de M-2D.3.
+Líneas base de M-2C.4 (E2, `enforced_for: ["player"]`; `advance`, semilla 1000, N = 300, commit `91fa30c`): 1429/1500 combates en los cinco escenarios, 141/300 cadenas en `chain_forest_lair` y 12/300 en `_nopot`. **Referencia histórica:** ya no es la de producción, pero no se borra ni se sobrescribe; hace falta para comparar y comprobar la reversibilidad.
 
 ## M-2D — Alcance exigido a los enemigos
 
 | Parte | Estado |
 |---|---|
-| M-2D.0 diagnóstico y M-2D.1 traza pasiva | cerradas, solo medición |
-| M-2D.2 desempate del planificador (`tie_reachable_for`) | implementado y **apagado** (`docs/movimiento_m2d2_series_informe.md`) |
-| M-2D.3 (A3a) `enforced_for: [player, enemy]` | **cerrada y validada en partida** (2026-12-28, commits `9d810fd` y `f9f9e1b`) |
+| M-2D.0 diagnóstico | **cerrada** (2026-12-27), solo medición (`docs/movimiento_m2d0_informe.md`) |
+| M-2D.1 traza pasiva | **cerrada** (2026-12-27), solo medición (`docs/movimiento_m2d1_informe.md`) |
+| M-2D.2 desempate (`tie_reachable_for`) | **cerrada** (2026-12-27): implementado y **apagado**, experimental (`docs/movimiento_m2d2_series_informe.md`) |
+| M-2D.3 (A3a) `enforced_for: [player, enemy]` | **cerrada y validada en partida** (2026-12-28, commits `9d810fd` y `f9f9e1b`; `docs/movimiento_m2d3_informe.md`) |
 
-Líneas base de producción (`advance`, semilla 1000, N = 300, commit `f9f9e1b`): 1465/1500 combates en los cinco escenarios, 168/300 cadenas y 54/300 sin pociones. Son la referencia de regresión, no un objetivo de equilibrio. **Decisión abierta de Fernando:** equilibrio (el combate es algo más fácil; Mira cae más en `lair_alerted`, 19 → 31 %).
+**Referencia de producción (PE):** commit `f9f9e1b`, líneas base `m2d3_prod_advance_{all,chain,nopot}` (`advance`, semilla 1000, N = 300): 1465/1500 combates en los cinco escenarios, 168/300 cadenas y 54/300 sin pociones. Son la referencia de regresión. El cambio de dificultad (+9 `chain`, +14 `nopot`) es una decisión de diseño aceptada por Fernando (2026-12-28), no un defecto; no se ha compensado nada. La comparación E2/PE se hizo sobre registros de eventos de Linux; no hay una traza equivalente de E2 y el reparto A/B/L/P/D solo describe PE.
+
+**Siguiente: A3b (alcance para Mira)**, con spec propia y Fase 0. Prestar atención a `lair_alerted` (con A3a, las caídas de Mira pasaron del 19,3 % al 31,0 %) y a las órdenes de protección (el runner no pasa `target_override` al planificador, así que las órdenes no influyen en a quién se acerca).
 
 ## IA de combate
 
@@ -246,7 +249,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 42 escenas con M-2D.3; las 39 de M-2C eran (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test`, `iam2b_arena_test`, `iam2r_stagger_test`, `iam2r_fall_test`, `iam2r_arena_test`, `iam2r_continuations_test`, `iam2c1a_sim`, `iam2c1a_tools`, `iam2c1b_compare`, `iam2c2a_extract` e `iam2c_a2`); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 58, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 40, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, iam2r_stagger 23, iam2r_fall 107, iam2r_arena 39, iam2r_continuations 32, iam2c1a_sim 47, iam2c1a_tools 61, iam2c1b_compare 48, iam2c2a_extract 32, iam2c_a2 40, iam2d3 22, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 42 escenas con M-2D.3; las 39 de M-2C eran (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test`, `iam2b_arena_test`, `iam2r_stagger_test`, `iam2r_fall_test`, `iam2r_arena_test`, `iam2r_continuations_test`, `iam2c1a_sim`, `iam2c1a_tools`, `iam2c1b_compare`, `iam2c2a_extract` e `iam2c_a2`), a las que M-2D añade `iam2d1_trace`, `iam2d2` e `iam2d3`; se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 58, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 40, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, iam2r_stagger 23, iam2r_fall 107, iam2r_arena 39, iam2r_continuations 32, iam2c1a_sim 47, iam2c1a_tools 61, iam2c1b_compare 48, iam2c2a_extract 32, iam2c_a2 40, iam2d1_trace 40, iam2d2 42, iam2d3 22, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -259,15 +262,25 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 ## Pendientes sin spike asignado
 
 **Movimiento táctico (tras M-1C)**
-- Todos se mueven (M-2C A1) y el alcance se exige al protagonista y a los enemigos (M-2D.3); falta la compañera (A3b). Sin línea de visión.
-- Registrado en M-2D.3 sin arreglar: el turno de un enemigo que no llega no muestra mensaje; los lobos usan `recover` con la estamina llena; el registro de armadura con reducción repite la cifra previa; comentario desfasado en `combat_system.gd` (≈ 105-106); los enemigos adyacentes a un objetivo no se mueven; `combat_extract_tables.gd` atado a `m2c1b_*`; el protagonista aturdido puede moverse.
+- Todos se mueven (M-2C A1) y el alcance se exige al protagonista y a los enemigos (M-2D.3); falta la compañera (A3b, ver «M-2D»). Sin línea de visión.
+- **Registrados al cerrar M-2D, sin arreglar** (independientes de A3b):
+  - Guerreros de `forest_ambush` con muchos turnos L (sin casilla de ataque alcanzable) y `no_path`.
+  - Bandidos de `lair_alerted` que defienden o recuperan pudiendo atacar.
+  - Lobos que usan `recover` con la estamina llena.
+  - No hay mensaje cuando un enemigo no puede atacar por alcance.
+  - Comentario desfasado en `combat_system.gd` (≈ 105-106: dice que `enforced_for` está vacío en producción).
+  - El registro de armadura con reducción repite la cifra previa.
+  - `combat_extract_tables.gd` atado a `m2c1b_*`; los scripts de agregación de M-2D.1 no están en el repo.
+  - El protagonista aturdido puede moverse.
+  - Compañera con arma a distancia sin ver en juego.
+  - `no_targets` ambiguo: falta saber si significa solo «no hay objetivos válidos» o también «hay objetivos pero no recursos» (observado en una partida de A2: Piku solo pudo usar Recuperar con enemigos en pie; causa sin verificar).
+  - Barrido: la descripción dice «hasta 2 enemigos adyacentes», pero el código no comprueba adyacencia, solo el alcance del atacante (`max_targets: 2`).
+- Regla del planificador a tener presente: un enemigo adyacente a un objetivo no se mueve, aunque haya otro rival.
 - `iam2r_continuations` («wait_presentation vuelve al soltar la retención»), intermitencia conocida sin corregir: libera una retención con un temporizador de 0,1 s y exige al menos 80 ms de reloj real. Un fallo registrado (70 ms), en la batería completa de Windows de M-2C.2a; repetida sola, pasó. Causa probable sin verificar: el temporizador avanza por fotogramas y la medida usa el reloj real. Si aparece, se repite sola y se anota; otro fallo o un patrón distinto se investiga.
 - Protagonista aturdido que usa Defender o Huir: resuelto en M-2R (gastan el aturdimiento; validado en partida con Defender).
-- `skill.attack.throw_rock` tiene `target_type` `AREA` y alcance 3: con el alcance exigido, el objetivo seleccionado debe estar a alcance y los impactos se limitan al alcance del atacante (cubierto por `iam2c_a2_test`); falta verlo en partida.
-- Motivo `no_targets` ambiguo: falta saber si significa solo «no hay objetivos válidos» o también «hay objetivos pero no recursos». Observado en una partida de A2 (Piku solo pudo usar Recuperar con enemigos en pie); la causa no está verificada.
-- Barrido: la descripción dice «hasta 2 enemigos adyacentes», pero el código no comprueba adyacencia, solo el alcance del atacante; `max_targets: 2` explica que no alcance a cuatro. Sin cambios.
+- `skill.attack.throw_rock` tiene `target_type` `AREA` y alcance 3: con el alcance exigido, el objetivo seleccionado debe estar a alcance y los impactos se limitan al alcance del atacante (cubierto por `iam2c_a2_test`); visto en partida en M-2D.3.
 - Emboscada: el protagonista pierde el Defender de la primera ronda por estar aturdido. Coherente con las reglas; es una cuestión de experiencia de juego, no un fallo.
-- Aceptado y a revisar solo si se abre A3: pasividad de `hold` y `none` con el alcance exigido, selección automática de un objetivo lejano y que solo el protagonista necesite alcance.
+- Aceptado hasta ahora: pasividad de `hold` y `none` con el alcance exigido y selección automática de un objetivo lejano.
 - Sin datos sobre la orden `protect` de Mira con movimiento.
 - En 1152×648 la barra de acciones solapa un poco la ficha del personaje (aceptado por Fernando). No hay botón «Mover»: con ratón se abre el modo desde la línea «Movimiento» de la ficha (M-2B).
 - Cadena del banco a N = 300 sin ejecutar tras M-1B (N = 60 y los cinco escenarios idénticos).

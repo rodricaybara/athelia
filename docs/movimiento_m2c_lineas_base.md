@@ -2,6 +2,8 @@
 
 Fecha: 2026-12-25. Paso 2 de `docs/movimiento_m2c4_spec.md`. **Estado: ejecutado en Linux; revisado con visto bueno para documentar.** No se ha modificado `core/`, `ui/`, `data/`, `test/` ni la IA.
 
+> **Referencia vigente (2026-12-28):** las líneas base de producción son las de M-2D.3, `m2d3_prod_advance_{all,chain,nopot}` (commit `f9f9e1b`; `docs/movimiento_m2d3_informe.md` §9). Las de este documento (E2, `enforced_for: ["player"]`) se conservan como referencia histórica, para comparar y comprobar la reversibilidad.
+
 ## 1. Entorno y árbol
 
 | Dato | Valor |

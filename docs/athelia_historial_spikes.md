@@ -284,9 +284,21 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 ---
 
+## M-2D.0 — Diagnóstico del alcance exigido a enemigos y compañeros (cerrado)
+
+2026-12-27, solo medición (N = 300, semilla 1000, `advance`). La caída de ataques enemigos por turno aparece al exigir alcance a los **enemigos**; exigirlo solo a Mira casi no la cambia. Con estos datos no se podía separar la restricción legítima de movimiento de las oportunidades que el planificador desaprovecha, así que se pasó a una traza pasiva sin activar nada. Informe: `docs/movimiento_m2d0_informe.md`.
+
+## M-2D.1 — Traza pasiva de turnos enemigos sin ataque (cerrado)
+
+2026-12-27, solo medición (`28cd168`; series en Linux). `CombatTurnTrace` clasifica cada turno enemigo en A (atacó), B (aturdido o huyendo), L (sin casilla de ataque alcanzable), P (la había y el planificador no le llevó) o D (eligió otra cosa). Todos los turnos P eran empates de distancia resueltos por id a favor de la compañera, pero la mayor parte de lo que se deja de atacar por alcance es L, no P. Informe: `docs/movimiento_m2d1_informe.md`.
+
+## M-2D.2 — Desempate a favor del oponente alcanzable (cerrado, apagado)
+
+2026-12-27 (`1f43e35`). `tie_reachable_for` elimina los turnos P, pero no recupera la presión enemiga perdida al exigir alcance; en la configuración de entonces (E2) no tiene efecto apreciable y, con alcance enemigo, facilita las cadenas (`chain` +7,0 en PE y +16,3 en E3). Queda como mecanismo experimental, apagado. Informe: `docs/movimiento_m2d2_series_informe.md` (implementación: `docs/movimiento_m2d2_implementacion.md`).
+
 ## M-2D.3 (A3a) — Alcance exigido a los enemigos (cerrado)
 
-2026-12-28. Tras M-2D.0 a M-2D.2 (diagnóstico, traza pasiva y desempate del planificador, que queda apagado), una sola línea de datos: `enforced_for: ["player","enemy"]` (commit `f9f9e1b`; las pruebas adaptadas, `iam2d3_test` y la extracción en `9d810fd`), sin tocar `core/`, `ui/` ni la IA. Frente a la producción anterior, las victorias suben (cinco escenarios 95,3 → 97,7 %, cadena 47 → 56 %, sin pociones 4 → 18 %), los ataques enemigos por turno bajan de 0,854 a 0,729 y Mira cae más en `lair_alerted` (19 → 31 %). La decisión de equilibrio queda en manos de Fernando. Validado en partida (victoria, victoria terminada por Mira y huida). Informe: `docs/movimiento_m2d3_informe.md`.
+2026-12-28. Una sola línea de datos: `enforced_for: ["player","enemy"]` (commit `f9f9e1b`; las pruebas adaptadas, `iam2d3_test` y la extracción en `9d810fd`), sin tocar `core/`, `ui/` ni la IA. Frente a la producción anterior (E2), las victorias suben (cinco escenarios 95,3 → 97,7 %, `chain` 47 → 56 %, `nopot` 4 → 18 %), los ataques enemigos por turno bajan de 0,854 a 0,729 y Mira cae más en `lair_alerted` (19,3 → 31,0 %). La comparación E2/PE sale de registros de eventos (repetición en Linux): no hay una traza equivalente de E2, así que el reparto A/B/L/P/D solo describe PE y no es una comparación causal. Validado en partida (victoria, victoria terminada por Mira y huida). **Fernando aceptó el 2026-12-28 PE como nueva referencia de equilibrio:** el cambio de dificultad (+9 `chain`, +14 `nopot`) es una decisión de diseño, no un defecto, y no se compensa. Informe: `docs/movimiento_m2d3_informe.md`.
 
 ---
 
