@@ -1,5 +1,5 @@
 {
   "schema_version": 1,
-  "enforced_for": ["player"],
+  "enforced_for": ["player","enemy"],
   "unarmed_range": 1
 }
