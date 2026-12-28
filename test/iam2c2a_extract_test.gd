@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_enemy_categories()
 	_test_skipped()
 	_test_unrestricted()
+	_test_logged_roles()
 	_test_player_defends()
 	_test_damage_first_attack_incap()
 	_test_reasons_only_without_attack()
@@ -125,6 +126,27 @@ func _test_unrestricted() -> void:
 	decision["candidates"] = [{"tags": ["defense"]}]
 	rec = _extract([_start(), decision, _result("wolf_1", 1, ["defense"])], [], E0)
 	_check(_count(rec, "enemy", "reserva_sin_ofensiva") == 1, "E0: sin candidata de ataque → sin ofensiva")
+
+
+## M-2D.3 — los roles de la cabecera del log mandan sobre `enforce_range` de summary.json.
+func _test_logged_roles() -> void:
+	var decision: Dictionary = {"event": "decision", "actor_id": "wolf_1", "round": 1, "candidates": [],
+		"snapshot_summary": {"resources": {"stamina": 45.0}, "conditions": []}}
+	var skipped: Dictionary = _result("wolf_1", 1, [], {"status": "SKIPPED", "reason_code": "no_candidates"})
+	var production: Dictionary = {"enforce_range": [], "movement_policy": "advance"}
+	var rec: Dictionary = _extract([_start_with_roles(["enemy", "player"]), decision, skipped],
+			[_row("player", 1, [], 1)], production)
+	_check(rec["reach"]["enemy"].has("distancia_inferida|0"),
+			"cabecera con enemy y sin argumentos → se le exige alcance")
+	rec = _extract([_start_with_roles([]), decision, skipped], [], E3)
+	_check(rec["reach"]["enemy"].has("sin_ofensiva|0") and not rec["reach"]["enemy"].has("distancia_inferida|0")
+			and _count(rec, "enemy", "reserva_distancia") == 0, "cabecera con lista vacía → manda sobre el argumento")
+
+
+func _start_with_roles(roles: Array) -> Dictionary:
+	var event: Dictionary = _start()
+	event["config"] = {"rules": {"range": {"enforced_for": roles, "unarmed_range": 1}}}
+	return event
 
 
 ## La defensa del protagonista no emite evento: sale de la fila de muestra.

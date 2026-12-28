@@ -1,6 +1,8 @@
 extends Node
-## Test M-2C A2: el alcance exigido al protagonista con los datos de PRODUCCIÓN.
-## No fija Combat.range_enforced_roles ni ai_movement_roles: prueba lo que sale de data/combat/.
+## Test M-2C A2: el alcance exigido al protagonista.
+## La sección A mira los datos de PRODUCCIÓN. De la B en adelante fija range_enforced_roles a
+## ["player"] (M-2D.3): prueba la exigencia al protagonista con independencia de a quién más se le
+## exija en producción. No fija ai_movement_roles.
 ## Ejecutar: abrir test/iam2c_a2_test.tscn y pulsar F6, o .\test\run_ia_tests.ps1 -Solo iam2c_a2*
 ## Para colocar fichas a distancias concretas se toca el tablero privado de Combat
 ## (get("_board")), como en iam1c_combat_test. La arena y sus botones los cubren
@@ -90,6 +92,9 @@ func _ready() -> void:
 	ai_nodes.append(companion_ai)
 
 	_test_a_production()
+	var saved_range: Array[String] = Combat.range_enforced_roles.duplicate()
+	var only_player: Array[String] = ["player"]
+	Combat.range_enforced_roles = only_player
 	await _test_b_roles()
 	await _test_c_out_of_range()
 	await _test_d_ai_attacks_from_afar()
@@ -100,6 +105,7 @@ func _ready() -> void:
 	await _test_i_sweep_diagnostic()
 
 	await _reset()
+	Combat.range_enforced_roles = saved_range
 	_controller.queue_free()
 	for node: Node in ai_nodes:
 		node.queue_free()
@@ -147,8 +153,9 @@ func _on_combat_ended(result: String) -> void:
 func _test_a_production() -> void:
 	print("-- A: configuración de producción")
 	var rules: Dictionary = RangeRulesScript.load_file()
-	_check(rules.ok and rules.enforced_for == ["player"], "range_rules.json: enforced_for == [player]")
-	_check(Combat.range_enforced_roles == ["player"], "Combat lo tiene cargado")
+	_check(rules.ok and rules.enforced_for.has("player") and not rules.enforced_for.has("companion"),
+			"range_rules.json: enforced_for incluye player y excluye companion")
+	_check(Combat.range_enforced_roles == rules.enforced_for, "Combat lo tiene cargado")
 	_check(Combat.ai_movement_roles == ["enemy", "companion"], "ai_movement_for == [enemy, companion]")
 
 

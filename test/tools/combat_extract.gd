@@ -20,8 +20,10 @@ extends RefCounted
 ## `reach` (turnos sin ataque, sin huida ni estado) = "<situación>|<movido 0/1>", situación:
 ##   distancia, distancia_inferida (SKIPPED, ver ATTACK_STAMINA), sin_ofensiva, con_objetivo,
 ##   sin_exigencia (no se le exige alcance), sin_muestra.
-## Se le exige alcance a un rol en `enforce_range`, y además al protagonista si su política es
-## advance/hold/kite (SimPlayer solo ataca entonces a quien tiene a alcance).
+## Se le exige alcance a un rol según `config.rules.range.enforced_for` del `combat_start` de cada
+## log (los roles EFECTIVOS del combate). Solo si el log no lo lleva se usa `enforce_range`, que en
+## summary.json recoge únicamente lo forzado por argumento. Además se le exige al protagonista si su
+## política es advance/hold/kite (SimPlayer solo ataca entonces a quien tiene a alcance).
 ##
 ## OJO: las filas de la IA (`source` = ai_request) reflejan el estado DESPUÉS de resolver la acción y
 ## cerrar el turno (recursos pagados, cooldown puesto, presupuesto 0). En turnos de IA solo se usan
@@ -90,6 +92,9 @@ static func extract(lines: PackedStringArray, sample: Dictionary, config: Dictio
 		var key: String = "%d|%s" % [round_n, actor]
 		match String(event.get("event", "")):
 			"combat_start":
+				var logged: Variant = _logged_roles(event)
+				if logged != null:
+					enforced = logged
 				var sides: Dictionary = event.get("sides", {})
 				for side_name in sides:
 					for entry in sides[side_name]:
@@ -118,6 +123,18 @@ static func extract(lines: PackedStringArray, sample: Dictionary, config: Dictio
 						rec["incap"][kind] += 1
 	_rebuild_defends(rec, samples, closed, moved, decided, enforced, policy, side_of)
 	return rec
+
+
+## Roles con alcance exigido anotados en la cabecera del log, o null si no los lleva. Una lista
+## vacía es un dato válido (no se exigía a nadie).
+static func _logged_roles(start: Dictionary) -> Variant:
+	var node: Variant = start
+	for key: String in ["config", "rules", "range"]:
+		node = (node as Dictionary).get(key, null)
+		if not node is Dictionary:
+			return null
+	var roles: Variant = (node as Dictionary).get("enforced_for", null)
+	return roles if roles is Array else null
 
 
 static func _rebuild_defends(rec: Dictionary, samples: Dictionary, closed: Dictionary, moved: Dictionary,

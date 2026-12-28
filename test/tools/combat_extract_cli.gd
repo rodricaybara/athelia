@@ -14,7 +14,7 @@ extends SceneTree
 
 const Extract = preload("res://test/tools/combat_extract.gd")
 const Tables = preload("res://test/tools/combat_extract_tables.gd")
-const CACHE_VERSION: int = 4
+const CACHE_VERSION: int = 5
 const CONFIGS: Array[String] = ["E0_none", "E1a_advance", "E1b_advance", "E1b_hold", "E2_advance",
 	"E3_advance", "E3_hold", "E3_none"]
 const GROUPS: Array[String] = ["all", "chain", "nopot"]
