@@ -153,8 +153,8 @@ func _on_combat_ended(result: String) -> void:
 func _test_a_production() -> void:
 	print("-- A: configuración de producción")
 	var rules: Dictionary = RangeRulesScript.load_file()
-	_check(rules.ok and rules.enforced_for.has("player") and not rules.enforced_for.has("companion"),
-			"range_rules.json: enforced_for incluye player y excluye companion")
+	# M-2D.4 — sin lista exacta: vale antes y después de exigir el alcance a la compañera.
+	_check(rules.ok and rules.enforced_for.has("player"), "range_rules.json: enforced_for incluye player")
 	_check(Combat.range_enforced_roles == rules.enforced_for, "Combat lo tiene cargado")
 	_check(Combat.ai_movement_roles == ["enemy", "companion"], "ai_movement_for == [enemy, companion]")
 

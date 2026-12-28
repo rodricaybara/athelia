@@ -114,8 +114,7 @@ func _test_e_production() -> void:
 	print("-- E: datos de producción (M-1C)")
 	var rules: Dictionary = RangeRulesScript.load_file()
 	_check(rules.ok, "range_rules.json es válido")
-	# M-2D.3 — sin lista exacta: vale antes y después de exigir el alcance a los enemigos.
-	_check(rules.enforced_for.has("player") and not rules.enforced_for.has("companion"),
-			"enforced_for incluye al protagonista y excluye a la compañera")
+	# M-2D.4 — sin lista exacta: vale antes y después de exigir el alcance a la compañera.
+	_check(rules.enforced_for.has("player"), "enforced_for incluye al protagonista")
 	_check(rules.unarmed_range == 1, "unarmed_range = 1")
 	_check(Combat.range_enforced_roles == rules.enforced_for, "Combat arranca con lo que dice range_rules.json")

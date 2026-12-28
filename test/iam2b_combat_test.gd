@@ -60,8 +60,8 @@ func _ready() -> void:
 	print("=== IA-M2B (combate) TEST ===")
 	print("-- datos de producción")
 	_check(Combat.ai_movement_roles == ["enemy", "companion"], "producción: ai_movement_for es [enemy, companion] (M-2C A1b)")
-	_check(Combat.range_enforced_roles.has("player") and not Combat.range_enforced_roles.has("companion"),
-			"producción: enforced_for incluye player y excluye companion")
+	# M-2D.4 — sin lista exacta: vale antes y después de exigir el alcance a la compañera.
+	_check(Combat.range_enforced_roles.has("player"), "producción: enforced_for incluye player")
 	_register(PLAYER, PLAYER_DEFINITION)
 	Equipment.register_entity(PLAYER)
 	Inventory.unregister_entity(PLAYER)
