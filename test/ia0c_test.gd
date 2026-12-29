@@ -16,6 +16,9 @@ extends Node
 ##   D. Skills SELF de datos (defender, recuperar) y huida (FLEE) + INVALID_TARGET
 ##   E. GameLoop: el enemigo que huye se retira sin saltarse al siguiente
 ##
+## I-1: toda acción de esta prueba va contra el bando contrario del actor. ATTACKER y TARGETS
+## no son del grupo (mismo bando), así que no se atacan entre sí.
+##
 ## La parte B ejecuta acciones por el camino REAL (EventBus.execute_combat_action → Combat)
 ## con el RNG de SkillRoller sembrado, y silencia el Output mientras dura.
 
@@ -227,7 +230,10 @@ func _cleanup() -> void:
 
 func _test_b_estimates() -> void:
 	print("\n--- B. Estimación vs media real (%d ejecuciones por caso, error máximo %.1f %%) ---" % [RUNS, MAX_ERROR * 100.0])
-	var main_target: String = TARGETS[0]
+	# I-1: el objetivo es el protagonista, adversario de ATTACKER. Con BIG_HP no muere.
+	var main_target: String = PLAYER_ID
+	Resources.set_max_effective(PLAYER_ID, "health", BIG_HP)
+	Resources.restore_resource(PLAYER_ID, "health")
 	for with_defense in [false, true]:
 		Combat.clear_buffs(main_target)
 		if with_defense:
@@ -239,11 +245,6 @@ func _test_b_estimates() -> void:
 
 
 func _check_estimate(skill_id: String, main_target: String, label: String) -> void:
-	if skill_id == SKILL_SWEEP:
-		# IA-0d: ATTACKER no es aliado, así que su barrido golpea al bando contrario
-		# (el jugador). Con BIG_HP no muere y el daño se mide como en los TARGETS.
-		Resources.set_max_effective(PLAYER_ID, "health", BIG_HP)
-		Resources.restore_resource(PLAYER_ID, "health")
 	var estimate: Dictionary = Combat.estimate_damage(ATTACKER, main_target, skill_id)
 	var expected: float = estimate.expected_damage
 	if expected <= 0.0:
@@ -455,7 +456,10 @@ func _test_d_self_and_flee() -> void:
 	Combat.clear_buffs(defender)
 
 	# Defender: reduce el daño recibido sin tirada de ataque.
-	var before: float = _mean_damage(ATTACKER, SKILL_LIGHT, defender, 3000)
+	# I-1: ataca el protagonista (ATTACKER es del mismo bando que el defensor). Las dos medidas
+	# parten de los mismos valores de habilidad: un aliado puede progresar al atacar.
+	var values: Dictionary = _skill_values(PLAYER_ID)
+	var before: float = _mean_damage(PLAYER_ID, SKILL_LIGHT, defender, 3000)
 	Resources.restore_resource(defender, "stamina")
 	Skills.get_skill_instance(defender, SKILL_DEFEND).reset_cooldown()
 	_executed_count = 0
@@ -465,8 +469,12 @@ func _test_d_self_and_flee() -> void:
 	_assert(_executed_count == 0, "defender no hace tirada de ataque (combat_action_executed = %d)" % _executed_count)
 	_assert(_completed.size() == 1 and _completed[0].get("success", false) and _completed[0].get("actor", "") == defender,
 		"defender cierra la acción con combat_action_completed {success, actor}")
-	var after: float = _mean_damage(ATTACKER, SKILL_LIGHT, defender, 3000)
-	_assert(after < before or before <= 1.01, "el daño recibido baja con defender (%.3f → %.3f; con armadura alta queda en el mínimo 1)" % [before, after])
+	_restore_skill_values(PLAYER_ID, values)
+	Resources.restore_resource(PLAYER_ID, "stamina")
+	_assert(_skill_values(PLAYER_ID) == values, "la medida con defensa parte de los mismos valores de habilidad")
+	var after: float = _mean_damage(PLAYER_ID, SKILL_LIGHT, defender, 3000)
+	_restore_skill_values(PLAYER_ID, values)
+	_assert(before > 0.0 and (after < before or before <= 1.01), "el daño recibido baja con defender (%.3f → %.3f; con armadura alta queda en el mínimo 1)" % [before, after])
 	Combat.clear_buffs(defender)
 
 	# Recuperar: sube la estamina y no pasa del máximo.
@@ -512,12 +520,17 @@ func _test_d_self_and_flee() -> void:
 	_assert(_completed.is_empty(), "el jugador no recibe cierre: GameLoop le devuelve la selección")
 	_assert(is_equal_approx(Resources.get_resource_amount(PLAYER_ID, "stamina"), stamina_before), "INVALID_TARGET no cobra coste")
 
+	# I-1: el objetivo ilegal es un adversario (protagonista a 0 PV), para que el rechazo solo
+	# pueda deberse a su estado y no al bando.
 	_failures.clear()
 	_completed.clear()
-	_fire(defender, SKILL_ENEMY_BASIC, flee_id)
+	var player_health: float = Resources.get_resource_amount(PLAYER_ID, "health")
+	Resources.set_resource(PLAYER_ID, "health", 0.0)
+	_fire(defender, SKILL_ENEMY_BASIC, PLAYER_ID)
 	_assert(_failures == [[defender, "INVALID_TARGET"]], "un enemigo contra un objetivo caído → INVALID_TARGET")
 	_assert(_completed.is_empty(),
 		"Combat tampoco cierra el turno del enemigo: lo gestiona su IA (IA-1c, 1-A)")
+	Resources.set_resource(PLAYER_ID, "health", player_health)
 
 
 func _mean_damage(attacker: String, skill_id: String, target_id: String, runs: int) -> float:
@@ -534,6 +547,18 @@ func _mean_damage(attacker: String, skill_id: String, target_id: String, runs: i
 	Engine.print_to_stdout = true
 	SkillRoller.reset_rng()
 	return total / runs
+
+
+func _skill_values(entity_id: String) -> Dictionary:
+	var values: Dictionary = {}
+	for skill_id in Characters.list_known_skills(entity_id):
+		values[skill_id] = Characters.get_skill_value(entity_id, skill_id)
+	return values
+
+
+func _restore_skill_values(entity_id: String, values: Dictionary) -> void:
+	for skill_id in values:
+		Characters.set_skill_value(entity_id, skill_id, values[skill_id])
 
 
 # ============================================
