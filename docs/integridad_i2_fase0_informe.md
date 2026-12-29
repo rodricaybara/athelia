@@ -9,7 +9,7 @@
 
 **(b) Validación incompleta, no vista alcanzable desde el juego ni desde la simulación.**
 
-- Un actor caído o huido por la vía real no puede atacar: pierde su casilla y el alcance lo rechaza.
+- Un actor caído o huido por la vía real no puede atacar mientras se exija alcance a su rol: pierde su casilla y la comprobación de alcance lo rechaza.
 - Hay huecos en las acciones `SELF`, en Defender y Huir y en la comprobación de turno, solo con peticiones directas.
 - **Límite de la conclusión:** no cubre las continuaciones antiguas de la IA (C-04), que quedan fuera de esta fase.
 
@@ -50,6 +50,7 @@ Petición directa, sin aturdimiento ni desarme:
 | Vivo, sin ser su turno | Se ejecuta si la fase coincide, o directo a `CombatSystem` | Se ejecuta | `NOT_YOUR_TURN` o `WRONG_PHASE` |
 | Id vacío o sin registrar | `INVALID_TARGET` | `SKILL_NOT_FOUND` | Rechazado |
 
+- **`NO_ATTACKER_CELL` depende del alcance (leído):** solo lo emite `_range_block_reason` (l. 1940), y antes sale sin mirar la casilla si la skill es `SELF` o `_range_applies` es falso (rol exigido en `range_rules.json`, combate activo y tablero con alguien colocado). No hay otra comprobación de casilla en la ruta de la acción.
 - **PV negativos:** `ResourceState` recorta a 0 y no se encontró ningún recurso con `allow_negative = true`.
 - **Rechazo en `GameLoop` por fase:** solo un aviso. Sin evento, sin gasto de turno ni efectos.
 - **Rechazo en `CombatSystem`:** `combat_action_started` y `combat_action_failed`, sin coste ni cooldown. El jugador recupera la selección. En la IA, `NO_ATTACKER_CELL` no es reintentable y pasa a la reserva o a `skipped`.
@@ -59,7 +60,9 @@ Petición directa, sin aturdimiento ni desarme:
 
 ### Defender y Huir
 
-El comentario de `_special_action_staggered` (l. 412) dice que fuera de fase la petición se descarta. El código solo la descarta si el actor está aturdido o ya gastó el aturdimiento. Si no, activa la defensa o deja la huida pendiente. **Deducido:** emitida fuera de combate, pasaría al combate siguiente.
+El comentario de `_special_action_staggered` (l. 412) dice que fuera de fase la petición se descarta. El código solo la descarta si el actor está aturdido o ya gastó el aturdimiento. Si no, activa la defensa o deja la huida pendiente, aunque `GameLoop` rechace cerrar el turno.
+
+**Ciclo de vida (leído):** `DefenseModule` y `EscapeModule` se limpian al terminar un combate (`_on_combat_ended`), no en `combat_preparing` ni en `combat_started`. La defensa caduca además al empezar el turno del jugador, y la huida pendiente se resuelve o cancela entonces. **Deducido:** una huida pedida fuera de combate quedaría pendiente y se resolvería en el primer turno del jugador del combate siguiente. El único emisor encontrado es `PlayerCombatController`, filtrado por entrada activa y fase.
 
 ### Objetos
 
