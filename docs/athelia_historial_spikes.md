@@ -300,6 +300,10 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 2026-12-28. Una sola línea de datos: `enforced_for: ["player","enemy"]` (commit `f9f9e1b`; las pruebas adaptadas, `iam2d3_test` y la extracción en `9d810fd`), sin tocar `core/`, `ui/` ni la IA. Frente a la producción anterior (E2), las victorias suben (cinco escenarios 95,3 → 97,7 %, `chain` 47 → 56 %, `nopot` 4 → 18 %), los ataques enemigos por turno bajan de 0,854 a 0,729 y Mira cae más en `lair_alerted` (19,3 → 31,0 %). La comparación E2/PE sale de registros de eventos (repetición en Linux): no hay una traza equivalente de E2, así que el reparto A/B/L/P/D solo describe PE y no es una comparación causal. Validado en partida (victoria, victoria terminada por Mira y huida). **Fernando aceptó el 2026-12-28 PE como nueva referencia de equilibrio:** el cambio de dificultad (+9 `chain`, +14 `nopot`) es una decisión de diseño, no un defecto, y no se compensa. Informe: `docs/movimiento_m2d3_informe.md`.
 
+## M-2D.4 (A3b) — Alcance exigido a la compañera (cerrado)
+
+2026-12-29. Una sola línea de datos: `enforced_for: ["player","enemy","companion"]` (commit `b67ec73`; pruebas e `iam2d4_test` en `f354a05`). La Fase 0 confirmó que `companion` ya estaba soportada y que las órdenes puntúan candidatas ya filtradas. Frente a PE: cinco escenarios 97,7 → 96,9 %, `chain` 56 → 53 %, `nopot` 18 → 13 %, todo por debajo del umbral práctico; en el simulador Mira solo pierde el primer turno mientras se acerca. Producción idéntica combate a combate a E3 (`m2c1b_E3_*`). Validación en partida parcial (sin `lair_alerted`, órdenes a distancia ni arco). Informe: `docs/movimiento_m2d4_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

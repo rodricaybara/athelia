@@ -169,7 +169,7 @@ athelia/
 │   │       └── telmori/             # por aventura (portrait_folder): <id>.png + <id>_<mood>.png
 │   │
 │   ├── combat/board_layout.json     # tablero 18×10: columns, rows, party_cells, enemy_cells, party_zone y enemy_zone (M-1A)
-│   ├── combat/range_rules.json      # enforced_for ([player] desde M-2C A2) y unarmed_range (M-1C)
+│   ├── combat/range_rules.json      # enforced_for (player, enemy y companion desde M-2D.4) y unarmed_range (M-1C)
 │   ├── combat/movement_rules.json   # ai_movement_for (enemy y companion desde M-2C A1) y presentation_hold_max_seconds (M-2A)
 │   ├── combat/backgrounds/telmori/  # mapas de batalla cenitales, uno por encuentro (background_path)
 │   │
@@ -333,6 +333,7 @@ athelia/
 │   ├── iam2c1b_compare_test.gd / .tscn  # M-2C.1b: comparación emparejada con datos sintéticos (48 comprobaciones)
 │   ├── iam2c2a_extract_test.gd / .tscn  # M-2C.2a: extracción de métricas con datos sintéticos (32 comprobaciones)
 │   ├── iam2c_a2_test.gd / .tscn     # M-2C A2: alcance exigido al protagonista: datos de producción, roles, rechazo, Defender, Huir, Lanzar piedra y Barrido (40 comprobaciones)
+│   ├── iam2d4_test.gd / .tscn       # M-2D.4: alcance exigido a la compañera: candidatas, rechazo, turnos de IA, órdenes y arco (65 comprobaciones)
 │   ├── run_m2c1b.ps1                # M-2C.1b: matriz de series y comparaciones; fases Medir, Series, Armas, Comparar y Comprimir
 │   ├── run_m2c2a.ps1                # M-2C.2a: extrae métricas de series ya ejecutadas; no juega combates
 │   ├── tools/                       # herramientas solo de pruebas; salida de las series en user://logs/combat_sim/
