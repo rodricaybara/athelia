@@ -304,6 +304,10 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 2026-12-29. Una sola línea de datos: `enforced_for: ["player","enemy","companion"]` (commit `b67ec73`; pruebas e `iam2d4_test` en `f354a05`). La Fase 0 confirmó que `companion` ya estaba soportada y que las órdenes puntúan candidatas ya filtradas. Frente a PE: cinco escenarios 97,7 → 96,9 %, `chain` 56 → 53 %, `nopot` 18 → 13 %, todo por debajo del umbral práctico; en el simulador Mira solo pierde el primer turno mientras se acerca. Producción idéntica combate a combate a E3 (`m2c1b_E3_*`). Validación en partida parcial (sin `lair_alerted`, órdenes a distancia ni arco). Informe: `docs/movimiento_m2d4_informe.md`.
 
+## I-1 — El objetivo debe ser un adversario (cerrado)
+
+2026-12-29 (`4283295` pruebas, `d09a263` cambio). Una auditoría estática señaló que la ejecución de una acción dirigida no miraba el bando (B-01). La Fase 0 confirmó que ni la interfaz ni la IA podían generar esa petición; aun así `CombatSystem` la rechaza ahora con `INVALID_TARGET` antes de cobrar costes, salvo en `SELF`. Series `all`, `chain` y `nopot` con 0 diferencias antes y después; validado en dos combates. Informe: `docs/integridad_i1_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.

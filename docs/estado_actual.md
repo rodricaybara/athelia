@@ -1,6 +1,6 @@
 # Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1, M-2, M-2C y M-2D, cerrados, A3b incluido)
 
-*Actualizado: 2026-12-29, tras cerrar M-2D.4 (A3b): enemigos y compañeros se mueven y el alcance se exige a los tres roles. La referencia de regresión son las líneas base `m2d4_prod_advance_*`. No hay siguiente fase de movimiento decidida; A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-29, tras cerrar I-1 (el núcleo exige que el objetivo sea un adversario). Desde M-2D.4 (A3b), enemigos y compañeros se mueven y el alcance se exige a los tres roles. La referencia de regresión son las líneas base `m2d4_prod_advance_*`. No hay siguiente fase de movimiento decidida; A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -230,6 +230,20 @@ Líneas base de M-2C.4 (E2, `enforced_for: ["player"]`; `advance`, semilla 1000,
 
 **Validado en partida (2026-12-29, cuatro combates):** `lair_alerted`, compañera con arco, órdenes `attack_weakest`, `attack_dangerous` y `defensive`, Huir y Lanzar piedra (`docs/movimiento_m2d4_informe.md` §6). **Pendiente:** órdenes `protect` y `conserve`, Recuperar y revisar Depurador → Errores.
 
+## Integridad del núcleo
+
+| Fase | Estado |
+|---|---|
+| I-1: el objetivo debe ser un adversario (salvo `SELF`) | **cerrada y validada en partida** (2026-12-29, commits `4283295` y `d09a263`; `docs/integridad_i1_informe.md`; `docs/integridad_i1_fase0_informe.md`; `docs/integridad_i1_fase1_spec.md`). La referencia sigue siendo `m2d4_prod_advance_*` (1454/1500, 159/300, 40/300), confirmada por la identidad de I-1 |
+
+**Pendiente (registrado, sin arreglar):**
+
+- El núcleo no comprueba la vida ni la huida del **actor** al ejecutar.
+- Una futura habilidad de apoyo a aliados necesitará su propio `target_type`.
+- Auditoría de Codex: C-01 y C-03 ya conocidos y decididos; C-02, C-04, C-05 y D-03 sin tratar; D-01 y D-02 sin estado anotado.
+- Lanzar piedra con la regla de I-1: el impacto en área no se ha visto en partida (las tres tiradas fallaron); lo cubre el caso 10 de `ia_i1`.
+- Los pendientes de M-2D.4 siguen donde estaban (arriba y en «Pendientes sin spike asignado»).
+
 ## IA de combate
 
 Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
@@ -250,7 +264,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
 | IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
 
-**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 43 escenas con M-2D.4; las 39 de M-2C eran (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test`, `iam2b_arena_test`, `iam2r_stagger_test`, `iam2r_fall_test`, `iam2r_arena_test`, `iam2r_continuations_test`, `iam2c1a_sim`, `iam2c1a_tools`, `iam2c1b_compare`, `iam2c2a_extract` e `iam2c_a2`), a las que M-2D añade `iam2d1_trace`, `iam2d2`, `iam2d3` e `iam2d4` (43 en total); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 67, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 58, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 40, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, iam2r_stagger 23, iam2r_fall 107, iam2r_arena 39, iam2r_continuations 32, iam2c1a_sim 47, iam2c1a_tools 61, iam2c1b_compare 48, iam2c2a_extract 32, iam2c_a2 40, iam2d1_trace 40, iam2d2 42, iam2d3 22, iam2d4 65, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
+**Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 44 escenas con I-1 (`ia_i1`, 90 comprobaciones; sin el cambio eran 88 porque el caso 12 se corta antes, ver `docs/integridad_i1_informe.md` §2; `ia0c` pasa de 67 a 68); eran 43 con M-2D.4; las 39 de M-2C eran (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test`, `iam2b_arena_test`, `iam2r_stagger_test`, `iam2r_fall_test`, `iam2r_arena_test`, `iam2r_continuations_test`, `iam2c1a_sim`, `iam2c1a_tools`, `iam2c1b_compare`, `iam2c2a_extract` e `iam2c_a2`), a las que M-2D añade `iam2d1_trace`, `iam2d2`, `iam2d3` e `iam2d4` (43 en total); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 68, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 58, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 40, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, iam2r_stagger 23, iam2r_fall 107, iam2r_arena 39, iam2r_continuations 32, iam2c1a_sim 47, iam2c1a_tools 61, iam2c1b_compare 48, iam2c2a_extract 32, iam2c_a2 40, iam2d1_trace 40, iam2d2 42, iam2d3 22, iam2d4 65, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
@@ -273,7 +287,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
   - El registro de armadura con reducción repite la cifra previa.
   - `combat_extract_tables.gd` atado a `m2c1b_*`; los scripts de agregación de M-2D.1 no están en el repo.
   - El protagonista aturdido puede moverse.
-  - Mira no tiene `skill.weapon.projectile`: con arco tira al 10 %. Darle la habilidad, o que se aparte, son decisiones de diseño.
+  - Mira no tiene `skill.weapon.projectile`: con arco tira al 10 % (origen sin investigar). Darle la habilidad, o que se aparte, son decisiones de diseño.
   - El cooldown de la última acción enemiga del combate se registra en segundos (`cooldown 0.0 s`).
   - El coste de Huir se fija al intentarlo, aunque queden menos enemigos al resolverse.
   - La orden `defensive` puede pasar muchos turnos sin que Mira defienda (sorteo entre opciones cercanas).

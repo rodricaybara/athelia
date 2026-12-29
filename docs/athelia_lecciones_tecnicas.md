@@ -413,6 +413,9 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una regla puede quitar un defecto sin recuperar lo que se había perdido:** el desempate eliminó todos los turnos P y los enemigos casi no atacaron más (más turnos pasaron a no tener casilla alcanzable). Se mide el efecto que se buscaba, no solo que el defecto desaparezca (M-2D.2).
 - **Que una función acepte un parámetro no prueba que el juego se lo pase:** la spec daba por hecho que las órdenes llegaban al planificador como `target_override`, pero el runner nunca lo pasa. Se sigue la llamada real desde quien la hace (M-2D.2).
 - **Una serie de referencia se identifica por su configuración, no por el nombre que le da la spec:** la de E3 estaba en `m2c1b_E3_*` y no en `m2d0_*`. Se comprueba `config_hash` y la cabecera `combat_start` antes de comparar (M-2D.4).
+- **Una regla nueva puede dejar una prueba en verde sin probar nada:** `ia0c` medía ataques entre entidades del mismo bando; con la regla de I-1 habría comparado 0 con 0. Se exige que la medida de partida sea mayor que 0 y la prueba reconstruida debe pasar también con el código anterior.
+- **Filtrar en el selector de la IA o de la interfaz no sustituye a validar en el núcleo:** las candidatas salían de `_get_opponents()` y la interfaz no dejaba elegir a un aliado, pero una petición directa contra el propio bando no se rechazaba (I-1).
+- **Un `.gd.uid` sin comprometer ensucia una copia limpia y el simulador se niega a empezar la serie:** el fichero se compromete junto con su script (I-1).
 
 ## Convenciones de ficheros
 
