@@ -337,6 +337,14 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 		# IA-1c — ya no se cierra el turno aquí: la IA gestiona el fallo (reintento, reserva o
 		# skipped) y es el único sitio que cierra el turno de un actor que no es el jugador.
 		return
+
+	# I-1 — salvo en SELF, el objetivo seleccionado debe ser un adversario del actor (ni él mismo
+	# ni nadie de su bando). Mismo motivo y mismo trato que arriba, antes de cobrar nada.
+	if not is_self_target and not _is_adversary(actor, target):
+		print("[CombatSystem] ⛔ %s → %s: objetivo no adversario (INVALID_TARGET)" % [actor, target])
+		var failed_request_id: int = _current_request_id
+		EventBus.emit_signal("combat_action_failed", actor, "INVALID_TARGET", failed_request_id)
+		return
 	
 	# Spike 28d — técnica sin un arma de su habilidad: se rechaza antes de cobrar.
 	var weapon_block: String = get_weapon_block_reason(actor, skill_id)
@@ -1951,6 +1959,21 @@ func _is_ally(entity_id: String) -> bool:
 		return true
 	var party: Node = get_node_or_null("/root/Party")
 	return party != null and party.is_in_party(entity_id)
+
+
+## I-1 — ¿Puede clasificarse en un bando para esta acción? No basta con que la entidad exista:
+## en combate debe estar en participants o ser del grupo. No mira vida ni huida.
+func _has_side(entity_id: String) -> bool:
+	if entity_id.is_empty() or not Resources.has_entity(entity_id):
+		return false
+	return not GameLoop.is_in_combat() or GameLoop.participants.has(entity_id) or _is_ally(entity_id)
+
+
+## I-1 — Actor y objetivo con bando válido, y bandos distintos.
+func _is_adversary(actor_id: String, target_id: String) -> bool:
+	if not _has_side(actor_id) or not _has_side(target_id):
+		return false
+	return get_side(actor_id) != get_side(target_id)
 
 
 ## ¿Es un objetivo legal? Vivo, no huido y dentro del combate. Fuera de combate
