@@ -73,18 +73,30 @@ Sale de los eventos `decision`, `move` y `action_result`; la clasificación por 
 
 ## 6. Partida real (Fernando, Windows)
 
-Un combate (3 guerreros Telmori y 3 lobos, sorpresa de los enemigos, orden `attack_weakest`): victoria en la ronda 13. Los 7 ataques de Mira fueron contra objetivos de su lista de candidatas; en las rondas 2 y 3 la lista excluyó a los lejanos. Sin `OUT_OF_RANGE`, reintentos ni errores en Output. Mira cayó en la ronda 8 y se levantó con 1 HP. La pestaña Depurador → Errores no se ha revisado en este informe.
+Cuatro combates el 2026-12-29, leídos desde Output:
 
-El log no guarda posiciones: las distancias no se han verificado desde él.
+| Combate | Escenario | Resultado | Qué se vio |
+|---|---|---|---|
+| 1 | 3 guerreros y 3 lobos, sorpresa enemiga; orden `attack_weakest` | victoria, ronda 13 | Los 7 ataques de Mira fueron a objetivos de su lista de candidatas; en las rondas 2 y 3 la lista excluyó a los lejanos. Mira cayó en la ronda 8 y se levantó con 1 HP. |
+| 2 | Emboscada; Mira con arco | derrota, ronda 11 | Dispara desde su posición (tiene enemigos a su alcance, 8). En la ronda 1 puede apuntar a 4 de 6. Tira al 10 % (no tiene `skill.weapon.projectile`): 1 acierto en 10 disparos. |
+| 3 | `forest_ambush`; protagonista con arma arrojadiza | victoria, ronda 12 | Órdenes `attack_weakest` → `attack_dangerous` → `defensive`. Lanzar piedra alcanza 4, 6, 2 y 3 enemigos según la posición. `telmori_warrior_1` huye por moral. |
+| 4 | `lair_alerted`, 8 enemigos; orden `attack_weakest` | escapado, ronda 16 | Huir (56 de stamina, 40 requeridos) y Defender. Lanzar piedra alcanza a 8 en la ronda 2 y a 3 en la 11. Caen 5, huyen 2 y queda 1. |
 
-**Pendiente de la spec §7:** `lair_alerted` (§7.2), cada orden con enemigos a distintas distancias (§7.3), compañera con arco (§7.4; cubierto solo por `iam2d4_test`, con el arco equipado por el camino real) y Huir, Recuperar y Lanzar piedra (§7.5).
+En los cuatro, sin `OUT_OF_RANGE` ni errores de script en Output. La pestaña Depurador → Errores no se ha revisado. El log no guarda posiciones: las distancias no se han verificado desde él.
+
+**Cubierto de la spec §7:** `lair_alerted` (§7.2), compañera con arco (§7.4), Huir y Lanzar piedra (§7.5).
+
+**Pendiente:** las órdenes `protect` y `conserve` (§7.3) y Recuperar (§7.5).
 
 ## 7. Registrado sin arreglar
 
 - El turno de Mira sin objetivo a alcance no muestra ningún mensaje.
 - El comentario desfasado de `combat_system.gd` (≈ 105) sigue.
 - Las posiciones por ronda no se registran (decisión pendiente; tarea aparte, solo en el simulador y sin alterar resultados).
-- Al empezar un combate en partida hubo una tirada narrativa de `skill.exploration.search` contra 0 %; ajena a esta fase, sin investigar.
+- La tirada narrativa de `skill.exploration.search` contra 0 % antes de la emboscada viene de los datos (`telmori_day2_approach.json`, `roll_modifier: -85`).
+- Si la última acción del combate es de un enemigo, su cooldown se registra en segundos (`cooldown 0.0 s`) porque el modo combate ya está apagado. Sin efecto visto.
+- El coste de Huir se fija al intentarlo: en el combate 4 siguió en 40 aunque uno de los dos enemigos huyó antes de resolverse.
+- Con la orden `defensive`, Mira atacó en los 6 turnos del combate 3 pese a que en los dos últimos defender era la opción mejor puntuada (sorteo entre opciones cercanas).
 
 ## 8. Líneas base nuevas
 

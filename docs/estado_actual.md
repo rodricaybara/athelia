@@ -228,7 +228,7 @@ Líneas base de M-2C.4 (E2, `enforced_for: ["player"]`; `advance`, semilla 1000,
 
 **Referencia de producción:** commit `b67ec73`, líneas base `m2d4_prod_advance_{all,chain,nopot}` (`advance`, semilla 1000, N = 300, Linux): 1454/1500 combates en los cinco escenarios, 159/300 cadenas y 40/300 sin pociones. PE (`m2d3_prod_advance_*`: 1465, 168, 54) se conserva para la reversibilidad.
 
-**Pendiente de validar en partida (spec §7):** `lair_alerted`, las órdenes de Mira con enemigos a distintas distancias, compañera con arco, y Huir, Recuperar y Lanzar piedra.
+**Validado en partida (2026-12-29, cuatro combates):** `lair_alerted`, compañera con arco, órdenes `attack_weakest`, `attack_dangerous` y `defensive`, Huir y Lanzar piedra (`docs/movimiento_m2d4_informe.md` §6). **Pendiente:** órdenes `protect` y `conserve`, Recuperar y revisar Depurador → Errores.
 
 ## IA de combate
 
@@ -273,7 +273,10 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
   - El registro de armadura con reducción repite la cifra previa.
   - `combat_extract_tables.gd` atado a `m2c1b_*`; los scripts de agregación de M-2D.1 no están en el repo.
   - El protagonista aturdido puede moverse.
-  - Compañera con arma a distancia sin ver en juego.
+  - Mira no tiene `skill.weapon.projectile`: con arco tira al 10 %. Darle la habilidad, o que se aparte, son decisiones de diseño.
+  - El cooldown de la última acción enemiga del combate se registra en segundos (`cooldown 0.0 s`).
+  - El coste de Huir se fija al intentarlo, aunque queden menos enemigos al resolverse.
+  - La orden `defensive` puede pasar muchos turnos sin que Mira defienda (sorteo entre opciones cercanas).
   - Posiciones por ronda sin registrar (tarea aparte, solo en el simulador; sin autorizar).
   - `no_targets` ambiguo: falta saber si significa solo «no hay objetivos válidos» o también «hay objetivos pero no recursos» (observado en una partida de A2: Piku solo pudo usar Recuperar con enemigos en pie; causa sin verificar).
   - Barrido: la descripción dice «hasta 2 enemigos adyacentes», pero el código no comprueba adyacencia, solo el alcance del atacante (`max_targets: 2`).
