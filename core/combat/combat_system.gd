@@ -275,6 +275,16 @@ func _on_execute_combat_action(action_data: Dictionary) -> void:
 	var skill_def: SkillDefinition = Skills.get_skill_definition(skill_id)
 	var is_self_target: bool = skill_def and skill_def.target_type == "SELF"
 
+	# I-2 — en combate, quien está sin vida, caído o huido no ejecuta nada (tampoco SELF). Va antes
+	# del aturdimiento y del desarme: no gasta estados, no cobra y no depende del alcance.
+	if GameLoop.is_in_combat() and Resources.has_entity(actor) \
+			and Resources.has_resource(actor, "health") and not _can_act_now(actor):
+		print("[CombatSystem] ⛔ %s: %s (ACTOR_CANNOT_ACT)" % [actor, skill_id])
+		# IA-1c — copia local: Godot pasa el miembro por puntero y un reintento anidado lo cambiaría antes de que lo lean los listeners siguientes.
+		var failed_request_id: int = _current_request_id
+		EventBus.emit_signal("combat_action_failed", actor, "ACTOR_CANNOT_ACT", failed_request_id)
+		return
+
 	# --- STAGGERED: el actor pierde su acción ---
 	var stagger: int = _check_stagger(actor)
 	if stagger == StaggerCheck.ALREADY_SPENT:
@@ -504,8 +514,11 @@ func _on_ai_turn_closed(result: Dictionary) -> void:
 		_end_ai_turn()
 
 
+## I-2 — Única definición de actor apto: con PV, sin caída y sin haber huido. No mira alcance,
+## casilla ni turno.
 func _can_act_now(actor: String) -> bool:
-	return Resources.get_resource_amount(actor, "health") > 0.0 and not _fled.has(actor)
+	return Resources.get_resource_amount(actor, "health") > 0.0 \
+			and not _fallen.has(actor) and not _fled.has(actor)
 
 
 func _on_companion_turn_closed(companion_id: String, _result: Dictionary) -> void:

@@ -308,6 +308,10 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 2026-12-29 (`4283295` pruebas, `d09a263` cambio). Una auditoría estática señaló que la ejecución de una acción dirigida no miraba el bando (B-01). La Fase 0 confirmó que ni la interfaz ni la IA podían generar esa petición; aun así `CombatSystem` la rechaza ahora con `INVALID_TARGET` antes de cobrar costes, salvo en `SELF`. Series `all`, `chain` y `nopot` con 0 diferencias antes y después; validado en dos combates. Informe: `docs/integridad_i1_informe.md`.
 
+## I-2 — Un actor no apto no ejecuta acciones (cerrado)
+
+2026-12-30. La Fase 0 vio que `CombatSystem` no miraba la vida ni la huida del **actor**; la interfaz, la IA y el simulador no generaban esa petición, pero el bloqueo dependía en parte de las reglas de alcance. Ahora, en combate, quien está sin PV, caído o huido recibe `ACTOR_CANNOT_ACT` (también en `SELF`), antes de aturdimiento, desarme y costes. Cambio solo en `combat_system.gd`; prueba `ia_i2` (242 OK). Validado en Windows (batería en verde) y en un combate. Informes: `docs/integridad_i2_fase0_informe.md` e `integridad_i2_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.
