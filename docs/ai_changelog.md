@@ -14,7 +14,7 @@ Ajuste de datos de la IA con evidencia del banco de pruebas (cadena `chain_fores
 - `ai_scales.json` no cambia (`protect` 8, `attack_weakest` 6, `attack_dangerous` 6, `defensive` 6, `conserve` −5): la prueba con `protect` 20 se revirtió.
 - Efecto en conjunto con `attack_weakest`: victorias de la cadena 81,0 % → 79,0 % (rango 75–90 %), rondas de la guarida 10,9 → 12,2.
 - Banco de pruebas (no cuenta para la versión): el jugador automático bebe poción en turno, `CombatReport` agrupa por paso de cadena y mide huida por perfil, daño recibido y reparto de daño.
-- Detalle y series: `docs/ia_combate_ia5c_informe.md`.
+- Detalle: resumen en `athelia_historial_spikes.md` (no hay informe de IA-5c).
 
 ## Sin cambio de versión — 2026-12-02 (IA-5b)
 

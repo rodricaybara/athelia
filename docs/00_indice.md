@@ -17,11 +17,13 @@ narrativas/interactivas y reglas inspiradas en RuneQuest. Aventura piloto:
 | Por qué se decidió algo / qué pasó en un spike | `athelia_historial_spikes.md` e informes `docs/spike_N.md` (bajo demanda) |
 | Pantalla de creación de personaje (Spike 26, cerrado) | `docs/creacion_personaje_spec.md` (spec vigente, puesta al día con el código; §15 resume los cambios) e informes `docs/creacion_personaje_26a/26b/26c_informe.md` y `docs/creacion_personaje_informe.md` (cierre) |
 | Creación por profesiones, armas y técnicas (Spikes 28-30, cerrados) | `docs/creacion_personaje_diseno_barbaro.md` (diseño vigente), `docs/profesiones_multiplicadores.md`, `docs/profesiones_tablas_armas.md` e informes `docs/spike_28.md`, `spike_29.md` y `spike_30.md` (este último con el banco por profesión y las propuestas de equilibrio) |
-| Rediseño de la ventana de combate (Spike 25) | `docs/spike_25_fase0.md` (hallazgos) y `docs/ia_combate_legado_para_rediseno.md` (qué ofrece la IA a la interfaz y qué no se debe romper) |
+| Rediseño de la ventana de combate (Spike 25) | `docs/spike_25_fase0.md` (hallazgos) |
 | IA de combate: contrato y diseño | `ia_combate_spec_v1_7_1.md` (spec vigente) y `ai_changelog.md` (versiones de `AI_VERSION`) |
-| IA de combate: banco de pruebas y ajustes de IA-5 | `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 solo están en el repo (resumen en el historial) |
+| IA de combate: banco de pruebas y ajustes de IA-5 | `docs/ia_combate_ia5a_informe.md`; como el resto de specs e informes de IA-0 a IA-5, solo está en el repo (resumen en el historial) |
 
 Si la tarea necesita un fichero que no está en el proyecto, pídemelo y lo adjunto.
+
+**Ficheros citados que no existen** (ni en el repo ni en local, 2026-12-30; no pedirlos): `ia_combate_ia5c_informe.md`, `ia_combate_legado_para_rediseno.md`, `movimiento_m1b_spec.md`, `habilidades_27c_informe.md` y `spike_25e_fase0.md`. Si otro documento los cita, usar su resumen o comprobar el código.
 
 ## Estructura del proyecto
 

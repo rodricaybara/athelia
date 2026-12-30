@@ -1,6 +1,6 @@
 # Athelia — Estado actual (hito de interfaces, Spikes 25 a 30, M-1, M-2, M-2C y M-2D, cerrados, A3b incluido)
 
-*Actualizado: 2026-12-30, tras cerrar I-2 (un actor no apto no ejecuta acciones de combate). Desde M-2D.4 (A3b), enemigos y compañeros se mueven y el alcance se exige a los tres roles. La referencia de regresión son las líneas base `m2d4_prod_advance_*`. No hay siguiente fase de movimiento decidida; A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta; ver `docs/ia_combate_legado_para_rediseno.md`.*
+*Actualizado: 2026-12-30, tras cerrar I-2 (un actor no apto no ejecuta acciones de combate). Desde M-2D.4 (A3b), enemigos y compañeros se mueven y el alcance se exige a los tres roles. La referencia de regresión son las líneas base `m2d4_prod_advance_*`. No hay siguiente fase de movimiento decidida; A4 no está previsto. El rebalanceo de la aventura por profesiones (Spike 30, §30d) queda para otro spike. IA-6 sigue pospuesta.*
 Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_architecture.md`. Historia y diagnósticos de los spikes cerrados: `athelia_historial_spikes.md` y `docs/spike_N.md`. Resumen del hito: `docs/cierre_hito_rediseno_interfaces.md`.
 
 ## Spikes del hito
@@ -26,7 +26,7 @@ Contrato de pantalla, tokens, resolución y antipatrones: ver `athelia_ui_archit
 
 ## Spike 25 — Rediseño de la ventana de combate
 
-Informe: `docs/spike_25_informe.md`; plan y decisiones: `docs/spike_25_plan.md`; Fase 0 de la 25e: `docs/spike_25e_fase0.md`.
+Informe: `docs/spike_25_informe.md`; plan y decisiones: `docs/spike_25_plan.md`.
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -49,7 +49,7 @@ Informes: `docs/creacion_personaje_26a_informe.md`, `26b`, `26c` y de cierre `do
 
 ## Spike 27 — Ventana de habilidades
 
-Spec vigente: `docs/habilidades_ventana_spec.md`. Informes: `docs/habilidades_27a_informe.md`, `docs/habilidades_27b_informe.md`,`docs/habilidades_27b2_informe.md`, `docs/habilidades_27c_informe.md` y `docs/habilidades_27d_informe.md`.
+Spec vigente: `docs/habilidades_ventana_spec.md`. Informes: `docs/habilidades_27a_informe.md`, `docs/habilidades_27b_informe.md`,`docs/habilidades_27b2_informe.md` y `docs/habilidades_27d_informe.md`.
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -115,7 +115,7 @@ Informe: `docs/movimiento_m1a_informe.md`; spec: `docs/movimiento_m1a_spec.md`. 
 
 ## M-1B — Movimiento del protagonista en combate
 
-Informe: `docs/movimiento_m1b_informe.md`; spec: `docs/movimiento_m1b_spec.md`. Pruebas: `iam1b_test` (55 OK), `iam1b_combat_test` (75 OK) e `iam1b_arena_test` (72 OK). Sin cambios de reglas, IA ni resultados del simulador.
+Informe: `docs/movimiento_m1b_informe.md`. Pruebas: `iam1b_test` (55 OK), `iam1b_combat_test` (75 OK) e `iam1b_arena_test` (72 OK). Sin cambios de reglas, IA ni resultados del simulador.
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -248,7 +248,7 @@ Líneas base de M-2C.4 (E2, `enforced_for: ["player"]`; `advance`, semilla 1000,
 
 ## IA de combate
 
-Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto: `docs/ia_combate_ia5a_informe.md` y `docs/ia_combate_ia5c_informe.md`; el resto de specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`). Qué hereda el rediseño de la ventana de combate: `docs/ia_combate_legado_para_rediseno.md`.
+Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Las specs e informes de IA-0 a IA-5 (`docs/ia_combate_ia<N><x>_spec.md` / `_informe.md`, `ia_combate_ia0_plan.md`, `docs/ia_combate_fase0.md`) están solo en el repo y resumidos en `athelia_historial_spikes.md`. Versión de la IA: `0.6.0` (`docs/ai_changelog.md`).
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -264,13 +264,13 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 | IA-4c | Contrato de resultados (`CombatResult`, `combat_result_ready`) | **cerrada** (2026-12-01), `ia4c_test` 57 OK, resto de pruebas de IA en verde y cinco partidas: `docs/ia_combate_ia4c_informe.md` |
 | IA-5a | `kill_possible` con información observable y banco de pruebas (jugador automático, ejecutor, informe, línea base de armadura 0-12) | **cerrada** (2026-12-02), `ia5a_test` 61 OK, resto de pruebas de IA en verde y dos partidas: `docs/ia_combate_ia5a_informe.md` |
 | IA-5b | Equilibrio del escenario (armadura de los objetos, poción, cadenas en el banco) | **cerrada** (2026-12-02), alcance reducido; 82,3 % de victorias en la cadena con una poción por personaje: `docs/ia_combate_ia5b_informe.md` |
-| IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0: `docs/ia_combate_ia5c_informe.md` |
+| IA-5c | Ajuste de la IA (moral de bandidos y soldados, `companion.defend`, series de órdenes de Mira) | **cerrada** (2026-12-03), alcance reducido; victorias de la cadena 79,0 %, `AI_VERSION` 0.6.0 |
 
 **Pruebas:** `.\test\run_ia_tests.ps1` ejecuta 45 escenas con I-2 (`ia_i2`, 242 comprobaciones); eran 44 con I-1 (`ia_i1`, 90 comprobaciones; sin el cambio eran 88 porque el caso 12 se corta antes, ver `docs/integridad_i1_informe.md` §2; `ia0c` pasa de 67 a 68); eran 43 con M-2D.4; las 39 de M-2C eran (las 14 de IA, `ia25e_test`, `ia26a_test`, `iam1a_test`, `iam1a_combat_test`, `iam1b_test`, `iam1b_combat_test`, `iam1b_arena_test`, `iam1c_test`, `iam1c_combat_test`, `iam1c_arena_test`, `iam2a_test`, `iam2a_combat_test`, `iam2a_arena_test`, `iam2b_test`, `iam2b_combat_test`, `iam2b_arena_test`, `iam2r_stagger_test`, `iam2r_fall_test`, `iam2r_arena_test`, `iam2r_continuations_test`, `iam2c1a_sim`, `iam2c1a_tools`, `iam2c1b_compare`, `iam2c2a_extract` e `iam2c_a2`), a las que M-2D añade `iam2d1_trace`, `iam2d2`, `iam2d3` e `iam2d4` (43 en total); se da por buena con «0 fallos» y «errores de script: 0» en todas. Recuentos: ia0c 68, ia0d 88, ia1a 159, ia1b 41, ia1c 71, ia25e 27, ia2a 63, ia2b 32, ia3a 54, ia3b 54, ia3c 51, ia4a 69, ia4b 33, ia4c 57, ia5a 61, iam1a 79, iam1a_combat 58, iam1b 55, iam1b_combat 75, iam1b_arena 72, iam1c 49, iam1c_combat 85, iam1c_arena 40, iam2a 60, iam2a_combat 107, iam2a_arena 33, iam2b 43, iam2b_combat 55, iam2b_arena 63, iam2r_stagger 23, iam2r_fall 107, iam2r_arena 39, iam2r_continuations 32, iam2c1a_sim 47, iam2c1a_tools 61, iam2c1b_compare 48, iam2c2a_extract 32, iam2c_a2 40, iam2d1_trace 40, iam2d2 42, iam2d3 22, iam2d4 65, ia26a 137 (141 hasta el Spike 30: la creación ya no usa el kit fijo de `player_new`). Tras añadir un `class_name` o un CSV, abrir el editor una vez antes de ejecutarlas.
 
 ## Alcance de lo pendiente
 
-**IA-5c (cerrada con alcance reducido, 2026-12-03).** Informe: `docs/ia_combate_ia5c_informe.md`. Ajuste con series de una variable sobre la cadena `chain_forest_lair` (N = 300, misma semilla). Cambios de datos: `broken` del bandido 5 y del soldado 40, y `companion.defend` con `duration` 2 (`AI_VERSION` 0.6.0). Victorias de la cadena 79,0 % (rango 75–90 %). Órdenes de Mira medidas: `attack_dangerous` es la mejor (los soldados hacen un 44 % menos de daño), `conserve` ahorra estamina sin perder victorias, `defensive` es aceptable con la defensa de 2 turnos y `protect` no protege (bonifica al último atacante del protagonista, que rota; subirla a 20 baja las victorias al 70 %). Fuera de rango y sin hacer: cambio de objetivo (≈ 49 % frente a ≤ 35 %), `kill_possible` del pesado (≈ 96 % frente a ≤ 50 %), primera huida (79 % frente a ≤ 60 %: la moral solo suma por aliados muertos que no caducan), huida de soldados (39,9 %) y de bandidos (62,8 %) algo por encima de su rango, `coward` sin asignar, golpe de poder, `lair_stealth` encadenado y `protect_ally`. Los pendientes marcados «IA-5» están más abajo y pasan a IA-6 (pospuesta: ver docs/ia_combate_legado_para_rediseno.md).
+**IA-5c (cerrada con alcance reducido, 2026-12-03).** Ajuste con series de una variable sobre la cadena `chain_forest_lair` (N = 300, misma semilla). Cambios de datos: `broken` del bandido 5 y del soldado 40, y `companion.defend` con `duration` 2 (`AI_VERSION` 0.6.0). Victorias de la cadena 79,0 % (rango 75–90 %). Órdenes de Mira medidas: `attack_dangerous` es la mejor (los soldados hacen un 44 % menos de daño), `conserve` ahorra estamina sin perder victorias, `defensive` es aceptable con la defensa de 2 turnos y `protect` no protege (bonifica al último atacante del protagonista, que rota; subirla a 20 baja las victorias al 70 %). Fuera de rango y sin hacer: cambio de objetivo (≈ 49 % frente a ≤ 35 %), `kill_possible` del pesado (≈ 96 % frente a ≤ 50 %), primera huida (79 % frente a ≤ 60 %: la moral solo suma por aliados muertos que no caducan), huida de soldados (39,9 %) y de bandidos (62,8 %) algo por encima de su rango, `coward` sin asignar, golpe de poder, `lair_stealth` encadenado y `protect_ally`. Los pendientes marcados «IA-5» están más abajo y pasan a IA-6 (pospuesta).
 
 **21c — Árbol visual (propuesto, fuera del hito).** Nodos y líneas de prerrequisitos con un selector «Lista/Árbol» en la cabecera, sobre el `SkillTreeViewModel` del 21 (ya entrega niveles, requisitos y estado). Decidir en la Fase 0 la disposición (por nivel/subcategoría) y qué hace el scroll/zoom.
 
@@ -371,7 +371,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
 - Mira y el protagonista de partidas antiguas reciben las generales al cargar (valores existentes intactos).
 
 **Ventana de habilidades (Spikes 27c y 27d)**
-- Informes `docs/habilidades_27c_informe.md` y `docs/habilidades_27d_informe.md`. La pantalla tiene rejilla + detalle completo + Entrenar; Comparar, filtros y la lista se retiraron (aplazados por la spec). Si se borraron las claves huérfanas con `tools/limpiar_claves_27d.ps1`, anotar aquí el resultado.
+- Informe `docs/habilidades_27d_informe.md`. La pantalla tiene rejilla + detalle completo + Entrenar; Comparar, filtros y la lista se retiraron (aplazados por la spec). Si se borraron las claves huérfanas con `tools/limpiar_claves_27d.ps1`, anotar aquí el resultado.
 - **Profesiones:** diseñado en `docs/creacion_personaje_diseno_barbaro.md`; hechos los Spikes 28, 29 y 30. Queda de la nota original la regla de que una general con `base_success_rate = 0` exista al 0 % (la integridad hoy exige 1–100).
 - Entrenar gratis solo existe en el editor desde el Spike 28; en una build exportada no hay botón (sin probar en build real).
 - Prueba de extensibilidad en vivo: `tools/prueba_extensibilidad_27d.ps1` (no se debe pasar la prueba de integridad con sus datos temporales).: no hay botón Entrenar ni Comparar hasta la 27d; el modo `LIST` del `SkillTreeViewModel` queda latente (lo cubre `test_skill_grid_viewmodel`).
