@@ -3,6 +3,7 @@
 **Fecha:** 2026-12-29
 **Spec:** `docs/integridad_i2_fase1_spec.md` (versión 2, aprobada)
 **Base:** `5a37a29`
+**Commits:** `8888989` (spec de Fase 1) y `5ff1d24` (cambio y prueba)
 **Estado:** **cerrada** (2026-12-30): implementado, probado en Linux y validado en Windows y en partida.
 
 ## Comprobaciones previas

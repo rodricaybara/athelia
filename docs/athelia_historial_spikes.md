@@ -310,7 +310,11 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 ## I-2 — Un actor no apto no ejecuta acciones (cerrado)
 
-2026-12-30. La Fase 0 vio que `CombatSystem` no miraba la vida ni la huida del **actor**; la interfaz, la IA y el simulador no generaban esa petición, pero el bloqueo dependía en parte de las reglas de alcance. Ahora, en combate, quien está sin PV, caído o huido recibe `ACTOR_CANNOT_ACT` (también en `SELF`), antes de aturdimiento, desarme y costes. Cambio solo en `combat_system.gd`; prueba `ia_i2` (242 OK). Validado en Windows (batería en verde) y en un combate. Informes: `docs/integridad_i2_fase0_informe.md` e `integridad_i2_informe.md`.
+2026-12-30 (`8888989` spec de Fase 1, `5ff1d24` cambio y prueba). La Fase 0 vio que `CombatSystem` no miraba la vida ni la huida del **actor**; la interfaz, la IA y el simulador no generaban esa petición, pero el bloqueo dependía en parte de las reglas de alcance. Ahora, en combate, quien está sin PV, caído o huido recibe `ACTOR_CANNOT_ACT` (también en `SELF`), antes de aturdimiento, desarme y costes. Cambio solo en `combat_system.gd`; prueba `ia_i2` (242 OK). Validado en Windows (batería en verde) y en un combate. Informes: `docs/integridad_i2_fase0_informe.md` e `integridad_i2_informe.md`.
+
+## P-1 — Origen del 10 % de acierto de Mira con el arco (cerrado, solo investigación)
+
+2026-12-30. La definición de Mira no da valor a `skill.weapon.projectile` y la materialización le pone el `base_success_rate` (10). Sin cambios de código ni de datos. Qué hacer con Mira sigue siendo una decisión de diseño abierta: por ahora se deja como está. Informe: `docs/proyectil_p1_fase0_informe.md`.
 
 ---
 

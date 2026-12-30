@@ -235,7 +235,7 @@ Líneas base de M-2C.4 (E2, `enforced_for: ["player"]`; `advance`, semilla 1000,
 | Fase | Estado |
 |---|---|
 | I-1: el objetivo debe ser un adversario (salvo `SELF`) | **cerrada y validada en partida** (2026-12-29, commits `4283295` y `d09a263`; `docs/integridad_i1_informe.md`; `docs/integridad_i1_fase0_informe.md`; `docs/integridad_i1_fase1_spec.md`). La referencia sigue siendo `m2d4_prod_advance_*` (1454/1500, 159/300, 40/300), confirmada por la identidad de I-1 |
-| I-2: un actor sin PV, caído o huido no ejecuta acciones | **cerrada y validada** (2026-12-30: batería en Windows y un combate; `docs/integridad_i2_informe.md`; `docs/integridad_i2_fase0_informe.md`; `docs/integridad_i2_fase1_spec.md`). Sin series de combates |
+| I-2: un actor sin PV, caído o huido no ejecuta acciones | **cerrada y validada** (2026-12-30: batería en Windows y un combate, commits `8888989` (spec de Fase 1) y `5ff1d24` (cambio y prueba); `docs/integridad_i2_informe.md`; `docs/integridad_i2_fase0_informe.md`; `docs/integridad_i2_fase1_spec.md`). Sin series de combates |
 
 **Pendiente (registrado, sin arreglar):**
 
@@ -289,7 +289,8 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Las specs e informes de IA-0 a I
   - El registro de armadura con reducción repite la cifra previa.
   - `combat_extract_tables.gd` atado a `m2c1b_*`; los scripts de agregación de M-2D.1 no están en el repo.
   - El protagonista aturdido puede moverse.
-  - Mira con arco tira al 10 %: su definición no da valor a `skill.weapon.projectile` y la materialización le pone el base (10) (`proyectil_p1_fase0_informe.md`). Decidido (2026-12-30): se deja como está, también Piku.
+  - Mira con arco tira al 10 %: su definición no da valor a `skill.weapon.projectile` y la materialización le pone el base (10) (`proyectil_p1_fase0_informe.md`). Por ahora se deja como está, también Piku; decisión de diseño abierta. Las partidas guardadas conservan su 10 (al cargar gana lo guardado). Las series de M-2D.4 no representan a Mira con arco: el simulador solo equipa armas al protagonista (`_equip_weapon` y `--weapon`) y Mira lleva la espada de la aventura (75 %, alcance 1); medirla con arco exigiría una opción del runner, tarea aparte sin autorizar.
+  - La pantalla de grupo permite equipar el arco a Mira sin avisar de su 10 % (deducido en el informe de P-1; no comprobado en la interfaz).
   - El cooldown de la última acción enemiga del combate se registra en segundos (`cooldown 0.0 s`).
   - El coste de Huir se fija al intentarlo, aunque queden menos enemigos al resolverse.
   - La orden `defensive` puede pasar muchos turnos sin que Mira defienda (sorteo entre opciones cercanas).
@@ -347,7 +348,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Las specs e informes de IA-0 a I
 - `fireball` (tags `magic`, `ranged`) no es asignable a ningún slot (ya sin coste de `focus`: la magia no está diseñada).
 - Teclas F y G de consumibles sin acción en el InputMap (la etiqueta se muestra igualmente).
 - `ItemCharacterIntegration` es código muerto (el autoload `Bridge` es `item_character_bridge.gd`).
-- `PartyManager._register_in_systems()` conserva un acceso privado (`_entity_skills.get(...).keys()`): falta un listador público en `SkillSystem`.
+- `PartyManager._register_in_systems()` conserva un acceso privado (`_entity_skills.get(...).keys()`): falta un listador público en `SkillSystem`. El informe de P-1 lo sitúa en `party_manager.gd:221` (lee `_entity_skills`).
 - Estado de companion que no se guarda (27b-2, informativo): definition_idse escribe comocompanion_id(falla sijoin_party(id, def)usó otra definición); atributos base,character_name, loadoutyequipped_modifiers(TODO enCharacterState). Sin comprobar si hay UI que cambie el loadout o los atributos de Mira.
 - `equip_item` ignora el slot de destino; motivos de `equip_failed`/`item_use_failed` en texto libre en inglés (hace falta código de motivo).
 - Una poción se consume aunque no tenga efecto (puente de ítems).

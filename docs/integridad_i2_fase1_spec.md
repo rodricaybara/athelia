@@ -1,6 +1,6 @@
 # I-2, Fase 1 — Spec: un actor no apto no ejecuta acciones de combate
 
-**Versión:** 2 (**pendiente de aprobación**)
+**Versión:** 2 (aprobada e implementada; informe: `docs/integridad_i2_informe.md`)
 **Fecha:** 2026-12-29
 **Base:** `docs/integridad_i2_fase0_informe.md`
 **Autorización:** ninguna modificación de código hasta que se apruebe esta spec.

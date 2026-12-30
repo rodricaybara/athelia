@@ -93,6 +93,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una clave opcional en el guardado no exige subir `SAVE_VERSION`:** una partida sin ella carga exactamente igual y un build anterior la ignora. La restauración debe **fusionar** sobre lo ya registrado (los guardados ganan) y **filtrar** ids fuera del catálogo, para no crear valores sin instancia (S27b-2).
 - **Una validación que compara con «el jugador» falla en silencio cuando la función se extiende a otras entidades:** `_is_challenge_valid` leía `PLAYER_ID` y entrenar a Mira se juzgaba con el valor del jugador. Al reutilizar un camino para otra entidad, buscar las constantes `PLAYER_ID` del camino (S27d).
 - **Una spec puede describir un efecto al revés del código:** «acelera la mejora» frente a un umbral que sube con los atributos. Se comprueba el signo contra el código antes de escribirlo en pantalla; mientras no se decide la regla, texto neutro (S27d). `base_success_rate` es interruptor de progresión, valor al aprender de un libro y valor inicial de materialización (S27b).
+- **Un valor ausente en un `.tres` no es un valor ausente en ejecución:** antes de afirmar que un personaje «no tiene» una habilidad se lee la cadena de alta (definición, registro, materialización, carga) (P-1).
+
 ---
 
 ## Estado, flujo y señales
@@ -416,6 +418,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una regla nueva puede dejar una prueba en verde sin probar nada:** `ia0c` medía ataques entre entidades del mismo bando; con la regla de I-1 habría comparado 0 con 0. Se exige que la medida de partida sea mayor que 0 y la prueba reconstruida debe pasar también con el código anterior.
 - **Filtrar en el selector de la IA o de la interfaz no sustituye a validar en el núcleo:** las candidatas salían de `_get_opponents()` y la interfaz no dejaba elegir a un aliado, pero una petición directa contra el propio bando no se rechazaba (I-1).
 - **Un `.gd.uid` sin comprometer ensucia una copia limpia y el simulador se niega a empezar la serie:** el fichero se compromete junto con su script (I-1).
+- **El simulador equipa armas solo al protagonista:** lo que se cambia a mano en la partida (el arco de Mira) no entra en las series (P-1).
 
 ## Convenciones de ficheros
 
