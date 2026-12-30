@@ -289,7 +289,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Informes vigentes en el proyecto
   - El registro de armadura con reducción repite la cifra previa.
   - `combat_extract_tables.gd` atado a `m2c1b_*`; los scripts de agregación de M-2D.1 no están en el repo.
   - El protagonista aturdido puede moverse.
-  - Mira no tiene `skill.weapon.projectile`: con arco tira al 10 % (origen sin investigar). Darle la habilidad, o que se aparte, son decisiones de diseño.
+  - Mira con arco tira al 10 %: su definición no da valor a `skill.weapon.projectile` y la materialización le pone el base (10) (`proyectil_p1_fase0_informe.md`). Decidido (2026-12-30): se deja como está, también Piku.
   - El cooldown de la última acción enemiga del combate se registra en segundos (`cooldown 0.0 s`).
   - El coste de Huir se fija al intentarlo, aunque queden menos enemigos al resolverse.
   - La orden `defensive` puede pasar muchos turnos sin que Mira defienda (sorteo entre opciones cercanas).

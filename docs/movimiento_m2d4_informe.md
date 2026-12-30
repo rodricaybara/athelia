@@ -78,7 +78,7 @@ Cuatro combates el 2026-12-29, leídos desde Output:
 | Combate | Escenario | Resultado | Qué se vio |
 |---|---|---|---|
 | 1 | 3 guerreros y 3 lobos, sorpresa enemiga; orden `attack_weakest` | victoria, ronda 13 | Los 7 ataques de Mira fueron a objetivos de su lista de candidatas; en las rondas 2 y 3 la lista excluyó a los lejanos. Mira cayó en la ronda 8 y se levantó con 1 HP. |
-| 2 | Emboscada; Mira con arco | derrota, ronda 11 | Dispara desde su posición (tiene enemigos a su alcance, 8). En la ronda 1 puede apuntar a 4 de 6. Tira al 10 % (no tiene `skill.weapon.projectile`): 1 acierto en 10 disparos. |
+| 2 | Emboscada; Mira con arco | derrota, ronda 11 | Dispara desde su posición (tiene enemigos a su alcance, 8). En la ronda 1 puede apuntar a 4 de 6. Tira al 10 % (valor base de `skill.weapon.projectile`: su definición no le da otro, ver `proyectil_p1_fase0_informe.md`): 1 acierto en 10 disparos. |
 | 3 | `forest_ambush`; protagonista con arma arrojadiza | victoria, ronda 12 | Órdenes `attack_weakest` → `attack_dangerous` → `defensive`. Lanzar piedra alcanza 4, 6, 2 y 3 enemigos según la posición. `telmori_warrior_1` huye por moral. |
 | 4 | `lair_alerted`, 8 enemigos; orden `attack_weakest` | escapado, ronda 16 | Huir (56 de stamina, 40 requeridos) y Defender. Lanzar piedra alcanza a 8 en la ronda 2 y a 3 en la 11. Caen 5, huyen 2 y queda 1. |
 
