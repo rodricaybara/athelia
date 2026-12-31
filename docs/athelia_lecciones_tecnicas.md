@@ -63,6 +63,7 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 - **Una variable o parámetro llamado `reference` sombrea `RefCounted.reference()`** y solo avisa en Depurador → Errores al recargar el script, con las pruebas en verde (IA-2b).
 - **Una etiqueta con un `%` literal formateada con el operador `%` da «unsupported format character»:** se escribe `%%` (IA-5c).
 - **Declarar `class_name` en el script de una escena ya existente puede chocar con una clase global del mismo nombre** («Class … hides a global script class», error de parseo que impide cargar el script): al reescribir una View se conserva su cabecera y no se añade `class_name` si no lo tenía; el orquestador instancia la escena y no necesita el tipo (S26b).
+- **Una corrutina de un nodo con `queue_free()` pendiente se reanuda** mientras no acabe el fotograma; lo que la corta es el estado del juego (`is_in_combat()`), no la liberación (I-3).
 ---
 
 ## Datos, registries y localización
@@ -353,6 +354,8 @@ Lecciones de motor y de proceso reutilizables, agrupadas por tema. Cada una indi
 
 - **Meter una habilidad en un área materializada cambia reglas, no solo la ventana:** todos los aliados pasan a tenerla, así que un libro que la enseñaba pasa a mejorarla y los `required_skill` se cumplen solos. Buscar el id en ítems, escenas y objetos de mundo antes de moverla (S28).
 - **La Salida del editor trunca con «output overflow»** si una prueba imprime mucho de golpe: esperar un momento antes del resumen y repetir ahí los fallos (S28).
+- **Una reproducción separa las comprobaciones de validez de las de observación:** sin demostrar que el orden exigido ocurrió, un resultado no prueba nada (I-3).
+- **Un resumen de prueba con texto fijo puede decir «validado» con un test en rojo:** mirar las líneas `PASS/FAIL`, no el banner (`test_item_integration`).
 
 ---
 

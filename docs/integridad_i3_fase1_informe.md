@@ -2,6 +2,8 @@
 
 **Fecha:** 2026-12-31 · **Spec:** `docs/integridad_i3_fase1_spec.md` (v3) · Solo pruebas: no se ha modificado `core/`, `ui/`, `data/` ni `scenes/`, no se ha corregido nada, no hay series de combates ni `push`.
 
+**Commit de los ficheros de la Fase 1:** `afee8e9` (sustituye, por `--amend`, a `02646f8`).
+
 **Resumen:** ningún resultado esperado ha sido contradicho. H1–H4 quedan confirmadas ejecutando (H1 solo con un nodo superviviente). No se ha encontrado una vía de producción para H1. Un punto del criterio de aceptación no se cumple: `test_item_integration` falla (fallo ya conocido, §5).
 
 ## 1. Partida, estado inicial e inventario
@@ -87,7 +89,11 @@ El fallo del Test 6 ya constaba como conocido (`spike_28.md`, `spike_29.md`, `sp
 
 **Salida esperada en Windows** (`.\test\run_ia_tests.ps1` y, repetida, `.\test\run_ia_tests.ps1 -Solo ia_i3`): `V: 42 OK, 0 fallos | O: 19 OK, 0 fallos` e `=== IA-I3: 61 OK, 0 fallos ===`. En Depurador → Errores son **esperados** dos avisos: `combat_action_completed ignorado: actor 'iai3_e1'…` (F-H2) y `Enemy action ignored: wrong phase (PLAYER_TURN_START)` (2b). No debe haber `SCRIPT ERROR`.
 
-**Validado por Fernando en Windows (2026-12-31):** `.\test\run_ia_tests.ps1` con las 46 escenas en 0 fallos y 0 errores de script; `ia_i3` 61/0 en la batería y repetida con `-Solo ia_i3`. Los dos avisos de Depurador → Errores no se han comprobado (ejecución por consola).
+**Validado por Fernando en Windows (2026-12-31):** `.\test\run_ia_tests.ps1` con las 46 escenas en 0 fallos y 0 errores de script; `ia_i3` 61/0 en la batería y repetida con `-Solo ia_i3`. En esa ejecución por consola no se comprobaron los avisos de Depurador → Errores (se vieron después, en el editor).
+
+**Ejecución en el editor (Fernando, 2026-12-31):** `ia_i3` da `V: 42 OK, 0 fallos | O: 19 OK, 0 fallos` e `IA-I3: 61 OK, 0 fallos`, sin `SCRIPT ERROR`. **Los dos avisos esperados se vieron** en Depurador → Errores: `combat_action_completed ignorado: actor 'iai3_e1' no coincide con el enemigo en turno ('iai3_e2')` (`game_loop_system.gd:970`) y `Enemy action ignored: wrong phase (PLAYER_TURN_START)` (`game_loop_system.gd:900`).
+
+**`test_item_integration` en Windows:** el mismo fallo del Test 6; la escena llega al final y no termina sola; el resumen es de texto fijo.
 
 ## 6. Qué dice la Fase 1 sobre la tabla G
 

@@ -316,6 +316,10 @@ Primer encargo de M-2C (2026-12-18/19): comprobar el árbol y el simulador antes
 
 2026-12-30. La definición de Mira no da valor a `skill.weapon.projectile` y la materialización le pone el `base_success_rate` (10). Sin cambios de código ni de datos. Qué hacer con Mira sigue siendo una decisión de diseño abierta: por ahora se deja como está. Informe: `docs/proyectil_p1_fase0_informe.md`.
 
+## I-3 — Integridad temporal de las continuaciones y los cierres de turno (Fases 0 y 1 cerradas; Fase 2 abierta)
+
+2026-12-31. Se investigó qué pasa con las esperas de la IA y con los cierres de turno (C-04 y C-05): la Fase 0 por lectura (`38c038f`) y la Fase 1 ejecutando reproducciones (`afee8e9`). H1–H4 quedan confirmadas ejecutando, ninguna con vía de producción conocida; H5 es cierta solo en parte. Sin cambios de código ni de datos; solo `test/ia_i3_test.*`. La decisión sobre la Fase 2 sigue abierta. Informes: `docs/integridad_i3_fase0_informe.md` y `docs/integridad_i3_fase1_informe.md`.
+
 ---
 
 El estado actual (qué falta, qué sigue sin validar) está en `estado_actual.md`.
