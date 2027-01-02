@@ -109,3 +109,35 @@ Producción, commit `b67ec73`, Linux: `m2d4_prod_advance_{all,chain,nopot}`, con
 | `nopot` | 40/300 | 23,57 |
 
 Sustituyen a las de M-2D.3 como referencia de regresión; aquellas se conservan para la reversibilidad. Una sola semilla base.
+
+## 9. Validación manual en partida (2027-01-02)
+
+Fernando, Windows, editor. Completa lo que §6 dejaba pendiente.
+
+### Observado
+
+**Combate 1, `lair_alerted`** (4 lobos y 4 telmori; Mira con espada, 75 %): victoria en la ronda 15. Depurador → Errores vacío. En Output no aparece `SCRIPT ERROR`, `OUT_OF_RANGE`, `INVALID_TARGET` ni `ACTOR_CANNOT_ACT`.
+
+| Orden o acción | Rondas | Resultado |
+|---|---|---|
+| `attack_weakest` | desde el inicio | orden inicial |
+| `protect` | R2 | `sin efecto: no_attacker` |
+| `protect` | R3 | con efecto: `order_bonus +8.00` sobre `telmori_1`, que había golpeado al protagonista en R2; Mira lo atacó (100 %) |
+| `protect` | R4–R10 | `sin efecto: attacker_not_valid`: el último atacante del protagonista (`telmori_3` o `telmori_4`) no estaba entre las candidatas de Mira |
+| `conserve` | R11–R14 | `sin efecto: no_matching_candidates`, sin errores |
+| `companion.recover` | todo el combate | siempre «Descartada (sin efecto)»; no se eligió |
+
+`telmori_4` (R11) y `telmori_1` (R13) huyen por moral; la victoria se cuenta bien.
+
+**Combate 2** (combate de producción, escenario sin identificar; lobos y guerreros telmori): Lanzar piedra, `rolled 36 vs 48% → SUCCESS`, daño 6.0, `AREA attack hits 5 enemies`: `wolf_2`, `wolf_3` (muere), `warrior_1`, `warrior_2` y `warrior_3` (objetivo). Ningún aliado alcanzado, sin `INVALID_TARGET`, Depurador → Errores vacío. Cierra el pendiente de I-1 (impacto en área).
+
+### Deducido o explicado, no confirmado en Output
+
+- Que `attacker_not_valid` se debiera al alcance.
+- Explicación de Fernando: Mira solo tiene ataque básico, gasta 10 de estamina y recupera 10 por ronda; su estamina no baja y `conserve` y Recuperar no tienen condición para activarse. Cubrirlos en partida exigiría un kit con acciones más caras (no lo pide nadie ahora).
+
+### Observaciones ajenas a M-2D.4 (pendientes, sin decidir)
+
+- Un lobo sin candidatas con `recover` disponible lo ejecuta con `+0.0 stamina` (gasta turno y cooldown); con `recover` en cooldown pasa turno (`no_candidates`).
+- Tras cerrar el combate aparece `companion_mira used skill.attack.light (cooldown 0.0 s)`; sin consecuencias observadas.
+- Sin valorar si un daño plano de 6.0 en área es lo previsto.

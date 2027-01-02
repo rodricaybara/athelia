@@ -228,7 +228,7 @@ Líneas base de M-2C.4 (E2, `enforced_for: ["player"]`; `advance`, semilla 1000,
 
 **Referencia de producción:** commit `b67ec73`, líneas base `m2d4_prod_advance_{all,chain,nopot}` (`advance`, semilla 1000, N = 300, Linux): 1454/1500 combates en los cinco escenarios, 159/300 cadenas y 40/300 sin pociones. PE (`m2d3_prod_advance_*`: 1465, 168, 54) se conserva para la reversibilidad.
 
-**Validado en partida (2026-12-29, cuatro combates):** `lair_alerted`, compañera con arco, órdenes `attack_weakest`, `attack_dangerous` y `defensive`, Huir y Lanzar piedra (`docs/movimiento_m2d4_informe.md` §6). **Pendiente:** órdenes `protect` y `conserve`, Recuperar y revisar Depurador → Errores.
+**Validado en partida (2026-12-29, cuatro combates):** `lair_alerted`, compañera con arco, órdenes `attack_weakest`, `attack_dangerous` y `defensive`, Huir y Lanzar piedra (`docs/movimiento_m2d4_informe.md` §6). **Validación manual (2027-01-02):** `protect` y Lanzar piedra en área comprobados, Depurador → Errores vacío; `conserve` y Recuperar no se activan con el kit actual de Mira (§9).
 
 ## Integridad del núcleo
 
@@ -251,7 +251,7 @@ Líneas base de M-2C.4 (E2, `enforced_for: ["player"]`; `advance`, semilla 1000,
 - Un actor con 0 PV puestos a mano, sin caída, todavía puede moverse.
 - Una futura habilidad de apoyo a aliados necesitará su propio `target_type`.
 - Auditoría de Codex: C-01 y C-03 ya conocidos y decididos; C-02 y D-03 sin tratar; C-04 y C-05 confirmados ejecutando (I-3 Fase 1), sin vía de producción conocida y sin corregir (`docs/integridad_i3_fase1_informe.md`); D-01 y D-02 sin estado anotado.
-- Lanzar piedra con la regla de I-1: el impacto en área no se ha visto en partida (las tres tiradas fallaron); lo cubre el caso 10 de `ia_i1`.
+- Lanzar piedra con la regla de I-1: impacto en área visto en partida el 2027-01-02 (`docs/movimiento_m2d4_informe.md` §9).
 - Los pendientes de M-2D.4 siguen donde estaban (arriba y en «Pendientes sin spike asignado»).
 - D-03 (`range_rules.json` ilegible → alcance permisivo): fase corta aparte, posible I-4.
 - F-H3b y F-H3c **no reproducidas** (ruta directa `companion_action_completed`, sin emisor fuera de las pruebas); se reabren si aparece un emisor.
@@ -296,7 +296,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Las specs e informes de IA-0 a I
 - **Registrados al cerrar M-2D, sin arreglar:**
   - Guerreros de `forest_ambush` con muchos turnos L (sin casilla de ataque alcanzable) y `no_path`.
   - Bandidos de `lair_alerted` que defienden o recuperan pudiendo atacar.
-  - Lobos que usan `recover` con la estamina llena.
+  - Lobos que usan `recover` con la estamina llena: sin candidatas gastan turno y cooldown (`+0.0 stamina`); con `recover` en cooldown pasan turno.
   - No hay mensaje cuando un enemigo o la compañera no puede atacar por alcance.
   - Comentario desfasado en `combat_system.gd` (≈ 105-106: dice que `enforced_for` está vacío en producción).
   - El registro de armadura con reducción repite la cifra previa.
@@ -304,7 +304,7 @@ Spec vigente: `docs/ia_combate_spec_v1_7_1.md`. Las specs e informes de IA-0 a I
   - El protagonista aturdido puede moverse.
   - Mira con arco tira al 10 %: su definición no da valor a `skill.weapon.projectile` y la materialización le pone el base (10) (`proyectil_p1_fase0_informe.md`). Por ahora se deja como está, también Piku; decisión de diseño abierta. Las partidas guardadas conservan su 10 (al cargar gana lo guardado). Las series de M-2D.4 no representan a Mira con arco: el simulador solo equipa armas al protagonista (`_equip_weapon` y `--weapon`) y Mira lleva la espada de la aventura (75 %, alcance 1); medirla con arco exigiría una opción del runner, tarea aparte sin autorizar.
   - La pantalla de grupo permite equipar el arco a Mira sin avisar de su 10 % (deducido en el informe de P-1; no comprobado en la interfaz).
-  - El cooldown de la última acción enemiga del combate se registra en segundos (`cooldown 0.0 s`).
+  - El cooldown de la última acción del combate (enemiga o de Mira) se registra en segundos (`cooldown 0.0 s`), sin consecuencias observadas.
   - El coste de Huir se fija al intentarlo, aunque queden menos enemigos al resolverse.
   - La orden `defensive` puede pasar muchos turnos sin que Mira defienda (sorteo entre opciones cercanas).
   - Posiciones por ronda sin registrar (tarea aparte, solo en el simulador; sin autorizar).
